@@ -96,7 +96,7 @@ Os lugares vêm do backend (`map_places`) com um `kind`:
 
 ### "Monsters nearby" e o botão Hunt
 
-Só aparece em mapas com monstros, embaixo do mapa da cidade. `monsters_nearby(map_id, monsters, character)` mostra um card por monstro (`item_card` + `monster_sprite`, com o `spawn_rate` como subtítulo, ex.: `"40%"`) e o botão **Hunt** à direita.
+Só aparece em mapas com monstros, embaixo do mapa da cidade. `monsters_nearby(map_id, monsters, character)` mostra um card por monstro (`item_card` + `monster_sprite`, com o `spawn_rate` como subtítulo, ex.: `"40%"`) e o botão **Hunt** no canto superior direito do card, na mesma linha do título (parâmetro `action` de `section`).
 
 `hunt_button(map_id, character)` → `handle_hunt` → `start()`:
 1. `BattleService.start_battle(character["id"], map_id)` → `POST /api/v1/battles/`.
@@ -110,8 +110,9 @@ Só aparece em mapas com monstros, embaixo do mapa da cidade. `monsters_nearby(m
 | id | Nome | Nível | Zona | Lugares | NPCs | Monstros (peso) | Conecta com |
 |---|---|---|---|---|---|---|---|
 | `novice_academy` | Novice Island | 1 - 10 | `safe` | Main Square, Port, 2× House (áreas); Academy (saída, "Building", para `academy`); Training Field 1 (saída, Northwest) | Hostess (Main Square), Sailor (Port) | nenhum | `training_field_1`, `academy` |
-| `training_field_1` | Training Field 1 | 1 - 10 | `hostile_passive` | Training Grounds (área); Novice Island (saída, Southeast); Training Field 2 (saída, Northeast, para `training_field_2`) | Trainer (Training Grounds) | Poring (50), Lunatic (25), Fabre (25) | `novice_academy`, `training_field_2` |
-| `training_field_2` | Training Field 2 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 1 (saída, Southwest) | nenhum | Wilow (40), Poring (40), Lunatic (20) | `training_field_1` |
+| `training_field_1` | Training Field 1 | 1 - 10 | `hostile_passive` | Training Grounds (área); Novice Island (saída, Southeast); Training Field 2 (saída, Northeast, para `training_field_2`) | Trainer (Training Grounds) | Poring (40), Pupa (10), Lunatic (30), Fabre (20) | `novice_academy`, `training_field_2` |
+| `training_field_2` | Training Field 2 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 1 (saída, Southwest); Training Field 3 (saída, Southeast, para `training_field_3`) | nenhum | Poring (40), Lunatic (40), Wilow (20) | `training_field_1`, `training_field_3` |
+| `training_field_3` | Training Field 3 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 2 (saída, Northwest, para `training_field_2`) | nenhum | Wilow (40), Picky (40), Fabre (20) | `training_field_2` |
 | `academy` | Academy | (vazio) | `safe` | nenhum (só a imagem por enquanto) | nenhum | nenhum | `novice_academy` |
 
 Todo personagem novo começa em `novice_academy`. Sempre que o personagem muda de mapa pela seta de uma rota, `PATCH /api/v1/characters/{id}/place` grava o novo `current_map` e `current_map_id`, e o personagem da sessão é atualizado com a resposta. Assim o botão **Enter** do perfil leva ao último mapa visitado. Se a chamada falhar, a navegação não acontece.

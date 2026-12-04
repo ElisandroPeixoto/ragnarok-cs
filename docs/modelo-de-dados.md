@@ -177,8 +177,8 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 | `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `poring_card` (0,2%), todos Misc |
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
 | `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
-| `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre` (nível 2, 55 HP), todos com 2 AP, `Basic Attack` e IA `approach_and_attack` |
-| `MAPS` | `novice_academy` (2 NPCs, sem monstros) , `training_field_1` (1 NPC; Poring 50%, Lunatic 25%, Fabre 25%) e `training_field_2` (sem NPCs; Wilow 40%, Poring 40%, Lunatic 20%), ligados em sequência |
+| `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |
+| `MAPS` | `novice_academy` (2 NPCs, sem monstros) , `training_field_1` (1 NPC; Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e `training_field_2` (sem NPCs; Poring 40%, Lunatic 40%, Wilow 20%) e `training_field_3` (sem NPCs; Wilow 40%, Picky 40%, Fabre 20%), ligados em sequência |
 
 Ordem de execução de `seed()`:
 

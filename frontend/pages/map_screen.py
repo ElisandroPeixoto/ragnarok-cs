@@ -244,15 +244,18 @@ def view_places_button(show_places: bool, on_toggle):
 # ---------- sections ----------
 
 def section(title: str, icon, content: ft.Control, expand: int | None = None, scroll: bool = False,
-            height: int | None = None):
+            height: int | None = None, action: ft.Control | None = None):
     """Dark card with an icon + title, a divider and the content below. With `expand` it fills its share of the
-    parent's height, and `scroll` lets a long content scroll inside the card."""
+    parent's height, and `scroll` lets a long content scroll inside the card. `action` (e.g. a button) sits at
+    the right end of the title line."""
     body = ft.Column(expand=True, scroll=ft.ScrollMode.AUTO, controls=[content]) if scroll else content
     return ft.Container(
         expand=expand, height=height, bgcolor=t.MAP_SECTION_BG, border=ft.Border.all(1, t.MAP_SECTION_BORDER), border_radius=FRAME_RADIUS,
         padding=ft.Padding(left=20, top=14, right=20, bottom=18),
         content=ft.Column(spacing=10, controls=[
-            ft.Row(spacing=8, controls=[ft.Icon(icon, size=22, color=t.NORMAL_TEXT), cinzel(title, 18)]),
+            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                   controls=[ft.Row(spacing=8, tight=True, controls=[ft.Icon(icon, size=22, color=t.NORMAL_TEXT), cinzel(title, 18)]),
+                             *([action] if action else [])]),
             ft.Divider(height=1, thickness=1, color=t.MAP_DIVIDER),
             body,
         ]),
@@ -441,14 +444,10 @@ def monster_card(monster: dict):
 
 
 def monsters_nearby(map_id: str, monsters: list, character: dict):
-    """The map's monsters and the Hunt button, in a card of fixed height under the town map."""
-    return section("Monsters nearby", ft.Icons.PETS, ft.Row(
-        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        controls=[
-            ft.Row(expand=True, wrap=True, spacing=10, run_spacing=10, controls=[monster_card(m) for m in monsters]),
-            hunt_button(map_id, character),
-        ],
-    ), height=MONSTERS_HEIGHT, scroll=True)
+    """The map's monsters, in a card of fixed height under the town map; the Hunt button is at the right of the title."""
+    return section("Monsters nearby", ft.Icons.PETS,
+                   ft.Row(wrap=True, spacing=10, run_spacing=10, controls=[monster_card(m) for m in monsters]),
+                   height=MONSTERS_HEIGHT, scroll=True, action=hunt_button(map_id, character))
 
 
 # ---------- page ----------

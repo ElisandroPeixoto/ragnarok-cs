@@ -83,7 +83,7 @@ Clips gerados:
 - **Combate** (jogadores e monstros): `idle`, `walk`, `attack`, `hurt`, `dead` × `se`, `sw`, `nw`, `ne`.
 - **Fora de combate** (só jogadores): `stand_s`, parado de frente com a cabeça virando, como no GIF da seleção de personagem do RO.
 
-Sheets existentes: `novice` (21 clips, inclui `stand_s`), `poring`, `lunatic` e `wilow` (20 clips cada).
+Sheets existentes: `novice` (21 clips, inclui `stand_s`), `poring`, `lunatic`, `wilow`, `fabre`, `pupa` e `picky` (20 clips cada; `pupa` e `picky` vieram de um atlas do `ro2sheet` e foram convertidos para a grade das demais, com o original em `art_source/ro2sheet_<nome>/`).
 
 ## Como o jogo usa as sheets
 

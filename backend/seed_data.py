@@ -74,6 +74,16 @@ MONSTERS = {
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
     },
+    "Pupa": {
+        "sheet": "pupa", "level": 2, "base_exp": 11, "max_hp": 55, "max_ap": 2, "ai": "passive",
+        "offset_x": 0, "offset_y": 0,
+        "skills": ["Basic Attack"],
+    },
+    "Picky": {
+        "sheet": "picky", "level": 2, "base_exp": 13, "max_hp": 55, "max_ap": 2, "ai": "approach_and_attack",
+        "offset_x": 0, "offset_y": 0,
+        "skills": ["Basic Attack"],
+    },
     "Fabre": {
         "sheet": "fabre", "level": 2, "base_exp": 12, "max_hp": 55, "max_ap": 2, "ai": "approach_and_attack",
         "offset_x": 0, "offset_y": 0,
@@ -118,7 +128,7 @@ MAPS = {
         "town_image": "maps/training_field_1.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Training Grounds", "kind": "area", "icon": "training", "x": 0.45, "y": 0.36},
+            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.45, "y": 0.36},
             {"name": "Novice Island", "kind": "exit", "icon": "exit", "x": 0.47, "y": 0.92,
              "target": "novice_academy", "direction": "Southeast"},
             {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.875, "y": 0.21,
@@ -127,7 +137,7 @@ MAPS = {
         "npcs": [
             ("Trainer", "npcs/trainer.gif", "Training Grounds", "Ready to train? Monsters roam these woods."),
         ],
-        "monsters": [("Poring", 50), ("Lunatic", 25), ("Fabre", 25)],   # spawn chances, in percent
+        "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
         "navigation": ["novice_academy", "training_field_2"],
     },
     "training_field_2": {
@@ -139,10 +149,26 @@ MAPS = {
             {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.57, "y": 0.30},
             {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.1, "y": 0.87,
              "target": "training_field_1", "direction": "Southwest"},
+            {"name": "Training Field 3", "kind": "exit", "icon": "exit", "x": 0.87, "y": 0.9,
+             "target": "training_field_3", "direction": "Southeast"},
         ],
         "npcs": [],
-        "monsters": [("Wilow", 40), ("Poring", 40), ("Lunatic", 20)],   # spawn chances, in percent
-        "navigation": ["training_field_1"],
+        "monsters": [("Poring", 40), ("Lunatic", 40), ("Wilow", 20)],   # spawn chances, in percent
+        "navigation": ["training_field_1", "training_field_3"],
+    },
+    "training_field_3": {
+        "name": "Training Field 3", "level_range": "1 - 10", "zone": "hostile_passive",
+        "about": "...",
+        "town_image": "maps/training_field_3.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.68, "y": 0.28},
+            {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.11, "y": 0.68,
+             "target": "training_field_2", "direction": "Northwest"},
+        ],
+        "npcs": [],
+        "monsters": [("Wilow", 40), ("Picky", 40), ("Fabre", 20)],   # spawn chances, in percent
+        "navigation": ["training_field_2"],
     },
     "academy": {   # inside the Academy building: only the picture for now (no places, NPCs or monsters yet)
         "name": "Academy", "level_range": "", "zone": "safe",   # a building: no level range
