@@ -67,3 +67,19 @@ export const ReloadIcon = (props) => (
     <path d="M20 4v7h-7" />
   </Icon>
 );
+
+// Maps: a folded map
+export const MapIcon = (props) => (
+  <Icon {...props}>
+    <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z" />
+    <path d="M9 4v13.5M15 6.5V20" />
+  </Icon>
+);
+
+// Export: a download arrow into a tray
+export const ExportIcon = (props) => (
+  <Icon {...props}>
+    <path d="M12 3v12M7.5 10.5 12 15l4.5-4.5" />
+    <path d="M4 17v3h16v-3" />
+  </Icon>
+);

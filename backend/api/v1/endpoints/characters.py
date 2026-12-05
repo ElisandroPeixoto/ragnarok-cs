@@ -120,13 +120,13 @@ async def post_battle_result(character_id: int, result: CharacterSchemaBattleRes
 
 async def drop_items(db: AsyncSession, character_id: int, killed: list[MonsterModel]) -> tuple[list, list]:
     """Rolls the drops of the monsters killed and gives them to the character. Returns (dropped, did not fit)"""
-    rows = (await db.execute(select(MonsterDropModel.monster_id, ItemModel)
+    rows = (await db.execute(select(MonsterDropModel.monster_id, MonsterDropModel.drop_rate, ItemModel)
                              .join(ItemModel, ItemModel.id == MonsterDropModel.item_id)
                              .where(MonsterDropModel.monster_id.in_({monster.id for monster in killed})))).all()
     tables: dict[int, list[tuple[str, float]]] = {}
     items = {}
-    for monster_id, item in rows:
-        tables.setdefault(monster_id, []).append((item.id, item.drop_rate))
+    for monster_id, drop_rate, item in rows:
+        tables.setdefault(monster_id, []).append((item.id, drop_rate))
         items[item.id] = item
     dropped = roll_drops([tables.get(monster.id, []) for monster in killed])
     drops, drops_lost = [], []

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api.js";
 import Window from "./components/Window.jsx";
-import { BoxIcon, GearIcon, ImageIcon, MonsterIcon, ReloadIcon, ShieldIcon, UsersIcon } from "./components/Icons.jsx";
+import { BoxIcon, ExportIcon, GearIcon, ImageIcon, MapIcon, MonsterIcon, ReloadIcon, ShieldIcon, UsersIcon } from "./components/Icons.jsx";
 import CharactersPage from "./pages/CharactersPage.jsx";
 import MonstersPage from "./pages/MonstersPage.jsx";
 import ClassesPage from "./pages/ClassesPage.jsx";
 import ItemsPage from "./pages/ItemsPage.jsx";
+import MapsPage from "./pages/MapsPage.jsx";
+import ExportPage from "./pages/ExportPage.jsx";
 import SpritesPage from "./pages/SpritesPage.jsx";
 
 const PAGES = [
@@ -13,7 +15,9 @@ const PAGES = [
   { id: "monsters", label: "Monsters", Icon: MonsterIcon },
   { id: "classes", label: "Classes", Icon: ShieldIcon },
   { id: "items", label: "Items & Drops", Icon: BoxIcon },
+  { id: "maps", label: "Maps", Icon: MapIcon },
   { id: "sprites", label: "Sprite Sheets", Icon: ImageIcon },
+  { id: "export", label: "Export seed", Icon: ExportIcon },
 ];
 
 export default function App() {
@@ -25,10 +29,10 @@ export default function App() {
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const [options, characters, monsters, jobs, items, spriteList] = await Promise.all([
-        api.options(), api.characters(), api.monsters(), api.jobs(), api.items(), api.sprites(),
+      const [options, characters, monsters, jobs, items, maps, spriteList] = await Promise.all([
+        api.options(), api.characters(), api.monsters(), api.jobs(), api.items(), api.maps(), api.sprites(),
       ]);
-      setData({ options, characters, monsters, jobs, items, spriteList });
+      setData({ options, characters, monsters, jobs, items, maps, spriteList });
     } catch (error) {
       setLoadError(error.message);
     }
@@ -54,7 +58,7 @@ export default function App() {
 
   const counts = data && {
     characters: data.characters.length, monsters: data.monsters.length, classes: data.jobs.length,
-    items: data.items.length, sprites: data.spriteList.length,
+    items: data.items.length, maps: data.maps.length, sprites: data.spriteList.length, export: "",
   };
 
   function onSpriteUploaded(entry) {
@@ -96,7 +100,7 @@ export default function App() {
             </nav>
             <p className="note small">
               Changes are saved straight into the game database. Running <code>seed_data.py</code> again puts back the
-              seed's values for monsters, classes, items and drops.
+              seed's values for monsters, classes, items, drops and maps.
             </p>
           </Window>
         </aside>
@@ -124,6 +128,10 @@ export default function App() {
           {data && page === "items" && (
             <ItemsPage items={data.items} setItems={setter("items")} options={data.options} notify={notify} />
           )}
+          {data && page === "maps" && (
+            <MapsPage maps={data.maps} setMaps={setter("maps")} options={data.options} notify={notify} />
+          )}
+          {data && page === "export" && <ExportPage notify={notify} />}
           {data && page === "sprites" && (
             <SpritesPage spriteList={data.spriteList} onUploaded={onSpriteUploaded} monsters={data.monsters}
                          jobs={data.jobs} notify={notify} />

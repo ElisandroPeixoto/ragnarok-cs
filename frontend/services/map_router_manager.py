@@ -9,7 +9,7 @@ from services.session_state import (
 
 MAP_ROUTE_PREFIX = "/map"
 BATTLE_ROUTE = "/battle"
-TRAVEL_SECONDS = 5   # how long the character walks before the new map opens (placeholder duration)
+TRAVEL_SECONDS = 5   # default walk, for routes with no time of their own (each exit sets it in the management panel)
 
 
 def map_route(map_id: str) -> str:
@@ -33,12 +33,12 @@ async def move_to(character: dict, map_id: str) -> bool:
     return True
 
 
-async def walk_to(character: dict, map_id: str, stopped: asyncio.Event) -> bool:
-    """The trip to another map: waits TRAVEL_SECONDS (the map screen shows the character walking meanwhile), then
+async def walk_to(character: dict, map_id: str, stopped: asyncio.Event, seconds: float = TRAVEL_SECONDS) -> bool:
+    """The trip to another map: waits `seconds` (the map screen shows the character walking meanwhile), then
     moves the character there. Setting `stopped` before that (the Stop button) ends the trip: nothing is saved and
     the character stays where he is. Returns True only if the character arrived."""
     try:
-        await asyncio.wait_for(stopped.wait(), TRAVEL_SECONDS)   # returns early only if the trip is stopped
+        await asyncio.wait_for(stopped.wait(), seconds)   # returns early only if the trip is stopped
         return False
     except asyncio.TimeoutError:
         pass   # the trip lasted its whole duration

@@ -10,7 +10,7 @@ const draftOf = (item) => Object.fromEntries(EDITABLE.map((key) => [key, item[ke
 const SLOTS = 40;   // the grid always shows at least a full bag, like the game's inventory
 
 // Items: an inventory-like grid of icons; the details panel shows the collection picture and edits the item,
-// including its drop rate (the chance, in percent, that a monster which drops it leaves it)
+// including its default drop rate (what a new drop starts at; each monster keeps its own chance, set on the Monsters page)
 export default function ItemsPage({ items, setItems, options, notify }) {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(items[0]?.id ?? null);
@@ -23,7 +23,7 @@ export default function ItemsPage({ items, setItems, options, notify }) {
 
   return (
     <div className="page-grid">
-      <Window icon={<BoxIcon />} title="Items" subtitle="Item catalogue and drop rates"
+      <Window icon={<BoxIcon />} title="Items" subtitle="Item catalogue and default drop rates"
               actions={<span className="counter">{items.length}</span>}>
         <div className="search">
           <input placeholder="Search items…" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -83,7 +83,7 @@ function ItemDetails({ item, itemTypes, notify, onSaved }) {
         </div>
         <div className="hero-stats">
           <StatRow label="Type" value={item.type} />
-          <StatRow label="Drop rate" value={`${item.drop_rate}%`} />
+          <StatRow label="Default drop rate" value={`${item.drop_rate}%`} />
           <StatRow label="Dropped by" value={item.dropped_by.length || "—"} />
         </div>
       </div>
@@ -93,11 +93,11 @@ function ItemDetails({ item, itemTypes, notify, onSaved }) {
       </Section>
 
       <Section title="Drop">
-        <NumberField label="Drop rate (%)" hint="0 to 100; cards use 0.2" min={0} max={100} step={0.1}
+        <NumberField label="Default drop rate (%)" hint="Used when the item is added to a monster; cards use 1" min={0} max={100} step={0.1}
                      value={draft.drop_rate} onChange={set("drop_rate")} />
         {item.dropped_by.length > 0 ? (
           <div className="chips">
-            {item.dropped_by.map((name) => <span key={name} className="chip">{name}</span>)}
+            {item.dropped_by.map((entry) => <span key={entry.monster} className="chip">{entry.monster} · {entry.drop_rate}%</span>)}
           </div>
         ) : (
           <p className="note">No monster drops this item. Add it to a monster on the Monsters page.</p>

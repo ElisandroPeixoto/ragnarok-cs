@@ -69,6 +69,8 @@ def perform_attack(state: BattleState, attacker_id: str, target_id: str, skill_n
     else:
         face_towards(target, attacker["col"], attacker["row"])
         play(target, "hurt")
+        if target["team"] == "enemy":
+            target["attacked_by"] = attacker_id   # who hit it last (the "move_and_attack" mode hits back at them)
 
     state.damage_popups = [popup for popup in state.damage_popups if popup_alive(popup)]
     state.damage_popups.append(damage_popup(target, skill["damage"], from_player=attacker["team"] == "player"))

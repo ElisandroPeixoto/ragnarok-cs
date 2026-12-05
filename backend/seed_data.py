@@ -1,3 +1,4 @@
+from pathlib import Path
 import asyncio
 from sqlalchemy import delete
 from sqlalchemy.future import select
@@ -40,37 +41,65 @@ JOBS = {
 
 # item catalogue. "type" is Misc for now (later Helmet, Armor, Cape, Boots, Sword, Rod, Axe...); "drop_rate" is the
 # chance in percent that a monster which drops the item (MONSTERS[...]["drops"]) leaves it when killed; every card
-# uses CARD_DROP_RATE. Images live in assets/items/<id>/: icon.png (inventory) and collection.png (details pop up)
+# uses CARD_DROP_RATE. Images live in assets/items/<id>/: icon.png (inventory) and collection.png (details pop up);
+# every card (id ending in "_card") shares the same two images, in assets/items/cards/
 ITEMS = {
     "jellopy": {"name": "Jellopy", "type": "Misc", "drop_rate": 70,
-                "description": "A small, glossy crystal formed inside the bodies of soft monsters. "
-                               "Merchants buy it in bulk."},
+        "description": "A small, glossy crystal formed inside the bodies of soft monsters. Merchants buy it in bulk."},
     "empty_bottle": {"name": "Empty Bottle", "type": "Misc", "drop_rate": 15,
-                     "description": "A clean glass bottle. Alchemists fill it with potions."},
+        "description": "A clean glass bottle. Alchemists fill it with potions."},
     "apple": {"name": "Apple", "type": "Misc", "drop_rate": 2,
-              "description": "A crisp, juicy red apple, sweet enough to tempt any Poring."},
+        "description": "A crisp, juicy red apple, sweet enough to tempt any Poring."},
     "poring_card": {"name": "Poring Card", "type": "Misc", "drop_rate": CARD_DROP_RATE,
-                    "description": "A card holding the essence of a Poring. Very few adventurers ever find one."},
+        "description": "A card holding the essence of a Poring. Very few adventurers ever find one."},
+    "clover": {"name": "Clover", "type": "Misc", "drop_rate": 20,
+        "description": "A small green clover. Some say it brings a little luck to whoever carries it."},
+    "feather": {"name": "Feather", "type": "Misc", "drop_rate": 50,
+        "description": "A soft, light feather, good for stuffing pillows and crafting arrows."},
+    "fly_wing": {"name": "Fly Wing", "type": "Misc", "drop_rate": 2,
+        "description": "A thin, shimmering wing. Said to carry its owner to a random spot nearby."},
+    "lunatic_card": {"name": "Lunatic Card", "type": "Misc", "drop_rate": CARD_DROP_RATE,
+        "description": "A card holding the essence of a Lunatic. Very few adventurers ever find one."},
+    "trunk": {"name": "Trunk", "type": "Misc", "drop_rate": 35,
+        "description": "A sturdy piece of tree trunk. Carpenters always need more."},
+    "tree_root": {"name": "Tree Root", "type": "Misc", "drop_rate": 10,
+        "description": "A twisted root pulled from an old tree, full of the forest's vigor."},
+    "resin": {"name": "Resin", "type": "Misc", "drop_rate": 15,
+        "description": "Sticky sap that hardens into amber. Used as glue and for varnish."},
+    "potato": {"name": "Potato", "type": "Misc", "drop_rate": 7,
+        "description": "A plain, earthy potato. Filling, if not very exciting."},
+    "wilow_card": {"name": "Wilow Card", "type": "Misc", "drop_rate": CARD_DROP_RATE,
+        "description": "A card holding the essence of a Wilow. Very few adventurers ever find one."},
 }
 for _item_id, _item in ITEMS.items():
-    _item["icon"] = f"items/{_item_id}/icon.png"
-    _item["collection"] = f"items/{_item_id}/collection.png"
+    _folder = "cards" if _item_id.endswith("_card") else _item_id
+    # an image that is not in assets/items yet is left empty (the panel and the bag show a "?")
+    for _field, _file in (("icon", "icon.png"), ("collection", "collection.png")):
+        _path = f"items/{_folder}/{_file}"
+        _item[_field] = _path if (Path(__file__).resolve().parent.parent / "assets" / _path).is_file() else None
 
 # "sheet" is the folder in assets/sprites/monsters: used in battle and as the monster's picture on maps
 MONSTERS = {
     "Poring": {
-        "sheet": "poring", "level": 1, "base_exp": 6, "max_hp": 50, "max_ap": 2, "ai": "approach_and_attack",
+        "sheet": "poring", "level": 1, "base_exp": 6, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
-        "drops": ["jellopy", "empty_bottle", "apple", "poring_card"],
+        "drops": ["jellopy", "empty_bottle", ("apple", 10), "poring_card"],
     },
     "Lunatic": {
-        "sheet": "lunatic", "level": 1, "base_exp": 8, "max_hp": 50, "max_ap": 2, "ai": "approach_and_attack",
+        "sheet": "lunatic", "level": 1, "base_exp": 8, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
+        "drops": [("apple", 20), "clover", "feather", "fly_wing", "lunatic_card"],
     },
     "Wilow": {
-        "sheet": "wilow", "level": 1, "base_exp": 10, "max_hp": 50, "max_ap": 2, "ai": "approach_and_attack",
+        "sheet": "wilow", "level": 1, "base_exp": 10, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
+        "offset_x": 0, "offset_y": 0,
+        "skills": ["Basic Attack"],
+        "drops": ["trunk", "tree_root", "resin", "potato", "wilow_card"],
+    },
+    "Fabre": {
+        "sheet": "fabre", "level": 2, "base_exp": 12, "max_hp": 55, "max_ap": 2, "ai": "move_and_attack",
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
     },
@@ -80,12 +109,7 @@ MONSTERS = {
         "skills": ["Basic Attack"],
     },
     "Picky": {
-        "sheet": "picky", "level": 2, "base_exp": 13, "max_hp": 55, "max_ap": 2, "ai": "approach_and_attack",
-        "offset_x": 0, "offset_y": 0,
-        "skills": ["Basic Attack"],
-    },
-    "Fabre": {
-        "sheet": "fabre", "level": 2, "base_exp": 12, "max_hp": 55, "max_ap": 2, "ai": "approach_and_attack",
+        "sheet": "picky", "level": 2, "base_exp": 13, "max_hp": 55, "max_ap": 2, "ai": "move_and_attack",
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
     },
@@ -99,11 +123,12 @@ MONSTERS = {
 #   kind "area" holds NPCs, "building" is a place to enter (link comes later), "exit" leads to the "target"
 #   map in "direction" (keep that map in "navigation" too). "icon" is a key the frontend turns into an icon
 # npcs: (name, image, area name, greeting); the area must be a place of kind "area" with a unique name
+DEFAULT_TRAVEL_SECONDS = 5   # exits to another map: seconds of walking; a place can set "travel_seconds" (0 = instant)
 MAPS = {
     "novice_academy": {
         "name": "Novice Island", "level_range": "1 - 10", "zone": "safe",
         "about": "Lorem ipsum dolor sit amet...",
-        "town_image": "maps/novice_academy.jpg",   # provisional town map
+        "town_image": "maps/novice_academy.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Main Square", "kind": "area", "icon": "square", "x": 0.55, "y": 0.595},
@@ -111,7 +136,7 @@ MAPS = {
             {"name": "House", "kind": "area", "icon": "house", "x": 0.25, "y": 0.395},
             {"name": "House", "kind": "area", "icon": "house", "x": 0.59, "y": 0.711},
             {"name": "Academy", "kind": "exit", "icon": "building", "x": 0.56, "y": 0.45,
-             "target": "academy", "direction": "Building"},
+             "target": "academy", "direction": "Building", "travel_seconds": 0},
             {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.36, "y": 0.115,
              "target": "training_field_1", "direction": "Northwest"},
         ],
@@ -119,7 +144,7 @@ MAPS = {
             ("Hostess", "npcs/hostess.gif", "Main Square", "Welcome Adventurer! Here is the beginning of a great journey."),
             ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?"),
         ],
-        "monsters": [],
+        "monsters": [],   # spawn chances, in percent
         "navigation": ["training_field_1", "academy"],
     },
     "training_field_1": {
@@ -146,15 +171,29 @@ MAPS = {
         "town_image": "maps/training_field_2.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.57, "y": 0.30},
+            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.57, "y": 0.3},
             {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.1, "y": 0.87,
              "target": "training_field_1", "direction": "Southwest"},
             {"name": "Training Field 3", "kind": "exit", "icon": "exit", "x": 0.87, "y": 0.9,
              "target": "training_field_3", "direction": "Southeast"},
         ],
-        "npcs": [],
+        "npcs": [
+        ],
         "monsters": [("Poring", 40), ("Lunatic", 40), ("Wilow", 20)],   # spawn chances, in percent
         "navigation": ["training_field_1", "training_field_3"],
+    },
+    "academy": {
+        "name": "Academy", "level_range": "", "zone": "safe",
+        "about": "...",
+        "parent": "novice_academy",
+        "town_image": "maps/academy.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+        ],
+        "npcs": [
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["novice_academy"],
     },
     "training_field_3": {
         "name": "Training Field 3", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -166,20 +205,10 @@ MAPS = {
             {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.11, "y": 0.68,
              "target": "training_field_2", "direction": "Northwest"},
         ],
-        "npcs": [],
+        "npcs": [
+        ],
         "monsters": [("Wilow", 40), ("Picky", 40), ("Fabre", 20)],   # spawn chances, in percent
         "navigation": ["training_field_2"],
-    },
-    "academy": {   # inside the Academy building: only the picture for now (no places, NPCs or monsters yet)
-        "name": "Academy", "level_range": "", "zone": "safe",   # a building: no level range
-        "parent": "novice_academy",   # the map the building stands in (shown under the title; travelling there is instant)
-        "about": "...",
-        "town_image": "maps/academy.jpg",
-        "background_image": "maps/backgrounds/forest.jpg",
-        "places": [],
-        "npcs": [],
-        "monsters": [],
-        "navigation": ["novice_academy"],
     },
 }
 
@@ -207,6 +236,14 @@ async def seed() -> None:
         if "base_exp" not in columns:
             await conn.exec_driver_sql("ALTER TABLE monsters ADD COLUMN base_exp INTEGER NOT NULL DEFAULT 0")
         # maps gained "town_image" (the town map under the location's art)
+        if "drop_rate" not in [row[1] for row in (await conn.exec_driver_sql("PRAGMA table_info(monster_drops)")).fetchall()]:
+            # each monster has its own chance for an item: start from the item's rate
+            await conn.exec_driver_sql("ALTER TABLE monster_drops ADD COLUMN drop_rate FLOAT NOT NULL DEFAULT 0")
+            await conn.exec_driver_sql("UPDATE monster_drops SET drop_rate = "
+                                       "(SELECT drop_rate FROM items WHERE items.id = monster_drops.item_id)")
+        if "travel_seconds" not in [row[1] for row in (await conn.exec_driver_sql("PRAGMA table_info(map_places)")).fetchall()]:
+            await conn.exec_driver_sql("ALTER TABLE map_places ADD COLUMN travel_seconds INTEGER NOT NULL DEFAULT 0")
+            await conn.exec_driver_sql("UPDATE map_places SET travel_seconds = 5 WHERE kind = 'exit'")
         if "town_image" not in [row[1] for row in (await conn.exec_driver_sql("PRAGMA table_info(maps)")).fetchall()]:
             await conn.exec_driver_sql("ALTER TABLE maps ADD COLUMN town_image VARCHAR")
         # maps gained "background_image" (the picture behind the map screen)
@@ -293,8 +330,9 @@ async def seed() -> None:
             for slot, skill_name in enumerate(skills):
                 db.add(MonsterSkillModel(monster_id=monster.id, skill_id=skill_ids[skill_name], slot=slot))
             await db.execute(delete(MonsterDropModel).where(MonsterDropModel.monster_id == monster.id))
-            for item_id in drops:
-                db.add(MonsterDropModel(monster_id=monster.id, item_id=item_id))
+            for drop in drops:   # an item id (the item's default rate) or (item id, this monster's rate in percent)
+                item_id, rate = (drop, ITEMS[drop]["drop_rate"]) if isinstance(drop, str) else drop
+                db.add(MonsterDropModel(monster_id=monster.id, item_id=item_id, drop_rate=rate))
         await db.flush()
 
         # 4) maps and monster spawns (the spawn list is always rewritten, so a map's monsters follow MAPS)
@@ -321,6 +359,7 @@ async def seed() -> None:
             for slot, place in enumerate(data.get("places", [])):
                 row = MapPlaceModel(map_id=map_id, name=place["name"], kind=place["kind"], icon=place["icon"],
                                     x=place["x"], y=place["y"], slot=slot, direction=place.get("direction"),
+                                    travel_seconds=place.get("travel_seconds", DEFAULT_TRAVEL_SECONDS if place["kind"] == "exit" else 0),
                                     target_map_id=place.get("target"))
                 db.add(row)
                 await db.flush()

@@ -3,7 +3,7 @@ item's drop rate as the chance"""
 import random
 
 # every monster card drops at this rate (percent)
-CARD_DROP_RATE = 0.2
+CARD_DROP_RATE = 1
 
 
 def roll_drops(drop_tables: list[list[tuple[str, float]]], rng: random.Random | None = None) -> dict[str, int]:

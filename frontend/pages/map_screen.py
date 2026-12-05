@@ -11,7 +11,7 @@ from services.map_service import MapService
 from services.api_client import ApiError
 from services.sprite_selector import badge_selector, sheet_selector, sprite_selector
 from typing import cast
-from services.map_router_manager import map_route, navigate_to_battle, change_place, walk_to
+from services.map_router_manager import map_route, navigate_to_battle, change_place, walk_to, TRAVEL_SECONDS
 from services.battle_service import BattleService
 from services import map_zoom
 from pages.battle_page import CONTENT_WIDTH as BATTLE_CONTENT_WIDTH
@@ -418,7 +418,8 @@ def build_routes(map_data: dict) -> list[dict]:
         if place["kind"] == "exit" and target:
             routes.append({"key": place["id"], "name": target["name"], "level_range": target["level_range"],
                            "zone": target["zone"], "detail": place.get("direction"), "map_id": target["map_id"],
-                           "icon": place_icon(place), "building": target.get("is_building", False)})
+                           "icon": place_icon(place), "building": target.get("is_building", False),
+                           "travel_seconds": place.get("travel_seconds", TRAVEL_SECONDS)})
         elif place["kind"] == "exit":   # the map behind it does not exist yet: listed, without the travel arrow
             routes.append({"key": place["id"], "name": place["name"], "detail": place.get("direction"), "map_id": None,
                            "icon": place_icon(place)})
@@ -506,10 +507,11 @@ def map_screen(map_data: dict, character: dict):
         set_view(lambda current: map_zoom.pan(current, dx, dy, VIEW_WIDTH, VIEW_HEIGHT))
 
     def travel(route: dict):
-        """Buildings are entered (and left) at once; any other map takes a walk the Stop button can end."""
+        """Buildings and routes with a travel time of 0 are entered at once; any other route takes a walk the Stop button can end."""
         if trip:
             return   # already walking somewhere: Stop first
-        if route.get("building"):
+        seconds = route.get("travel_seconds", TRAVEL_SECONDS)   # set per route in the management panel; 0 = instant
+        if route.get("building") or seconds <= 0:
             change_place(character, route["map_id"])
             return
         stopped = asyncio.Event()
@@ -517,7 +519,7 @@ def map_screen(map_data: dict, character: dict):
         set_trip({"map_id": route["map_id"], "name": route["name"]})
 
         async def go():
-            arrived = await walk_to(character, route["map_id"], stopped)
+            arrived = await walk_to(character, route["map_id"], stopped, seconds)
             walk["stopped"] = None
             if not arrived:   # stopped, or the backend refused the move: back to Idle
                 set_trip(None)

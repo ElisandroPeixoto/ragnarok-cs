@@ -11,6 +11,6 @@ class ItemModel(DBBaseModel):
     name: str = Column(String(255), nullable=False)
     type: str = Column(String(30), nullable=False, default="Misc")     # Misc for now; later Helmet, Armor, Sword...
     description: str = Column(String, nullable=False, default="")
-    drop_rate: float = Column(Float, nullable=False, default=0.0)        # chance in percent (70 = 70%)
+    drop_rate: float = Column(Float, nullable=False, default=0.0)        # default chance in percent for a new drop (each monster's own chance is MonsterDropModel.drop_rate)
     icon: str | None = Column(String, nullable=True)                     # inventory icon, path under assets/
     collection: str | None = Column(String, nullable=True)               # picture of the details pop up

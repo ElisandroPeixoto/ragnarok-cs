@@ -1,3 +1,4 @@
+import random
 from services.battle_state import BattleState
 from services.battle_actions import (
     manhattan, in_range, can_attack, can_move, perform_attack, perform_move,
@@ -46,6 +47,17 @@ def _best_approach_tile(state: BattleState, unit_id: str, target_id: str, skill_
     return best_tile
 
 
+def _reachable_tiles(state: BattleState, unit_id: str) -> list[tuple[tuple[int, int], int]]:
+    """[((col, row), AP cost)] of every tile the unit can walk to with the AP it has left"""
+    tiles = []
+    for col in range(state.board.column_count):
+        for row in range(state.board.row_count):
+            ok, _, cost = can_move(state, unit_id, col, row)
+            if ok:
+                tiles.append(((col, row), cost))
+    return tiles
+
+
 # BEHAVIORS
 def passive(state: BattleState, unit_id: str):
     """Do nothing"""
@@ -83,10 +95,29 @@ def approach_and_attack(state: BattleState, unit_id: str):
     yield from attack_every_turn(state, unit_id)
 
 
+def move_and_attack(state: BattleState, unit_id: str):
+    """Wanders to a random reachable tile each turn. Once it has been attacked, it hits back at whoever hit it last
+    whenever that unit is in range (and keeps wandering while it is not)."""
+    unit = state.units[unit_id]
+    attacker_id = unit.get("attacked_by")
+    attacker = state.units.get(attacker_id)
+    if attacker is not None and attacker["hp"] > 0:
+        skill = _main_skill(unit)
+        if can_attack(state, unit_id, attacker_id, skill)[0]:
+            while not state.winner and perform_attack(state, unit_id, attacker_id, skill)["ok"]:
+                yield
+            return
+    reachable = _reachable_tiles(state, unit_id)
+    if reachable:
+        perform_move(state, unit_id, *random.choice(reachable)[0])
+        yield
+
+
 BEHAVIORS = {
     "passive": passive,
     "attack_every_turn": attack_every_turn,
     "approach_and_attack": approach_and_attack,
+    "move_and_attack": move_and_attack,
 }
 
 

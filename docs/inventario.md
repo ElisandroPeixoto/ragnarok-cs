@@ -71,9 +71,9 @@ Cada item (`items`, `ItemModel`, definido em `ITEMS` no `seed_data.py`) tem:
 | Nome | `name` | |
 | Tipo | `type` | só **Misc** (miscelânea) por enquanto; depois virão Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
 | Descrição | `description` | aparece no pop up de detalhes |
-| Taxa de drop | `drop_rate` | chance em porcentagem (70 = 70%) de o item cair de um monstro que o dropa |
+| Taxa de drop | `drop_rate` | taxa padrão em porcentagem (70 = 70%); cada monstro pode ter outra (`monster_drops.drop_rate`) |
 
-E dois assets em `assets/items/<id>/`: `icon.png` (24×24, o ícone da bolsa) e `collection.png` (75×100, a imagem dos detalhes).
+E dois assets em `assets/items/<id>/`: `icon.png` (24×24, o ícone da bolsa) e `collection.png` (75×100, a imagem dos detalhes). **Todas as cartas** (ids terminados em `_card`) usam os mesmos dois arquivos, em `assets/items/cards/`; ao criar uma carta nova basta usar um id como `lunatic_card`, sem criar pasta.
 
 Itens atuais (todos drops do Poring):
 
@@ -82,9 +82,9 @@ Itens atuais (todos drops do Poring):
 | Jellopy | Misc | 70% |
 | Empty Bottle | Misc | 15% |
 | Apple | Misc | 2% |
-| Poring Card | Misc | 0,2% |
+| Poring Card | Misc | 1% |
 
-Toda carta de monstro usa a taxa de **0,2%** (`CARD_DROP_RATE`, em `backend/core/drop_rules.py`).
+Toda carta de monstro usa a taxa de **1%** (`CARD_DROP_RATE`, em `backend/core/drop_rules.py`).
 
 `character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Misc se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
 
@@ -92,7 +92,7 @@ Personagens começam com a bolsa vazia. Itens que saem de `ITEMS` são apagados 
 
 ## Drops
 
-`monster_drops` (`MonsterDropModel`) diz quais itens cada monstro dropa (a lista `drops` do monstro em `MONSTERS`, no seed). A chance é a `drop_rate` do item.
+`monster_drops` (`MonsterDropModel`) diz quais itens cada monstro dropa (a lista `drops` do monstro em `MONSTERS`, no seed). A chance é a `drop_rate` **do próprio vínculo** (cada monstro tem a sua para o mesmo item); a `drop_rate` do item é só o valor inicial ao adicionar o drop.
 
 Numa **vitória**, o backend (`POST /characters/{id}/battle-result`) sorteia, para **cada monstro morto**, **cada item** que ele dropa, uma vez (`roll_drops`, em `core/drop_rules.py`). Exemplo: 3 Porings fazem 3 sorteios de Jellopy a 70%, 3 de Empty Bottle a 15% etc. Os itens que caem vão para a bolsa (`give_item`, em `core/inventory.py`): primeiro para a pilha que já existe, senão para o primeiro slot livre. Se a bolsa estiver cheia, o item se perde.
 
@@ -121,4 +121,4 @@ Veja [Endpoints do backend](endpoints-backend.md#inventário-apiv1endpointsinven
 | `backend/core/inventory.py` | `give_item`: coloca itens na bolsa |
 | `backend/core/drop_rules.py` | `roll_drops` e `CARD_DROP_RATE` |
 | `backend/models/items_model.py`, `character_item_model.py`, `monster_drop_model.py` | Tabelas `items`, `character_items` e `monster_drops` |
-| `assets/items/<id>/` | `icon.png` e `collection.png` de cada item |
+| `assets/items/<id>/` | `icon.png` e `collection.png` de cada item; `assets/items/cards/` vale para todas as cartas |

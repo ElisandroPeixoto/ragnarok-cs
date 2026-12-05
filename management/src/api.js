@@ -33,6 +33,20 @@ export const api = {
   updateJob: (name, values) => request("PATCH", `/jobs/${encodeURIComponent(name)}`, values),
   items: () => request("GET", "/items"),
   updateItem: (id, values) => request("PATCH", `/items/${id}`, values),
+  maps: () => request("GET", "/maps"),
+  updateMap: (id, values) => request("PATCH", `/maps/${id}`, values),
+  updateRoute: (mapId, placeId, values) => request("PATCH", `/maps/${mapId}/routes/${placeId}`, values),
+  // the new seed_data.py as plain text
+  exportSeed: async () => {
+    const response = await fetch(`${BASE}/export/seed`);
+    const text = await response.text();
+    if (!response.ok) {
+      let detail = text;
+      try { detail = JSON.parse(text).detail; } catch { /* not JSON */ }
+      throw new Error(detail || `${response.status} ${response.statusText}`);
+    }
+    return text;
+  },
   sprites: () => request("GET", "/sprites"),
   uploadSprite: (group, name, pngBase64, json) =>
     request("POST", `/sprites/${group}/${name}`, { sheet_png_base64: pngBase64, sheet_json: json }),

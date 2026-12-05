@@ -142,6 +142,7 @@ Cada golpe gera um número que **salta** da cabeça do alvo: sobe até `POPUP_JU
 | `passive` | `passive` | não faz nada |
 | `attack_every_turn` | `attack_every_turn` | não se move; ataca o inimigo mais próximo enquanto conseguir (AP, alcance) |
 | `approach_and_attack` | `approach_and_attack` | se não alcança o alvo, anda até o melhor tile e então ataca enquanto der. **É o do Poring.** |
+| `move_and_attack` | `move_and_attack` | anda para um tile alcançável aleatório a cada turno. Depois de atacado (`perform_attack` grava `attacked_by` no monstro), revida contra quem o atacou sempre que essa unidade estiver ao alcance (sem andar naquele turno); fora do alcance, continua andando ao acaso |
 
 Funções auxiliares:
 - `_main_skill(unit)`: `unit["skills"][0]`.

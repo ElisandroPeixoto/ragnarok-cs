@@ -7,20 +7,25 @@ import json
 import re
 from pathlib import Path
 from fastapi import APIRouter, status, Depends, HTTPException
+from fastapi.responses import PlainTextResponse
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
 from models.character_model import CharacterModel
 from models.monsters_model import MonsterModel
 from models.jobs_model import JobModel
 from models.items_model import ItemModel
 from models.maps_model import MapModel
+from models.map_place_model import MapPlaceModel
+from models.map_monster_model import MapMonsterModel
 from models.monster_drop_model import MonsterDropModel
 from schemas.admin_schema import (AdminCharacterUpdate, AdminMonsterUpdate, AdminJobUpdate, AdminItemUpdate,
-                                  SpriteUpload)
+                                  AdminMapUpdate, AdminPlaceUpdate, SpriteUpload)
 from schemas.character_schema import CharacterSchemaResponse
 from core.level_progression import MAX_EXP, level_for_exp, total_exp_for_level
 from core.deps import get_session
+from core.seed_export import build_seed
 
 
 router = APIRouter()
@@ -34,9 +39,13 @@ AI_MODES = [
      "description": "Walks towards the nearest enemy and attacks when it is in range."},
     {"id": "attack_every_turn", "label": "Attack only",
      "description": "Never moves; attacks the nearest enemy when it is in range."},
+    {"id": "move_and_attack", "label": "Move and attack",
+     "description": "Wanders around the board. Once attacked, it hits back at whoever hit it when in range."},
     {"id": "passive", "label": "Passive", "description": "Does nothing."},
 ]
 ITEM_TYPES = ["Misc"]   # the only type in the game for now (later Helmet, Armor, Cape, Boots, Sword, Rod, Axe...)
+ZONES = ["safe", "hostile_passive", "hostile_aggressive"]
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 SHEET_NAME = re.compile(r"^[a-z0-9_]+$")
 
 
@@ -53,6 +62,14 @@ def list_sheets(group: str) -> list[str]:
     if not folder.is_dir():
         return []
     return sorted(path.name for path in folder.iterdir() if (path / f"{path.name}.json").is_file())
+
+
+def list_images(folder: str) -> list[str]:
+    """Image paths (relative to assets/) directly inside assets/<folder>"""
+    path = ASSETS_DIR / folder
+    if not path.is_dir():
+        return []
+    return sorted(f"{folder}/{file.name}" for file in path.iterdir() if file.suffix.lower() in IMAGE_SUFFIXES)
 
 
 def check_sheet(group: str, sheet: str) -> None:
@@ -72,6 +89,9 @@ async def get_options(db: AsyncSession = Depends(get_session)):
         "jobs": list(jobs),
         "maps": [{"id": map_id, "name": name} for map_id, name in maps],
         "sheets": {group: list_sheets(group) for group in SPRITE_GROUPS},
+        "zones": ZONES,
+        "map_images": list_images("maps"),
+        "background_images": list_images("maps/backgrounds"),
     }
 
 
@@ -112,11 +132,13 @@ async def admin_update_character(character_id: int, update: AdminCharacterUpdate
 
 # ---------- monsters ----------
 async def monster_response(db: AsyncSession, monster: MonsterModel) -> dict:
-    drops = (await db.execute(select(MonsterDropModel.item_id)
-                              .where(MonsterDropModel.monster_id == monster.id))).scalars().all()
+    drops = (await db.execute(select(MonsterDropModel.item_id, MonsterDropModel.drop_rate)
+                              .where(MonsterDropModel.monster_id == monster.id)
+                              .order_by(MonsterDropModel.item_id))).all()
     return {"id": monster.id, "name": monster.name, "sheet": monster.sheet, "ai": monster.ai,
             "level": monster.level, "base_exp": monster.base_exp, "max_hp": monster.max_hp,
-            "max_ap": monster.max_ap, "drops": sorted(drops)}
+            "max_ap": monster.max_ap,
+            "drops": [{"item_id": item_id, "drop_rate": rate} for item_id, rate in drops]}
 
 
 @router.get("/monsters")
@@ -138,12 +160,15 @@ async def admin_update_monster(monster_id: int, update: AdminMonsterUpdate, db: 
     drops = values.pop("drops", None)
     if drops is not None:
         known = set((await db.execute(select(ItemModel.id))).scalars().all())
-        unknown = sorted(set(drops) - known)
+        item_ids = [drop["item_id"] for drop in drops]
+        unknown = sorted(set(item_ids) - known)
         if unknown:
             raise invalid(f"Unknown items: {', '.join(unknown)}")
+        if len(set(item_ids)) != len(item_ids):
+            raise invalid("An item can only be listed once in a monster's drops")
         await db.execute(delete(MonsterDropModel).where(MonsterDropModel.monster_id == monster.id))
-        for item_id in sorted(set(drops)):
-            db.add(MonsterDropModel(monster_id=monster.id, item_id=item_id))
+        for drop in sorted(drops, key=lambda entry: entry["item_id"]):
+            db.add(MonsterDropModel(monster_id=monster.id, item_id=drop["item_id"], drop_rate=drop["drop_rate"]))
     for field, value in values.items():
         setattr(monster, field, value)
     await db.commit()
@@ -177,19 +202,19 @@ async def admin_update_job(name: str, update: AdminJobUpdate, db: AsyncSession =
 
 
 # ---------- items ----------
-def item_response(item: ItemModel, dropped_by: list[str]) -> dict:
+def item_response(item: ItemModel, dropped_by: list[dict]) -> dict:
     return {"id": item.id, "name": item.name, "type": item.type, "description": item.description,
             "drop_rate": item.drop_rate, "icon": item.icon, "collection": item.collection,
             "dropped_by": dropped_by}
 
 
-async def dropped_by_map(db: AsyncSession) -> dict[str, list[str]]:
-    rows = (await db.execute(select(MonsterDropModel.item_id, MonsterModel.name)
+async def dropped_by_map(db: AsyncSession) -> dict[str, list[dict]]:
+    rows = (await db.execute(select(MonsterDropModel.item_id, MonsterModel.name, MonsterDropModel.drop_rate)
                              .join(MonsterModel, MonsterModel.id == MonsterDropModel.monster_id))).all()
-    result: dict[str, list[str]] = {}
-    for item_id, monster_name in rows:
-        result.setdefault(item_id, []).append(monster_name)
-    return {item_id: sorted(names) for item_id, names in result.items()}
+    result: dict[str, list[dict]] = {}
+    for item_id, monster_name, rate in rows:
+        result.setdefault(item_id, []).append({"monster": monster_name, "drop_rate": rate})
+    return {item_id: sorted(entries, key=lambda entry: entry["monster"]) for item_id, entries in result.items()}
 
 
 @router.get("/items")
@@ -249,3 +274,86 @@ async def admin_upload_sprite(group: str, name: str, upload: SpriteUpload):
     (folder / f"{name}_sheet.png").write_bytes(png)
     (folder / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     return {"group": group, "name": name, "json": data}
+
+
+# ---------- maps ----------
+def place_response(place: MapPlaceModel) -> dict:
+    return {"id": place.id, "name": place.name, "kind": place.kind, "x": place.x, "y": place.y,
+            "direction": place.direction, "travel_seconds": place.travel_seconds,
+            "target_map_id": place.target_map_id,
+            "target_name": place.target_map.name if place.target_map else None}
+
+
+def map_response(game_map: MapModel) -> dict:
+    return {"id": game_map.id, "name": game_map.name, "level_range": game_map.level_range, "zone": game_map.zone,
+            "about": game_map.about, "town_image": game_map.town_image, "background_image": game_map.background_image,
+            "parent_map_id": game_map.parent_map_id,
+            "monsters": [{"name": spawn.monster.name, "spawn_rate": spawn.spawn_rate}
+                         for spawn in game_map.monster_spawns],
+            # routes: the exits drawn on the town map (the travel time is set on each one)
+            "routes": [place_response(place) for place in game_map.places if place.kind == "exit"]}
+
+
+def map_query():
+    return select(MapModel).options(
+        selectinload(MapModel.places).selectinload(MapPlaceModel.target_map),
+        selectinload(MapModel.monster_spawns).selectinload(MapMonsterModel.monster))
+
+
+@router.get("/maps")
+async def admin_maps(db: AsyncSession = Depends(get_session)):
+    maps = (await db.execute(map_query().order_by(MapModel.name))).scalars().all()
+    return [map_response(game_map) for game_map in maps]
+
+
+@router.patch("/maps/{map_id}")
+async def admin_update_map(map_id: str, update: AdminMapUpdate, db: AsyncSession = Depends(get_session)):
+    game_map = (await db.execute(map_query().where(MapModel.id == map_id))).scalar_one_or_none()
+    if game_map is None:
+        raise not_found("Map")
+    values = update.model_dump(exclude_unset=True)
+    if "zone" in values and values["zone"] not in ZONES:
+        raise invalid(f"Unknown zone '{values['zone']}'")
+    for field, folder in (("town_image", "maps"), ("background_image", "maps/backgrounds")):
+        if field in values:
+            if not values[field]:
+                values[field] = None
+            elif values[field] not in list_images(folder):
+                raise invalid(f"Image '{values[field]}' not found in assets/{folder}/")
+    for field, value in values.items():
+        setattr(game_map, field, value)
+    if "name" in values:   # characters carry the name of the map they are in
+        for character in (await db.execute(select(CharacterModel)
+                                           .where(CharacterModel.current_map_id == map_id))).scalars():
+            character.current_map = game_map.name
+    await db.commit()
+    game_map = (await db.execute(map_query().where(MapModel.id == map_id)
+                                 .execution_options(populate_existing=True))).scalar_one()
+    return map_response(game_map)
+
+
+@router.patch("/maps/{map_id}/routes/{place_id}")
+async def admin_update_route(map_id: str, place_id: int, update: AdminPlaceUpdate,
+                             db: AsyncSession = Depends(get_session)):
+    place = await db.get(MapPlaceModel, place_id)
+    if place is None or place.map_id != map_id or place.kind != "exit":
+        raise not_found("Route")
+    for field, value in update.model_dump(exclude_unset=True).items():
+        setattr(place, field, value)
+    await db.commit()
+    await db.refresh(place)
+    return place_response(place)
+
+
+# ---------- seed export ----------
+SEED_FILE = Path(__file__).resolve().parents[3] / "seed_data.py"
+
+
+@router.get("/export/seed", response_class=PlainTextResponse)
+async def admin_export_seed(db: AsyncSession = Depends(get_session)):
+    """A new seed_data.py with the current data of the database (skills, classes, items, monsters, maps). Nothing is
+    written to disk: the panel offers it as a download, to replace backend/seed_data.py by hand"""
+    try:
+        return await build_seed(db, SEED_FILE.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error))

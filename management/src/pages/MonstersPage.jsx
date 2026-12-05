@@ -65,7 +65,7 @@ function MonsterDetails({ monster, items, options, sheets, notify, onSaved }) {
   const shownClip = clip && sheet?.clips?.[clip] ? clip : defaultClip(sheet);
   const mode = options.ai_modes.find((entry) => entry.id === draft.ai);
   const itemById = Object.fromEntries(items.map((item) => [item.id, item]));
-  const addable = items.filter((item) => !draft.drops.includes(item.id));
+  const addable = items.filter((item) => !draft.drops.some((drop) => drop.item_id === item.id));
 
   async function save() {
     setSaving(true);
@@ -81,8 +81,10 @@ function MonsterDetails({ monster, items, options, sheets, notify, onSaved }) {
   }
 
   function addDrop() {
-    const itemId = newDrop || addable[0]?.id;
-    if (itemId) set("drops")([...draft.drops, itemId].sort());
+    const item = addable.find((entry) => entry.id === newDrop) ?? addable[0];
+    // a new drop starts at the item's default rate
+    if (item) set("drops")([...draft.drops, { item_id: item.id, drop_rate: item.drop_rate }]
+      .sort((a, b) => a.item_id.localeCompare(b.item_id)));
     setNewDrop("");
   }
 
@@ -127,15 +129,20 @@ function MonsterDetails({ monster, items, options, sheets, notify, onSaved }) {
       <Section title="Drops">
         {draft.drops.length === 0 && <p className="note">This monster drops nothing.</p>}
         <ul className="drop-list">
-          {draft.drops.map((itemId) => {
-            const item = itemById[itemId];
+          {draft.drops.map((drop) => {
+            const item = itemById[drop.item_id];
+            const setRate = (rate) => set("drops")(draft.drops.map((entry) =>
+              (entry.item_id === drop.item_id ? { ...entry, drop_rate: rate } : entry)));
             return (
-              <li key={itemId}>
+              <li key={drop.item_id}>
                 {item?.icon && <img className="pixel" src={assetUrl(item.icon)} alt="" />}
-                <span className="drop-name">{item?.name ?? itemId}</span>
-                <span className="tag">{item ? `${item.drop_rate}%` : "?"}</span>
+                <span className="drop-name">{item?.name ?? drop.item_id}</span>
+                <input className="rate-input" type="number" min={0} max={100} step={0.1} value={drop.drop_rate ?? ""}
+                       title="Chance (%) this monster drops the item"
+                       onChange={(event) => setRate(event.target.value === "" ? "" : Number(event.target.value))} />
+                <span className="rate-unit">%</span>
                 <button type="button" className="icon-button" title="Remove drop"
-                        onClick={() => set("drops")(draft.drops.filter((id) => id !== itemId))}>×</button>
+                        onClick={() => set("drops")(draft.drops.filter((entry) => entry.item_id !== drop.item_id))}>×</button>
               </li>
             );
           })}
@@ -143,12 +150,12 @@ function MonsterDetails({ monster, items, options, sheets, notify, onSaved }) {
         {addable.length > 0 && (
           <div className="add-row">
             <select value={newDrop || addable[0].id} onChange={(event) => setNewDrop(event.target.value)}>
-              {addable.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.drop_rate}%)</option>)}
+              {addable.map((item) => <option key={item.id} value={item.id}>{item.name} (default {item.drop_rate}%)</option>)}
             </select>
             <button type="button" className="button" onClick={addDrop}>Add drop</button>
           </div>
         )}
-        <p className="note">The drop rate belongs to the item: change it on the Items page.</p>
+        <p className="note">Each monster has its own chance for an item (0 to 100%): the same item can be rare for one monster and common for another. A new drop starts at the item's default rate (Items page).</p>
       </Section>
 
       <SaveBar dirty={dirty} saving={saving} onSave={save} onReset={() => setDraft(saved)} />

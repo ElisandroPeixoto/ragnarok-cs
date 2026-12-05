@@ -51,9 +51,9 @@ Catálogo de itens do jogo (ver [Inventário](inventario.md)).
 | `name` | String(255) | |
 | `type` | String(30) | `Misc` por enquanto; depois Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
 | `description` | String | aparece no pop up de detalhes |
-| `drop_rate` | Float | chance de drop em porcentagem (70 = 70%); cartas usam 0,2 |
-| `icon` | String, nulo | ícone da bolsa, `items/<id>/icon.png` |
-| `collection` | String, nulo | imagem dos detalhes, `items/<id>/collection.png` |
+| `drop_rate` | Float | taxa **padrão** de drop em porcentagem (70 = 70%); cartas usam 1. A chance de cada monstro fica em `monster_drops.drop_rate` |
+| `icon` | String, nulo | ícone da bolsa, `items/<id>/icon.png` (cartas: `items/cards/icon.png`) |
+| `collection` | String, nulo | imagem dos detalhes, `items/<id>/collection.png` (cartas: `items/cards/collection.png`) |
 
 ### `character_items`: `CharacterItemModel` (`models/character_item_model.py`)
 
@@ -69,7 +69,7 @@ Itens que cada personagem carrega. Único por (`character_id`, `slot`).
 
 ### `monster_drops`: `MonsterDropModel` (`models/monster_drop_model.py`)
 
-Quais itens cada monstro dropa. PK (`monster_id`, `item_id`). A chance é a `drop_rate` do item. Ver [Inventário](inventario.md#drops).
+Quais itens cada monstro dropa. PK (`monster_id`, `item_id`). `drop_rate` (Float, %) é a chance **deste monstro** para o item; a `drop_rate` do item é só o valor inicial de um drop novo. No seed, um drop é o id do item (usa a taxa do item) ou `(id, taxa)`. Ver [Inventário](inventario.md#drops).
 
 ### `jobs`: `JobModel` (`models/jobs_model.py`)
 
@@ -150,6 +150,7 @@ Pontos de interesse desenhados como marcadores sobre o mapa da cidade (`maps.tow
 | `x`, `y` | Float | centro do marcador, em fração (0–1) da largura/altura do mapa da cidade |
 | `slot` | Integer | ordem de exibição |
 | `direction` | String(30), nullable | saídas: direção, ex.: `"Northwest"` |
+| `travel_seconds` | Integer | saídas: segundos de caminhada antes de abrir o mapa de destino; `0` = acesso instantâneo (padrão do seed: 5 nas saídas, 0 na entrada de prédios) |
 | `target_map_id` | FK `maps.id`, nullable | saídas: mapa de destino (relação `target_map`) |
 
 ### `npcs`: `NpcModel` (`models/npcs_model.py`)
@@ -174,7 +175,7 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 
 | Dicionário | Conteúdo atual |
 |---|---|
-| `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `poring_card` (0,2%), todos Misc |
+| `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `clover` (20%), `feather` (50%), `fly_wing` (2%), `trunk` (35%), `tree_root` (10%), `resin` (15%), `potato` (7%), `poring_card`, `lunatic_card` e `wilow_card` (1%), todos Misc; as taxas são as padrão, cada monstro pode ter a sua |
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
 | `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
 | `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |
