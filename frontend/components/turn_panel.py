@@ -14,9 +14,24 @@ def stat_box(label: str, value: str, value_color: str = t.NORMAL_TEXT):
     )
 
 
-def turn_panel(state, on_end_turn, on_leave, width: int, height: int):
-    can_end_turn = (state.winner is None and not state.input_locked
-                    and state.current_unit()["team"] == "player")
+@ft.component
+def turn_clock(state):
+    """The "Time" box. It redraws itself every second (state.clock_tick) so the clock does not re-render the whole
+    page, which made the board animation hiccup once a second."""
+    _, set_render_tick = ft.use_state(0)
+
+    def force_rerender():
+        set_render_tick(lambda n: n + 1)
+
+    def mount_ticker():
+        state.clock_tick = force_rerender
+
+        def cleanup():
+            if state.clock_tick is force_rerender:
+                state.clock_tick = None
+        return cleanup
+
+    ft.use_effect(mount_ticker, [])
 
     if state.winner == "victory":
         time_value, time_color = "Victory!", t.VICTORY_TEXT
@@ -26,6 +41,12 @@ def turn_panel(state, on_end_turn, on_leave, width: int, height: int):
         time_value, time_color = "Enemy", t.DEFEAT_TEXT
     else:
         time_value, time_color = f"{state.time_left}s", t.NORMAL_TEXT
+    return stat_box("Time", time_value, time_color)
+
+
+def turn_panel(state, on_end_turn, on_leave, width: int, height: int):
+    can_end_turn = (state.winner is None and not state.input_locked
+                    and state.current_unit()["team"] == "player")
 
     turn_end = ft.Button(
         content=ft.Row(spacing=6, tight=True, alignment=ft.MainAxisAlignment.CENTER, controls=[
@@ -52,7 +73,7 @@ def turn_panel(state, on_end_turn, on_leave, width: int, height: int):
             controls=[
                 ft.Column(spacing=8, controls=[
                     panel_header(ft.Icons.TIMER_OUTLINED, "Turn"),
-                    ft.Row(spacing=8, controls=[stat_box("Round", f"{state.round:02d}"), stat_box("Time", time_value, time_color)]),
+                    ft.Row(spacing=8, controls=[stat_box("Round", f"{state.round:02d}"), turn_clock(state)]),
                 ]),
                 ft.Row(spacing=8, controls=[turn_end, leave]),
             ],

@@ -38,6 +38,7 @@ class BattleState:
         # the hero acts first; monsters are appended in the order they arrive
         self.turn_order: list[str] = list(self.units)
         self.turn_index : int = 0
+        self.clock_tick = None   # set by the mounted turn clock: redraws just the "Time" box each second
         self.board_tick = None   # set by the mounted battle_board: redraws just the board (animation frames)
         self.round : int = 1
         self.spawn_monsters(monsters or [])

@@ -41,3 +41,4 @@ O painel de gerenciamento abre na raiz do `rcs-api` (`https://<rcs-api>.onrender
 - Rodar o web localmente: `$env:PORT=8555; python main.py` em `frontend/` e abra `http://localhost:8555`.
 - O build do painel usa `assetsDir: "panel"` porque `/assets` já é das imagens do jogo.
 - As migrações `ALTER TABLE` do seed só rodam em SQLite; no Postgres o `create_all` cria as tabelas já completas. Uma mudança de schema depois do deploy exige migração manual (SQL no Supabase).
+- Os scripts de `scripts/` (`game.ps1`, `management.ps1`, `application.ps1`) limpam `DATABASE_URL`, `ADMIN_TOKEN` e `RCS_API_URL` ao iniciar: o jogo local sempre usa o SQLite local, mesmo que a janela ainda tenha as variáveis do deploy (por exemplo, depois de rodar o seed em produção).

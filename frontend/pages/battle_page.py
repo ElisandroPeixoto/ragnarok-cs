@@ -153,6 +153,8 @@ def battle_screen(setup: dict):
                         elapsed = 0.0
                         if state.tick():                  # time ran out: the turn passed on its own
                             refresh(clear_skill=True)
+                        elif state.clock_tick is not None:
+                            state.clock_tick()        # only the clock box: a full re-render would stall the board
                         else:
                             refresh()
 
