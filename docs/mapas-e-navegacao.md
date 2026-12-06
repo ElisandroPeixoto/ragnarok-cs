@@ -52,7 +52,7 @@ Helpers em `services/map_router_manager.py`:
 │         │ ┌ town_frame (800 × 600) ─────┐ └─────────────────────────┘ │
 │         │ │          [👁 Hide Places]   │ ┌ Routes ─────────────────┐ │
 │         │ │  (Academy) (Main Square)    │ │ Training Field 1    [↗] │ │
-│         │ │     (Port) (House) ...      │ │ Academy (Building)      │ │
+│         │ │     ...      │ │ Academy (Building)      │ │
 │         │ └─────────────────────────────┘ │                         │ │
 │         │ ┌ Monsters nearby (só em mapas│ │                         │ │
 │         │ │ com monstros) ──── [Hunt] ──┐ └─────────────────────────┘ │
@@ -109,10 +109,18 @@ Só aparece em mapas com monstros, embaixo do mapa da cidade. `monsters_nearby(m
 
 | id | Nome | Nível | Zona | Lugares | NPCs | Monstros (peso) | Conecta com |
 |---|---|---|---|---|---|---|---|
-| `novice_academy` | Novice Island | 1 - 10 | `safe` | Main Square, Port, 2× House (áreas); Academy (saída, "Building", para `academy`); Training Field 1 (saída, Northwest) | Hostess (Main Square), Sailor (Port) | nenhum | `training_field_1`, `academy` |
-| `training_field_1` | Training Field 1 | 1 - 10 | `hostile_passive` | Training Grounds (área); Novice Island (saída, Southeast); Training Field 2 (saída, Northeast, para `training_field_2`) | Trainer (Training Grounds) | Poring (40), Pupa (10), Lunatic (30), Fabre (20) | `novice_academy`, `training_field_2` |
+| `academy_port` | Academy Port | 1 - 10 | `safe` | Port (área); Academy Square (saída, Northeast) | Sailor (Port) | nenhum | `academy_square` |
+| `academy_square` | Academy Square | 1 - 10 | `safe` | Novice Academy (saída, "Building", instantânea, para `academy`); Academy Port (Southwest); Training Field 1 (North); Academy Lighthouse (East) | Hostess (sem área) | nenhum | `academy_port`, `training_field_1`, `academy_lighthouse`, `academy` |
+| `academy_lighthouse` | Academy Lighthouse | 1 - 10 | `safe` | Lighthouse (área); Academy Square (saída, West) | nenhum | nenhum | `academy_square` |
+| `training_field_1` | Training Field 1 | 1 - 10 | `hostile_passive` | Training Grounds (área); Academy Square (saída, Southeast); Training Field 2 (saída, Northeast, para `training_field_2`) | Trainer (Training Grounds) | Poring (40), Pupa (10), Lunatic (30), Fabre (20) | `academy_square`, `training_field_2` |
 | `training_field_2` | Training Field 2 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 1 (saída, Southwest); Training Field 3 (saída, Southeast, para `training_field_3`) | nenhum | Poring (40), Lunatic (40), Wilow (20) | `training_field_1`, `training_field_3` |
 | `training_field_3` | Training Field 3 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 2 (saída, Northwest, para `training_field_2`) | nenhum | Wilow (40), Picky (40), Fabre (20) | `training_field_2` |
-| `academy` | Academy | (vazio) | `safe` | nenhum (só a imagem por enquanto) | nenhum | nenhum | `novice_academy` |
+| `academy` | Novice Academy | (vazio) | `safe` | nenhum | nenhum (por enquanto) | nenhum | `academy_square` |
 
-Todo personagem novo começa em `novice_academy`. Sempre que o personagem muda de mapa pela seta de uma rota, `PATCH /api/v1/characters/{id}/place` grava o novo `current_map` e `current_map_id`, e o personagem da sessão é atualizado com a resposta. Assim o botão **Enter** do perfil leva ao último mapa visitado. Se a chamada falhar, a navegação não acontece.
+Todo personagem novo começa em `academy_port`. Mapas que saem do `MAPS` (como o antigo `novice_academy`) são apagados pelo seed e quem estava neles volta para `academy_port`. Sempre que o personagem muda de mapa pela seta de uma rota, `PATCH /api/v1/characters/{id}/place` grava o novo `current_map` e `current_map_id`, e o personagem da sessão é atualizado com a resposta. Assim o botão **Enter** do perfil leva ao último mapa visitado. Se a chamada falhar, a navegação não acontece.
+
+## Telas internas (prédios)
+
+Um mapa com `parent` (prédio, como a Novice Academy) não mostra o mapa da cidade: a coluna da esquerda (`INDOOR_LEFT_WIDTH` = 340) tem só o `title_card` (com o nome do mapa de fora) e `indoor_picture`, um card com a imagem do mapa (`town_image`, em `maps/places/`) como **ícone do lugar**. O conteúdo fica com os NPCs: "In the area" lista **todos** os NPCs do prédio (sem áreas nem chips), `NPCS_PER_ROW_INDOOR` = 3 por linha, e "Routes" fica embaixo. NPCs de prédios são cadastrados sem área (`None` na tupla do seed). Por enquanto a Novice Academy não tem NPCs ("No one around").
+
+Mapas sem nenhuma área (como o Academy Square) também listam todos os seus NPCs direto em "In the area", sem chips.

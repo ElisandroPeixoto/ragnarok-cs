@@ -29,6 +29,12 @@ TOWN_BORDER = 1
 VIEW_WIDTH = LEFT_WIDTH - 2 * TOWN_BORDER      # the town map's viewport (inside its border)
 VIEW_HEIGHT = TOWN_HEIGHT - 2 * TOWN_BORDER
 TOP_HEIGHT = TITLE_HEIGHT + 16 + TOWN_HEIGHT   # title + town map; the right column is as tall as the left one
+# Indoor maps (buildings, with a parent map) have no town map: the left column only holds the title and the place's
+# picture, and the NPCs get the rest of the width, NPCS_PER_ROW_INDOOR to a row
+INDOOR_LEFT_WIDTH = 340
+INDOOR_PICTURE_HEIGHT = 340
+INDOOR_TOP_HEIGHT = TITLE_HEIGHT + 16 + INDOOR_PICTURE_HEIGHT
+NPCS_PER_ROW_INDOOR = 3
 FRAME_RADIUS = 8
 MARKER_SLOT_WIDTH = 160   # markers are centered on their x/y inside a slot this wide
 MARKER_HEIGHT = 24
@@ -158,12 +164,12 @@ def place_marker(place: dict, selected: bool, on_click, view: map_zoom.View):
     )
 
 
-def title_card(map_data: dict):
+def title_card(map_data: dict, width: int = LEFT_WIDTH):
     """The map's name and recommended level, in a card on top of the town map."""
     level_range = map_data.get("level_range")   # empty for buildings: no recommended level
     parent = map_data.get("parent_map")         # buildings: the map they stand in, right under the title
     return ft.Container(
-        width=LEFT_WIDTH, height=TITLE_HEIGHT, bgcolor=t.MAP_SECTION_BG, border=ft.Border.all(1, t.MAP_PANEL_BORDER),
+        width=width, height=TITLE_HEIGHT, bgcolor=t.MAP_SECTION_BG, border=ft.Border.all(1, t.MAP_PANEL_BORDER),
         border_radius=FRAME_RADIUS, padding=ft.Padding.symmetric(horizontal=18), alignment=ft.Alignment.CENTER_LEFT,
         content=ft.Column(spacing=1, tight=True, controls=[
             cinzel(map_data["name"], 24, t.MAP_TITLE_TEXT, weight=ft.FontWeight.BOLD),
@@ -172,6 +178,18 @@ def title_card(map_data: dict):
                 ft.Icon(PLACE_ICONS["building"], size=14, color=t.MAP_LIGHT_TEXT),
                 cinzel(parent["name"], 12, t.MAP_LIGHT_TEXT)])] if parent else []),
         ]),
+    )
+
+
+def indoor_picture(map_data: dict):
+    """Indoor maps show only an icon of the place (the map's image), centered in a card."""
+    image = map_data.get("town_image")
+    return ft.Container(
+        width=INDOOR_LEFT_WIDTH, height=INDOOR_PICTURE_HEIGHT, bgcolor=t.MAP_SECTION_BG, padding=24,
+        border=ft.Border.all(TOWN_BORDER, t.MAP_SECTION_BORDER), border_radius=FRAME_RADIUS,
+        alignment=ft.Alignment.CENTER,
+        content=ft.Image(src=image, fit=ft.BoxFit.CONTAIN, filter_quality=ft.FilterQuality.MEDIUM) if image
+        else ft.Icon(PLACE_ICONS["building"], size=96, color=t.MAP_MUTED_TEXT),
     )
 
 
@@ -337,26 +355,34 @@ def player_card(character: dict, trip: dict | None, on_stop):
                                     tooltip="Stop walking" if trip else None)])
 
 
-def npc_rows(npcs: list) -> list[list]:
-    """NPCs split into rows of NPCS_PER_ROW."""
-    return [npcs[start:start + NPCS_PER_ROW] for start in range(0, len(npcs), NPCS_PER_ROW)]
+def npc_rows(npcs: list, per_row: int = NPCS_PER_ROW) -> list[list]:
+    """NPCs split into rows of per_row."""
+    return [npcs[start:start + per_row] for start in range(0, len(npcs), per_row)]
 
 
 def npcs_here(npcs: list, area_id) -> list:
     return [npc for npc in npcs if npc.get("place_id") == area_id]
 
 
-def card_row(cards: list[ft.Control]) -> ft.Row:
-    """A row of NPCS_PER_ROW equal slots: every card is a slot wide, however many cards the row has."""
-    slots = cards + [ft.Container(expand=True) for _ in range(NPCS_PER_ROW - len(cards))]
+def card_row(cards: list[ft.Control], per_row: int = NPCS_PER_ROW) -> ft.Row:
+    """A row of per_row equal slots: every card is a slot wide, however many cards the row has."""
+    slots = cards + [ft.Container(expand=True) for _ in range(per_row - len(cards))]
     return ft.Row(spacing=CARD_GAP, controls=slots)
 
 
-def in_the_area_content(areas: list, npcs: list, selected_area_id, on_area_click, player: ft.Control):
+def in_the_area_content(areas: list, npcs: list, selected_area_id, on_area_click, player: ft.Control,
+                        indoor: bool = False):
     """The player's card first, then the area chips and the selected area's NPCs, NPCS_PER_ROW to a row. Every
-    card, the player's included, is one slot of such a row wide, even alone in its row."""
-    controls = [card_row([player])]
-    if areas:
+    card, the player's included, is one slot of such a row wide, even alone in its row. Indoors there are no areas:
+    every NPC of the map is listed, NPCS_PER_ROW_INDOOR to a row."""
+    per_row = NPCS_PER_ROW_INDOOR if indoor else NPCS_PER_ROW
+    controls = [card_row([player], per_row)]
+    if indoor or not areas:   # no areas to choose from: every NPC of the map is listed
+        if npcs:
+            controls.extend(card_row([npc_card(npc) for npc in row], per_row) for row in npc_rows(npcs, per_row))
+        else:
+            controls.append(cinzel("No one around", 12, t.MAP_MUTED_TEXT))
+    elif areas:
         here = npcs_here(npcs, selected_area_id)
         controls.append(ft.Row(wrap=True, spacing=6, run_spacing=6,
                                controls=[area_chip(area, area["id"] == selected_area_id, on_area_click)
@@ -368,11 +394,14 @@ def in_the_area_content(areas: list, npcs: list, selected_area_id, on_area_click
     return ft.Column(spacing=CONTENT_GAP, controls=controls)
 
 
-def in_the_area_height(areas: list, npcs: list, selected_area_id, column_height: int) -> int:
+def in_the_area_height(areas: list, npcs: list, selected_area_id, column_height: int, indoor: bool = False) -> int:
     """Height that shows the whole "In the area" content (player card, chips, every NPC row), capped so that
     Routes keeps MIN_ROUTES_HEIGHT below it; past the cap the card scrolls."""
     content = CARD_HEIGHT
-    if areas:
+    if indoor or not areas:
+        rows = len(npc_rows(npcs, NPCS_PER_ROW_INDOOR if indoor else NPCS_PER_ROW))
+        content += CONTENT_GAP + (rows * CARD_HEIGHT + max(rows - 1, 0) * CONTENT_GAP if rows else 20)
+    elif areas:
         rows = len(npc_rows(npcs_here(npcs, selected_area_id)))
         content += CONTENT_GAP + CHIPS_HEIGHT + CONTENT_GAP
         content += rows * CARD_HEIGHT + max(rows - 1, 0) * CONTENT_GAP if rows else 20
@@ -534,21 +563,26 @@ def map_screen(map_data: dict, character: dict):
     # left: the title card, the town map and (maps with monsters) "Monsters nearby" under it;
     # right: "In the area" and "Routes", as tall as the left column
     monsters = map_data.get("monsters", [])
-    left_controls = [
-        title_card(map_data),
-        town_frame(map_data, show_places, is_selected, select_place, lambda e: set_show_places(not show_places),
-                   view, zoom_map, pan_map, lambda: set_view(map_zoom.DEFAULT_VIEW)),
-    ]
-    main_height = TOP_HEIGHT
+    indoor = bool(map_data.get("parent_map"))   # buildings: an icon of the place instead of the town map
+    if indoor:
+        left_controls = [title_card(map_data, INDOOR_LEFT_WIDTH), indoor_picture(map_data)]
+        main_height = INDOOR_TOP_HEIGHT
+    else:
+        left_controls = [
+            title_card(map_data),
+            town_frame(map_data, show_places, is_selected, select_place, lambda e: set_show_places(not show_places),
+                       view, zoom_map, pan_map, lambda: set_view(map_zoom.DEFAULT_VIEW)),
+        ]
+        main_height = TOP_HEIGHT
     if monsters:
         left_controls.append(monsters_nearby(map_data["id"], monsters, character))
         main_height += GAP + MONSTERS_HEIGHT
-    left_column = ft.Column(width=LEFT_WIDTH, spacing=GAP, controls=left_controls)
+    left_column = ft.Column(width=INDOOR_LEFT_WIDTH if indoor else LEFT_WIDTH, spacing=GAP, controls=left_controls)
     right_column = ft.Container(expand=True, height=main_height, content=ft.Column(spacing=GAP, expand=True, controls=[
         section("In the area", ft.Icons.EXPLORE_OUTLINED,
                 in_the_area_content(areas, npcs, selected_area_id, select_place,
-                                    player_card(character, trip, lambda e: stop_walking())),
-                height=in_the_area_height(areas, npcs, selected_area_id, main_height), scroll=True),
+                                    player_card(character, trip, lambda e: stop_walking()), indoor),
+                height=in_the_area_height(areas, npcs, selected_area_id, main_height, indoor), scroll=True),
         section("Routes", ft.Icons.ROUTE, routes_content, expand=1, scroll=True),
     ]))
     main_row = ft.Row(spacing=GAP, vertical_alignment=ft.CrossAxisAlignment.START, controls=[left_column, right_column])

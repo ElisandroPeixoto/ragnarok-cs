@@ -1,6 +1,6 @@
 from pathlib import Path
 import asyncio
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.future import select
 from core.config import DBBaseModel
 from core.database import engine, Session
@@ -117,35 +117,67 @@ MONSTERS = {
 
 # zone: "safe", "hostile_passive" or "hostile_aggressive" (only "safe" shows a label, "Safe Zone", on the map header and on routes to the map)
 # town_image: the town map the markers are drawn over (assets/maps; None = an empty square)
-# parent: set only for buildings, the map they stand in
+# parent: set only for buildings (indoor maps: the screen shows the town_image as the place's icon, with the NPCs
+#   as the main content), the map they stand in. A map with no areas lists all its NPCs (area None)
 # background_image: the faded picture behind the map screen (assets/maps/backgrounds)
 # places: markers over the town map, in display order. x/y = marker center as a fraction of the town image size.
 #   kind "area" holds NPCs, "building" is a place to enter (link comes later), "exit" leads to the "target"
 #   map in "direction" (keep that map in "navigation" too). "icon" is a key the frontend turns into an icon
-# npcs: (name, image, area name, greeting); the area must be a place of kind "area" with a unique name
+# npcs: (name, image, area name, greeting); the area must be a place of kind "area" with a unique name (None in indoor maps)
+FIRST_MAP = "academy_port"   # where new characters start (CharacterModel.current_map_id default)
 DEFAULT_TRAVEL_SECONDS = 5   # exits to another map: seconds of walking; a place can set "travel_seconds" (0 = instant)
 MAPS = {
-    "novice_academy": {
-        "name": "Novice Island", "level_range": "1 - 10", "zone": "safe",
-        "about": "Lorem ipsum dolor sit amet...",
-        "town_image": "maps/novice_academy.jpg",
+    "academy_port": {
+        "name": "Academy Port", "level_range": "1 - 10", "zone": "safe",
+        "about": "Where every new adventurer lands. Ships come and go from the docks.",
+        "town_image": "maps/academy_port.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Main Square", "kind": "area", "icon": "square", "x": 0.55, "y": 0.595},
-            {"name": "Port", "kind": "area", "icon": "port", "x": 0.26, "y": 0.775},
-            {"name": "House", "kind": "area", "icon": "house", "x": 0.25, "y": 0.395},
-            {"name": "House", "kind": "area", "icon": "house", "x": 0.59, "y": 0.711},
-            {"name": "Academy", "kind": "exit", "icon": "building", "x": 0.56, "y": 0.45,
-             "target": "academy", "direction": "Building", "travel_seconds": 0},
-            {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.36, "y": 0.115,
-             "target": "training_field_1", "direction": "Northwest"},
+            {"name": "Port", "kind": "area", "icon": "port", "x": 0.49, "y": 0.62},
+            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.86, "y": 0.1,
+             "target": "academy_square", "direction": "Northeast"},
         ],
         "npcs": [
-            ("Hostess", "npcs/hostess.gif", "Main Square", "Welcome Adventurer! Here is the beginning of a great journey."),
             ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?"),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_field_1", "academy"],
+        "navigation": ["academy_square"],
+    },
+    "academy_square": {
+        "name": "Academy Square", "level_range": "1 - 10", "zone": "safe",
+        "about": "The walled square in front of the Novice Academy.",
+        "town_image": "maps/academy_square.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Novice Academy", "kind": "exit", "icon": "building", "x": 0.51, "y": 0.4,
+             "target": "academy", "direction": "Building", "travel_seconds": 0},
+            {"name": "Academy Port", "kind": "exit", "icon": "exit", "x": 0.14, "y": 0.84,
+             "target": "academy_port", "direction": "Southwest"},
+            {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.17, "y": 0.08,
+             "target": "training_field_1", "direction": "North"},
+            {"name": "Academy Lighthouse", "kind": "exit", "icon": "exit", "x": 0.84, "y": 0.74,
+             "target": "academy_lighthouse", "direction": "East"},
+        ],
+        "npcs": [
+            ("Hostess", "npcs/hostess.gif", None, "Welcome Adventurer! Here is the beginning of a great journey."),
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["academy_port", "training_field_1", "academy_lighthouse", "academy"],
+    },
+    "academy_lighthouse": {
+        "name": "Academy Lighthouse", "level_range": "1 - 10", "zone": "safe",
+        "about": "A lighthouse at the tip of the island.",
+        "town_image": "maps/academy_lighthouse.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Lighthouse", "kind": "area", "icon": "house", "x": 0.37, "y": 0.33},
+            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.14, "y": 0.62,
+             "target": "academy_square", "direction": "West"},
+        ],
+        "npcs": [
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["academy_square"],
     },
     "training_field_1": {
         "name": "Training Field 1", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -154,8 +186,8 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.45, "y": 0.36},
-            {"name": "Novice Island", "kind": "exit", "icon": "exit", "x": 0.47, "y": 0.92,
-             "target": "novice_academy", "direction": "Southeast"},
+            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.47, "y": 0.92,
+             "target": "academy_square", "direction": "Southeast"},
             {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.875, "y": 0.21,
              "target": "training_field_2", "direction": "Northeast"},
         ],
@@ -163,7 +195,7 @@ MAPS = {
             ("Trainer", "npcs/trainer.gif", "Training Grounds", "Ready to train? Monsters roam these woods."),
         ],
         "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
-        "navigation": ["novice_academy", "training_field_2"],
+        "navigation": ["academy_square", "training_field_2"],
     },
     "training_field_2": {
         "name": "Training Field 2", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -183,17 +215,17 @@ MAPS = {
         "navigation": ["training_field_1", "training_field_3"],
     },
     "academy": {
-        "name": "Academy", "level_range": "", "zone": "safe",
+        "name": "Novice Academy", "level_range": "", "zone": "safe",
         "about": "...",
-        "parent": "novice_academy",
-        "town_image": "maps/academy.jpg",
+        "parent": "academy_square",
+        "town_image": "maps/places/place_academy.jpg",   # indoor maps show this picture as the place's icon
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
         ],
         "npcs": [
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["novice_academy"],
+        "navigation": ["academy_square"],
     },
     "training_field_3": {
         "name": "Training Field 3", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -366,7 +398,7 @@ async def seed() -> None:
                 if place["kind"] == "area":
                     area_ids.setdefault(place["name"], row.id)
             for name, image, area, greeting in data["npcs"]:
-                db.add(NpcModel(map_id=map_id, name=name, image=image, place_id=area_ids[area], greeting=greeting))
+                db.add(NpcModel(map_id=map_id, name=name, image=image, place_id=area_ids.get(area), greeting=greeting))   # no area = indoor map
         await db.flush()
 
         # 6) connections (after all maps exist)
@@ -378,6 +410,18 @@ async def seed() -> None:
         # 7) characters: their level follows their total EXP (the level table may have changed) and the map name
         #    they carry is kept in sync with the map's current name
         map_names = {map_id: data["name"] for map_id, data in MAPS.items()}
+        # maps no longer in MAPS are removed; whoever was in one starts again at the first map
+        for old in (await db.execute(select(MapModel).where(MapModel.id.not_in(list(MAPS))))).scalars().all():
+            await db.execute(update(CharacterModel).where(CharacterModel.current_map_id == old.id)
+                             .values(current_map_id=FIRST_MAP, current_map=MAPS[FIRST_MAP]["name"]))
+            await db.execute(delete(NpcModel).where(NpcModel.map_id == old.id))
+            await db.execute(delete(MapMonsterModel).where(MapMonsterModel.map_id == old.id))
+            await db.execute(delete(MapPlaceModel).where((MapPlaceModel.map_id == old.id) | (MapPlaceModel.target_map_id == old.id)))
+            await db.execute(delete(MapConnectionModel).where((MapConnectionModel.from_map_id == old.id) | (MapConnectionModel.to_map_id == old.id)))
+            await db.execute(update(MapModel).where(MapModel.parent_map_id == old.id).values(parent_map_id=None))
+            db.expunge(old)
+            await db.execute(delete(MapModel).where(MapModel.id == old.id))
+        await db.flush()
         for character in (await db.execute(select(CharacterModel))).scalars().all():
             character.current_map = map_names.get(character.current_map_id, character.current_map)
             character.exp = min(character.exp, MAX_EXP)

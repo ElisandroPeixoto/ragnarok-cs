@@ -38,8 +38,8 @@ erDiagram
 | `hp` / `max_hp` | Integer | 50 / 50 | HP do herói na batalha |
 | `max_sp` | Integer | 10 | ainda não usado no jogo |
 | `zeny` | Integer | 0 | inteiro, sem casas decimais; bancos antigos (`Numeric(10, 2)`) são arredondados pelo seed |
-| `current_map` | String | `"Novice Island"` | nome do mapa (texto duplicado) |
-| `current_map_id` | String | `"novice_academy"` | id do mapa; não é FK |
+| `current_map` | String | `"Academy Port"` | nome do mapa (texto duplicado) |
+| `current_map_id` | String | `"academy_port"` | id do mapa; não é FK |
 
 ### `items`: `ItemModel` (`models/items_model.py`)
 
@@ -131,7 +131,7 @@ Relação: `skill_links` → `MonsterSkillModel`, ordenado por `slot`.
 | `town_image` | String, opcional | o mapa da cidade onde ficam os marcadores (4:3), direto em `assets/maps/`; `NULL` = a tela mostra um quadrado vazio |
 | `background_image` | String, opcional | a imagem de fundo da tela do mapa (fica a 15% de opacidade atrás do conteúdo), em `assets/maps/backgrounds/`; `NULL` = só a cor de fundo |
 | `about` | Text | descrição, ainda não exibida |
-| `parent_map_id` | String, opcional (FK `maps.id`) | só em prédios: o mapa em que ele fica (ex.: `academy` → `novice_academy`). A tela mostra o nome desse mapa (com ícone de localização) sob o título e a viagem de ida e volta é instantânea |
+| `parent_map_id` | String, opcional (FK `maps.id`) | só em prédios: o mapa em que ele fica (ex.: `academy` → `academy_square`). A tela mostra o nome desse mapa (com ícone de localização) sob o título, mostra só a imagem do mapa como ícone do lugar (tela interna) e a viagem de ida e volta é instantânea |
 | `zone` | String(30) | `"safe"`, `"hostile_passive"` ou `"hostile_aggressive"`; só `"safe"` tem indicação ("Safe Zone" no topo da tela do mapa e nas rotas que levam a ele); as outras zonas não mostram nada |
 
 Relações (todas `lazy="selectin"`): `npcs`, `places` (ordenados por `slot`), `monster_spawns`, `connections`.
@@ -179,7 +179,7 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
 | `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
 | `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |
-| `MAPS` | `novice_academy` (2 NPCs, sem monstros) , `training_field_1` (1 NPC; Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e `training_field_2` (sem NPCs; Poring 40%, Lunatic 40%, Wilow 20%) e `training_field_3` (sem NPCs; Wilow 40%, Picky 40%, Fabre 20%), ligados em sequência |
+| `MAPS` | `academy_port` (Sailor), `academy_square` (Hostess), `academy_lighthouse` (sem NPCs), `academy` (Novice Academy, prédio) e `training_field_1` (1 NPC; Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e `training_field_2` (sem NPCs; Poring 40%, Lunatic 40%, Wilow 20%) e `training_field_3` (sem NPCs; Wilow 40%, Picky 40%, Fabre 20%), ligados em sequência |
 
 Ordem de execução de `seed()`:
 
