@@ -12,16 +12,17 @@ ragnarok-cs/
 │   ├── models/              modelos SQLAlchemy (tabelas)
 │   ├── schemas/             modelos Pydantic (formato das respostas/requisições)
 │   └── api/v1/              roteadores e endpoints
-├── frontend/                app Flet
-│   ├── main.py              cria a janela e o roteador
-│   ├── routes.py            lista de rotas (uma por tela, mais uma por mapa)
-│   ├── config.py            ASSETS_DIR (pasta assets/ na raiz)
-│   ├── themes.py            todas as cores da interface
-│   ├── pages/               telas completas (uma por rota)
-│   ├── components/          peças reutilizáveis (cards, painéis, tabuleiro…)
-│   └── services/            chamadas HTTP, estado da sessão, lógica da batalha
+├── frontend/                app React + TypeScript (Vite)
+│   ├── src/main.tsx, App.tsx   entrada e rotas
+│   ├── src/pages/           telas (Start, CharSelection, CharCreation, Profile, MapPage, Inventory, battle/)
+│   ├── src/components/      UI, Layout, SheetSprite, TownMap, RequireCharacter
+│   ├── src/dialogs/         resultado da batalha, porto, loja, itens
+│   ├── src/api/             client.ts (fetch) e endpoints.ts
+│   ├── src/state/           session.tsx (personagem escolhido)
+│   ├── src/lib/             formatação, cache de sprite sheets, zoom, lugares
+│   └── src/styles/global.css  tema RO e regras responsivas
 ├── management/              painel de gerenciamento em React (Vite), ver gerenciamento.md
-├── assets/                  imagens, fontes, sprite sheets (servidos pelo Flet e, em /assets, pelo backend)
+├── assets/                  imagens, fontes, sprite sheets (servidos pelo backend em /assets)
 ├── tools/                   scripts de conversão de sprites do Ragnarok Online
 ├── art_source/              arquivos .spr/.act originais (ignorado pelo git)
 └── docs/                    esta documentação
@@ -31,23 +32,22 @@ ragnarok-cs/
 
 ```mermaid
 flowchart LR
-    subgraph Frontend [frontend/ - Flet]
-        Pages[pages/*] --> Components[components/*]
-        Pages --> Services[services/*]
-        Services --> ApiClient[api_client.ApiClient]
+    subgraph Frontend [frontend/ - React + TS]
+        Pages[pages/*] --> Api[api/endpoints.ts]
+        Pages --> Components[components/*]
     end
     subgraph Backend [backend/ - FastAPI]
         Router[api/v1/api.py] --> Endpoints[endpoints/*.py]
-        Endpoints --> Models[models/*]
-        Models --> DB[(ragnarokcs.db)]
+        Endpoints --> Core[core/: battle_engine, settlement, travel...]
+        Core --> DB[(ragnarokcs.db)]
     end
-    ApiClient -- HTTP JSON :8001 --> Router
-    Pages -. assets relativos .-> Assets[assets]
+    Api -- HTTP JSON --> Router
+    Pages -. imagens .-> Assets[/assets]
 ```
 
-- O **frontend não acessa o banco**. Tudo passa pela API.
-- O **backend não conhece telas**: só devolve dados no formato que o frontend consome.
-- Os **caminhos de imagem** guardados no banco (ex.: `maps/training_field_1.jpg`) são relativos à pasta `assets/`. O Flet serve essa pasta porque `frontend/main.py` passa `assets_dir=ASSETS_DIR` para `ft.run`.
+- O **frontend não acessa o banco nem calcula regras**: ele exibe e envia ações. Batalha, dano, EXP, drops, viagem e tarifas ficam em `backend/core/`.
+- Os **caminhos de imagem** guardados no banco (ex.: `maps/training_field_1.jpg`) são relativos a `assets/` e o backend os serve em `/assets`.
+- Em produção o FastAPI também serve o build do jogo em `/` e do painel em `/manage` (ver [Deploy](deploy.md)).
 
 ## Como rodar
 
@@ -66,14 +66,13 @@ cd backend && python main.py
 ```
 
 ```bash
-cd frontend && python main.py
+cd frontend && npm install && npm run dev
 ```
 
-**A ordem importa.** O backend precisa estar no ar antes do frontend. Na importação, `frontend/routes.py` chama `MapService.get_map_ids_sync()` para registrar uma rota `/map/<map_id>` por mapa. Se a API estiver fora do ar, essa chamada devolve `[]` sem avisar, e nenhuma tela de mapa existe.
+Atalho no Windows: `.\scripts\application.ps1` sobe o backend, instala os pacotes na primeira vez e abre `http://localhost:5174`. O jogo funciona no navegador do celular (layout responsivo); em dev, abra `http://<ip-do-pc>:5174` na mesma rede.
 
 Observações:
-- `requirements.txt` está em UTF-16 (o pip lê normalmente).
-- Os scripts de `tools/` precisam também de Pillow e numpy, que não estão no `requirements.txt`.
+- Os scripts de `tools/` precisam também de Pillow e numpy (já listados no `requirements.txt`).
 - Com o backend no ar, a documentação interativa do FastAPI fica em `http://localhost:8001/docs`.
 - O painel de gerenciamento roda com `.\scripts\management.ps1` na raiz: sobe o backend se preciso, instala os pacotes na primeira vez e abre `http://localhost:5173` (ver [Painel de gerenciamento](gerenciamento.md)).
 
@@ -91,11 +90,12 @@ Observações:
 
 ## Convenções do frontend
 
-- **Páginas** (`pages/`) são componentes `@ft.component` que usam hooks (`ft.use_state`, `ft.use_effect`). Chamadas assíncronas rodam com `ft.context.page.run_task(...)`.
-- **Componentes** (`components/`) são, em geral, funções simples que devolvem controles Flet. Alguns também são `@ft.component` porque têm estado próprio (`battle_board`, `job_sprite`).
-- **Cores** ficam todas em `themes.py` (ex.: `BUTTON_PRIMARY`, `CARD_BG`, `TITLE_TEXT`). As páginas importam como `import themes as t`.
-- **Tema e fonte**: tema **claro** inspirado nas janelas do Ragnarok Online: moldura azul-marinho, barra de título azul brilhante com texto branco em negrito, corpo azul-claro em degradê, botões acinzentados com bisel, texto azul-escuro e dourado `#C8942A` para AP/vitória/Hunt. As janelas são feitas por `components/ro_window.py` (`ro_window`, `title_bar`, `bevel_decoration`) e usadas nas seções do mapa, no cabeçalho, no perfil e no inventário; os painéis de combate usam a mesma moldura e o mesmo degradê. Todas as cores ficam em `frontend/themes.py` (botões coloridos usam texto `BUTTON_TEXT`, branco). A fonte é `themes.FONT` (Segoe UI, a do sistema), definida em `frontend/main.py`.
-- **Navegação**: `ft.context.page.navigate(rota)`. Os helpers de mapa e batalha ficam em `services/map_router_manager.py`.
+- **TypeScript estrito**; tipos da API em `src/types.ts`. Rode `npx tsc --noEmit` antes de commitar.
+- **Páginas** em `src/pages/` (carregadas com `React.lazy`), componentes reutilizáveis em `src/components/`. A batalha é um canvas 2D (1100×700 lógicos, escalado por `devicePixelRatio`, 30 fps); o desenho está em `pages/battle/model.ts` e a lógica de chamadas em `useBattle.ts`.
+- **Sprites no DOM** usam `SheetSprite` (CSS background + Web Animations API com `steps()`); o JSON do sheet vem de `GET /api/v1/sprites/{name}`.
+- **Tema**: claro, inspirado nas janelas do Ragnarok Online (moldura azul-marinho, barra de título azul, dourado `#C8942A`), todo em `src/styles/global.css` com variáveis CSS.
+- **Responsivo**: breakpoints em 1100, 900 e 760 px; abaixo de 760 px a barra lateral vira barra de abas inferior. Na batalha, em toque, o primeiro toque mostra o caminho e o segundo anda.
+- **Atalhos da batalha**: Q/W/E/R/T escolhem a skill, Espaço encerra o turno.
 
 ## Assets
 

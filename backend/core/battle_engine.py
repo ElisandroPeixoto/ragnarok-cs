@@ -1,0 +1,592 @@
+"""Server-side battle engine (docs/sistema-de-combate.md).
+
+The whole battle runs here: positions, turns, AP, movement, attacks, the monsters' AI and the end of the hunt. The
+client only draws the state and plays back the `events` each action returns (a walk, a hit...), so it can animate
+them. Pure Python, no database: the endpoint (api/v1/endpoints/battles.py) builds the units and settles the result.
+"""
+import copy
+import random
+import time
+import uuid
+from collections import deque
+from dataclasses import dataclass, field
+
+# ---------- rules ----------
+TURN_DURATION = 30          # seconds the hero has to play
+TURN_GRACE = 1.5            # seconds of tolerance for a client's timeout call (network delay)
+WALK_SECONDS_PER_TILE = 0.35   # how long a tile takes to walk on the client: used to budget the turn clock
+ENEMY_ACTION_SECONDS = 0.7     # pause the client leaves between the monsters' actions
+
+BOARD = {
+    "background_image": "battle_boards/forest_battlefield.jpg",
+    "width": 1100, "height": 700,
+    "columns": 10, "rows": 10,
+    "tile_width": 96, "tile_height": 48,
+    "origin_x": 580, "origin_y": 140,    # pixel centre of tile (0, 0)
+    "blocked_tiles": [],
+}
+COLUMNS, ROWS = BOARD["columns"], BOARD["rows"]
+BLOCKED = {tuple(tile) for tile in BOARD["blocked_tiles"]}
+
+SPAWN_COLUMNS = {"player": (0,), "enemy": (7, 8, 9)}
+SPAWN_FACING = {"player": "se", "enemy": "nw"}
+NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1))   # walk only along rows/columns (no diagonals)
+
+# battles are kept in memory (one backend process); an abandoned one is dropped after this long
+BATTLE_TTL = 2 * 60 * 60
+MAX_BATTLES = 500
+
+
+# ---------- geometry ----------
+def inside(col: int, row: int) -> bool:
+    return 0 <= col < COLUMNS and 0 <= row < ROWS
+
+
+def manhattan(col1: int, row1: int, col2: int, row2: int) -> int:
+    return abs(col1 - col2) + abs(row1 - row2)
+
+
+def in_range(col: int, row: int, target_col: int, target_row: int, skill_range: int) -> bool:
+    """Target aligned on the same col or row"""
+    delta_col, delta_row = abs(col - target_col), abs(row - target_row)
+    if delta_col != 0 and delta_row != 0:
+        return False
+    return 1 <= delta_col + delta_row <= skill_range
+
+
+def facing_for(delta_col: int, delta_row: int) -> str | None:
+    """Sprite facing for a displacement. +col=SE, -col=NW, +row=SW, -row=NE."""
+    if delta_col == 0 and delta_row == 0:
+        return None
+    if abs(delta_col) >= abs(delta_row):
+        return "se" if delta_col > 0 else "nw"
+    return "sw" if delta_row > 0 else "ne"
+
+
+class BattleError(Exception):
+    """A refused action (the endpoint turns it into a 4xx)."""
+    def __init__(self, reason: str, status: int = 422):
+        self.reason, self.status = reason, status
+        super().__init__(reason)
+
+
+@dataclass
+class Battle:
+    character_id: int
+    map_id: str
+    units: dict
+    skills: dict
+    id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    created: float = field(default_factory=time.monotonic)
+    turn_order: list = field(default_factory=list)
+    turn_index: int = 0
+    round: int = 1
+    winner: str | None = None
+    turn_deadline: float = 0.0
+    log: list = field(default_factory=list)
+    kills: list = field(default_factory=list)            # names of the monsters the hero killed
+    damage_taken: int = 0                                 # damage the hero received
+    monster_names: dict = field(default_factory=dict)
+    monster_damage: dict = field(default_factory=dict)    # damage the hero dealt to each monster
+    settled: bool = False
+    background_image: str | None = None                   # the map's picture, faded behind the battle screen
+    events: list = field(default_factory=list)            # events of the action being processed
+
+    # ----- getters -----
+    @property
+    def current_unit_id(self) -> str:
+        return self.turn_order[self.turn_index]
+
+    def current_unit(self) -> dict:
+        return self.units[self.current_unit_id]
+
+    def unit_at(self, col: int, row: int) -> str | None:
+        """Id of the LIVING unit on that tile (or None)."""
+        for unit_id, unit in self.units.items():
+            if unit["hp"] > 0 and unit["col"] == col and unit["row"] == row:
+                return unit_id
+        return None
+
+    def hero_turn(self) -> bool:
+        return self.winner is None and self.current_unit()["team"] == "player"
+
+    # ----- log -----
+    def add_log(self, kind: str, **fields) -> dict:
+        entry = {"round": self.round, "kind": kind, **fields}
+        self.log.append(entry)
+        return entry
+
+
+# ---------- creation ----------
+def _place_unit(unit: dict, taken: set) -> bool:
+    """Picks the unit's starting tile at random among the free ones of its team's columns."""
+    free = [(col, row) for col in SPAWN_COLUMNS[unit["team"]] for row in range(ROWS) if (col, row) not in taken]
+    if not free:
+        return False
+    unit["col"], unit["row"] = random.choice(free)
+    taken.add((unit["col"], unit["row"]))
+    unit["facing"] = SPAWN_FACING[unit["team"]]
+    return True
+
+
+def new_battle(character_id: int, map_id: str, hero: dict, skills: dict, monsters: list[dict]) -> Battle:
+    """The hero plus the hunt's monsters (already rolled), each on a random free tile of its side."""
+    units = {"hero": copy.deepcopy(hero)}
+    battle = Battle(character_id=character_id, map_id=map_id, units=units, skills=skills)
+    taken = set(BLOCKED)
+    _place_unit(units["hero"], taken)
+    battle.turn_order = ["hero"]
+    for number, monster in enumerate(monsters, start=1):
+        unit = copy.deepcopy(monster)
+        if not _place_unit(unit, taken):
+            break   # the enemy columns are full
+        unit_id = f"monster_{number}"
+        units[unit_id] = unit
+        battle.turn_order.append(unit_id)
+        battle.monster_names[unit_id] = unit["name"]
+        battle.monster_damage[unit_id] = 0
+    battle.turn_deadline = time.monotonic() + TURN_DURATION
+    return battle
+
+
+# ---------- movement ----------
+def find_path(battle: Battle, unit_id: str, col: int, row: int) -> list[tuple[int, int]] | None:
+    """Shortest path (BFS) to the tile, avoiding obstacles and living units.
+    List of tiles without the starting one (len = AP cost); None if there is no path."""
+    unit = battle.units[unit_id]
+    start, goal = (unit["col"], unit["row"]), (col, row)
+    blocked = set(BLOCKED)
+    blocked.update((other["col"], other["row"]) for other_id, other in battle.units.items()
+                   if other_id != unit_id and other["hp"] > 0)
+
+    came_from = {start: None}
+    queue = deque([start])
+    while queue and goal not in came_from:
+        current = queue.popleft()
+        for delta_col, delta_row in NEIGHBOURS:
+            neighbour = (current[0] + delta_col, current[1] + delta_row)
+            if neighbour in came_from or neighbour in blocked or not inside(*neighbour):
+                continue
+            came_from[neighbour] = current
+            queue.append(neighbour)
+
+    if goal not in came_from:
+        return None
+    path = []
+    while goal != start:
+        path.append(goal)
+        goal = came_from[goal]
+    return path[::-1]
+
+
+def reachable_tiles(battle: Battle, unit_id: str) -> dict[tuple[int, int], list[tuple[int, int]]]:
+    """Every tile the unit can walk to with the AP it has left -> the path (one BFS for the whole board)."""
+    unit = battle.units[unit_id]
+    start = (unit["col"], unit["row"])
+    blocked = set(BLOCKED)
+    blocked.update((other["col"], other["row"]) for other_id, other in battle.units.items()
+                   if other_id != unit_id and other["hp"] > 0)
+    came_from = {start: None}
+    depth = {start: 0}
+    queue = deque([start])
+    while queue:
+        current = queue.popleft()
+        if depth[current] >= unit["ap"]:
+            continue
+        for delta_col, delta_row in NEIGHBOURS:
+            neighbour = (current[0] + delta_col, current[1] + delta_row)
+            if neighbour in came_from or neighbour in blocked or not inside(*neighbour):
+                continue
+            came_from[neighbour] = current
+            depth[neighbour] = depth[current] + 1
+            queue.append(neighbour)
+    paths = {}
+    for tile in came_from:
+        if tile == start:
+            continue
+        path, step = [], tile
+        while step != start:
+            path.append(step)
+            step = came_from[step]
+        paths[tile] = path[::-1]
+    return paths
+
+
+def can_move(battle: Battle, unit_id: str, col: int, row: int) -> tuple[bool, str, int]:
+    """(ok, reason, AP cost). Cost = 1 AP by tile of the shortest path"""
+    if battle.winner:
+        return False, "battle is over", 0
+    if battle.current_unit_id != unit_id:
+        return False, "not this unit's turn", 0
+    unit = battle.units[unit_id]
+    if (col, row) == (unit["col"], unit["row"]):
+        return False, "already on this tile", 0
+    if not inside(col, row):
+        return False, "outside the board", 0
+    if (col, row) in BLOCKED:
+        return False, "tile is blocked", 0
+    occupant = battle.unit_at(col, row)
+    if occupant is not None and occupant != unit_id:
+        return False, "tile is occupied", 0
+    path = find_path(battle, unit_id, col, row)
+    if path is None:
+        return False, "no path to this tile", 0
+    if len(path) > unit["ap"]:
+        return False, "not enough AP", len(path)
+    return True, "", len(path)
+
+
+def perform_move(battle: Battle, unit_id: str, col: int, row: int) -> dict:
+    ok, reason, cost = can_move(battle, unit_id, col, row)
+    if not ok:
+        return {"ok": False, "reason": reason}
+    unit = battle.units[unit_id]
+    path = find_path(battle, unit_id, col, row)
+    walked = [(unit["col"], unit["row"]), *path]
+    (prev_col, prev_row), (new_col, new_row) = walked[-2:]
+    unit["col"], unit["row"] = new_col, new_row
+    unit["facing"] = facing_for(new_col - prev_col, new_row - prev_row)
+    unit["ap"] -= cost
+    entry = battle.add_log("move", actor=unit["name"], tiles=cost, dest=[col, row])
+    battle.events.append({"type": "move", "unit": unit_id, "path": [list(tile) for tile in walked],
+                          "facing": unit["facing"], "ap": unit["ap"], "log": [entry]})
+    return {"ok": True, "reason": ""}
+
+
+# ---------- attack ----------
+def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str) -> tuple[bool, str]:
+    if battle.winner:
+        return False, "battle is over"
+    if battle.current_unit_id != attacker_id:
+        return False, "not this unit's turn"
+    attacker = battle.units[attacker_id]
+    target = battle.units.get(target_id)
+    skill = battle.skills.get(skill_name)
+    if skill is None or skill_name not in attacker.get("skills", []):
+        return False, "unit does not know this skill"
+    if target is None or target["hp"] <= 0:
+        return False, "invalid target"
+    if attacker["team"] == target["team"]:
+        return False, "cannot attack an ally"
+    if attacker["ap"] < skill["ap_cost"]:
+        return False, "not enough AP"
+    if not in_range(attacker["col"], attacker["row"], target["col"], target["row"], skill["range"]):
+        return False, "target out of range"
+    return True, ""
+
+
+def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str) -> dict:
+    ok, reason = can_attack(battle, attacker_id, target_id, skill_name)
+    if not ok:
+        return {"ok": False, "reason": reason}
+    attacker, target, skill = battle.units[attacker_id], battle.units[target_id], battle.skills[skill_name]
+
+    attacker["ap"] -= skill["ap_cost"]
+    dealt = min(skill["damage"], target["hp"])   # an overkill counts only the HP that was left
+    target["hp"] = max(0, target["hp"] - skill["damage"])
+    if attacker["team"] == "player" and target["team"] == "enemy":
+        battle.monster_damage[target_id] += dealt
+    elif target["team"] == "player":
+        battle.damage_taken += dealt
+
+    facing = facing_for(target["col"] - attacker["col"], target["row"] - attacker["row"])
+    if facing:
+        attacker["facing"] = facing
+    dead = target["hp"] == 0
+    if not dead:
+        back = facing_for(attacker["col"] - target["col"], attacker["row"] - target["row"])
+        if back:
+            target["facing"] = back
+        if target["team"] == "enemy":
+            target["attacked_by"] = attacker_id   # the "move_and_attack" mode hits back at whoever hit it last
+
+    entries = [battle.add_log("attack", actor=attacker["name"], target=target["name"], skill=skill_name,
+                              damage=skill["damage"])]
+    if dead:
+        entries.append(battle.add_log("defeat", target=target["name"]))
+        if attacker["team"] == "player" and target["team"] == "enemy":
+            battle.kills.append(target["name"])
+            entries.append(battle.add_log("exp", actor=attacker["name"], exp=target.get("exp_reward", 0)))
+    battle.events.append({
+        "type": "attack", "attacker": attacker_id, "target": target_id, "skill": skill_name,
+        "damage": skill["damage"], "from_player": attacker["team"] == "player", "dead": dead,
+        "attacker_facing": attacker["facing"], "target_facing": target["facing"],
+        "attacker_ap": attacker["ap"], "target_hp": target["hp"], "log": entries,
+    })
+    if dead:
+        _check_end(battle)
+    return {"ok": True, "reason": ""}
+
+
+def attack_tiles(battle: Battle, unit_id: str, skill_name: str) -> list[tuple[int, int]]:
+    """Tiles the skill reaches from the unit's position (the client highlights them)."""
+    unit, skill_range = battle.units[unit_id], battle.skills[skill_name]["range"]
+    tiles = []
+    for distance in range(1, skill_range + 1):
+        for delta_col, delta_row in NEIGHBOURS:
+            col, row = unit["col"] + delta_col * distance, unit["row"] + delta_row * distance
+            if inside(col, row):
+                tiles.append((col, row))
+    return tiles
+
+
+# ---------- turns ----------
+def _check_end(battle: Battle) -> None:
+    """Defeat when the hero is dead; victory when every monster is dead."""
+    if battle.winner is not None:
+        return
+    player_alive = any(u["team"] == "player" and u["hp"] > 0 for u in battle.units.values())
+    enemy_alive = any(u["team"] == "enemy" and u["hp"] > 0 for u in battle.units.values())
+    if not player_alive:
+        battle.winner = "defeat"
+    elif not enemy_alive:
+        battle.winner = "victory"
+    if battle.winner:
+        entry = battle.add_log("end", result=battle.winner)
+        battle.events.append({"type": "end", "winner": battle.winner, "log": [entry]})
+
+
+def _begin_round(battle: Battle) -> list[str]:
+    """A new round starts (the hero is next): the dead monsters leave the board."""
+    gone = [uid for uid, unit in battle.units.items() if unit["team"] == "enemy" and unit["hp"] <= 0]
+    for unit_id in gone:
+        del battle.units[unit_id]
+        battle.turn_order.remove(unit_id)
+    return gone
+
+
+def _end_turn(battle: Battle) -> None:
+    """Passes the turn to the next living unit and refills its AP."""
+    removed: list[str] = []
+    for _ in range(len(battle.turn_order)):
+        battle.turn_index += 1
+        if battle.turn_index >= len(battle.turn_order):
+            battle.turn_index = 0
+            battle.round += 1
+            removed += _begin_round(battle)
+        if battle.current_unit()["hp"] > 0:
+            break
+    unit = battle.current_unit()
+    unit["ap"] = unit["max_ap"]
+    battle.events.append({"type": "turn", "unit": battle.current_unit_id, "round": battle.round,
+                          "ap": unit["ap"], "removed": removed})
+
+
+def animation_seconds(events: list[dict]) -> float:
+    """How long the client takes to play the events: the hero's turn clock only starts after that."""
+    seconds = 0.0
+    for event in events:
+        if event["type"] == "move":
+            seconds += (len(event["path"]) - 1) * WALK_SECONDS_PER_TILE + ENEMY_ACTION_SECONDS
+        elif event["type"] == "attack":
+            seconds += ENEMY_ACTION_SECONDS
+        elif event["type"] == "turn":
+            seconds += ENEMY_ACTION_SECONDS
+    return seconds
+
+
+def _run_enemies(battle: Battle) -> None:
+    """After the hero's turn: every monster plays, in order, until the hero's turn comes back (or the battle ends)."""
+    while battle.winner is None and battle.current_unit()["team"] == "enemy":
+        unit_id = battle.current_unit_id
+        for _ in iter_ai_turn(battle, unit_id):
+            if battle.winner:
+                break
+        if battle.winner:
+            return
+        _end_turn(battle)
+
+
+def end_hero_turn(battle: Battle) -> list[dict]:
+    """The hero passes (or the clock ran out): the monsters play, then the hero's next turn starts. Returns the events."""
+    battle.events = []
+    if battle.winner is None and battle.hero_turn():
+        _end_turn(battle)
+        _run_enemies(battle)
+    events, battle.events = battle.events, []
+    _restart_clock(battle, events)
+    return events
+
+
+def _restart_clock(battle: Battle, events: list[dict]) -> None:
+    """The hero's clock starts when the client has finished playing the events."""
+    battle.turn_deadline = time.monotonic() + TURN_DURATION + animation_seconds(events)
+
+
+def hero_action(battle: Battle, action: str, **params) -> list[dict]:
+    """A move or an attack of the hero; raises BattleError when it is refused. Returns the events."""
+    if battle.winner:
+        raise BattleError("battle is over", 409)
+    if not battle.hero_turn():
+        raise BattleError("not your turn", 409)
+    if time.monotonic() > battle.turn_deadline + TURN_GRACE:
+        raise BattleError("turn expired", 409)
+    battle.events = []
+    if action == "move":
+        result = perform_move(battle, "hero", params["col"], params["row"])
+    else:
+        result = perform_attack(battle, "hero", params["target_id"], params["skill"])
+    events, battle.events = battle.events, []
+    if not result["ok"]:
+        raise BattleError(result["reason"])
+    return events
+
+
+def timeout_hero_turn(battle: Battle) -> list[dict]:
+    """The client's clock reached zero: only valid when the server's deadline has really passed."""
+    if battle.winner is None and battle.hero_turn() and time.monotonic() < battle.turn_deadline - TURN_GRACE:
+        raise BattleError("the turn has time left", 409)
+    return end_hero_turn(battle)
+
+
+def time_left(battle: Battle) -> float:
+    return max(0.0, battle.turn_deadline - time.monotonic())
+
+
+# ---------- the monsters' AI (keep the names in sync with admin AI_MODES) ----------
+def _main_skill(unit: dict) -> str:
+    return unit["skills"][0]
+
+
+def _nearest_enemy_id(battle: Battle, unit_id: str) -> str | None:
+    me = battle.units[unit_id]
+    candidates = [(manhattan(me["col"], me["row"], other["col"], other["row"]), other_id)
+                  for other_id, other in battle.units.items() if other["team"] != me["team"] and other["hp"] > 0]
+    return min(candidates)[1] if candidates else None
+
+
+def _best_approach_tile(battle: Battle, unit_id: str, target_id: str, skill_name: str):
+    unit, target, skill = battle.units[unit_id], battle.units[target_id], battle.skills[skill_name]
+    current_distance = manhattan(unit["col"], unit["row"], target["col"], target["row"])
+    best_key, best_tile = None, None
+    for (col, row), path in reachable_tiles(battle, unit_id).items():
+        cost = len(path)
+        can_hit_from_there = (in_range(col, row, target["col"], target["row"], skill["range"])
+                              and unit["ap"] - cost >= skill["ap_cost"])
+        key = (0 if can_hit_from_there else 1, manhattan(col, row, target["col"], target["row"]), cost)
+        if best_key is None or key < best_key:
+            best_key, best_tile = key, (col, row)
+    if best_key is None:
+        return None
+    if best_key[0] != 0 and best_key[1] >= current_distance:
+        return None     # no improvement, better to stay put
+    return best_tile
+
+
+def passive(battle: Battle, unit_id: str):
+    """Do nothing"""
+    return
+    yield
+
+
+def attack_every_turn(battle: Battle, unit_id: str):
+    """Attack the closest enemy when it is possible - do not move"""
+    skill = _main_skill(battle.units[unit_id])
+    while not battle.winner:
+        target_id = _nearest_enemy_id(battle, unit_id)
+        if target_id is None or not perform_attack(battle, unit_id, target_id, skill)["ok"]:
+            return
+        yield
+
+
+def approach_and_attack(battle: Battle, unit_id: str):
+    """If it does not reach the target, move; attack when it is possible and it has AP"""
+    skill = _main_skill(battle.units[unit_id])
+    target_id = _nearest_enemy_id(battle, unit_id)
+    if target_id is None:
+        return
+    if not can_attack(battle, unit_id, target_id, skill)[0]:
+        destination = _best_approach_tile(battle, unit_id, target_id, skill)
+        if destination is not None:
+            perform_move(battle, unit_id, *destination)
+            yield
+    yield from attack_every_turn(battle, unit_id)
+
+
+def move_and_attack(battle: Battle, unit_id: str):
+    """Wanders to a random reachable tile each turn. Once it has been attacked, it hits back at whoever hit it last
+    whenever that unit is in range (and keeps wandering while it is not)."""
+    unit = battle.units[unit_id]
+    attacker_id = unit.get("attacked_by")
+    attacker = battle.units.get(attacker_id)
+    if attacker is not None and attacker["hp"] > 0:
+        skill = _main_skill(unit)
+        if can_attack(battle, unit_id, attacker_id, skill)[0]:
+            while not battle.winner and perform_attack(battle, unit_id, attacker_id, skill)["ok"]:
+                yield
+            return
+    reachable = list(reachable_tiles(battle, unit_id))
+    if reachable:
+        perform_move(battle, unit_id, *random.choice(reachable))
+        yield
+
+
+BEHAVIORS = {
+    "passive": passive,
+    "attack_every_turn": attack_every_turn,
+    "approach_and_attack": approach_and_attack,
+    "move_and_attack": move_and_attack,
+}
+
+
+def iter_ai_turn(battle: Battle, unit_id: str):
+    yield from BEHAVIORS.get(battle.units[unit_id].get("ai", "passive"), passive)(battle, unit_id)
+
+
+# ---------- the registry of live battles ----------
+BATTLES: dict[str, Battle] = {}
+
+
+def register(battle: Battle) -> None:
+    now = time.monotonic()
+    for old_id in [bid for bid, old in BATTLES.items() if now - old.created > BATTLE_TTL]:
+        del BATTLES[old_id]
+    while len(BATTLES) >= MAX_BATTLES:
+        del BATTLES[min(BATTLES, key=lambda bid: BATTLES[bid].created)]
+    BATTLES[battle.id] = battle
+
+
+def get(battle_id: str) -> Battle:
+    battle = BATTLES.get(battle_id)
+    if battle is None:
+        raise BattleError("battle not found", 404)
+    return battle
+
+
+# ---------- what the client receives ----------
+def damage_report(battle: Battle) -> list[dict]:
+    """[{"name", "damage"}] for every monster of the hunt, in spawn order; repeated names get " 1", " 2"..."""
+    report = [{"name": battle.monster_names[uid], "damage": damage} for uid, damage in battle.monster_damage.items()]
+    counts: dict[str, int] = {}
+    for entry in report:
+        counts[entry["name"]] = counts.get(entry["name"], 0) + 1
+    seen: dict[str, int] = {}
+    for entry in report:
+        if counts[entry["name"]] > 1:
+            seen[entry["name"]] = seen.get(entry["name"], 0) + 1
+            entry["name"] = f"{entry['name']} {seen[entry['name']]}"
+    return report
+
+
+def public_unit(unit: dict) -> dict:
+    return {key: value for key, value in unit.items() if key != "attacked_by"}
+
+
+def snapshot(battle: Battle, sheets: dict | None = None) -> dict:
+    """The whole battle as the client draws it (`sheets`, the sprite descriptions, only at the start). During the hero's turn it also lists the tiles he can walk to (with
+    the path) and the tiles each of his skills reaches, so the client needs no rules of its own."""
+    state = {
+        "id": battle.id, "map_id": battle.map_id, "board": BOARD,
+        "units": {unit_id: public_unit(unit) for unit_id, unit in battle.units.items()},
+        "turn_order": battle.turn_order, "current_unit": battle.current_unit_id, "round": battle.round,
+        "winner": battle.winner, "turn_duration": TURN_DURATION, "time_left": round(time_left(battle), 1),
+        "skills": battle.skills, "sheets": sheets or {}, "log": battle.log, "background_image": battle.background_image,
+        "reachable": {}, "attack_tiles": {},
+    }
+    if battle.hero_turn():
+        hero = battle.units["hero"]
+        state["reachable"] = {f"{col},{row}": [list(tile) for tile in path]
+                              for (col, row), path in reachable_tiles(battle, "hero").items()}
+        state["attack_tiles"] = {name: [list(tile) for tile in attack_tiles(battle, "hero", name)]
+                                 for name in hero["skills"]}
+    return state

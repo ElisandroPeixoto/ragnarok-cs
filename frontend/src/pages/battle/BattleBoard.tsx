@@ -1,0 +1,204 @@
+import { memo, useEffect, useRef } from "react";
+import { assetUrl } from "../../lib/format";
+import { loadImage } from "../../lib/sheets";
+import type { BattleUnit, BoardConfig } from "../../types";
+import {
+  boardPosition, currentFrame, insideBoard, pixelToTile, popupPose, tileToPixel, type BattleModel,
+} from "./model";
+
+const FPS = 30; // the board redraws ~30 times a second (sprites run at 6-12 fps; the walk is interpolated)
+const COLORS = {
+  tile: "rgba(131,118,84,0.15)", line: "#C4C4C4", valid: "rgba(63,116,199,0.40)", invalid: "rgba(192,69,60,0.40)",
+  attack: "rgba(229,72,77,0.35)", byPlayer: "#FFFFFF", byEnemy: "#FF1A1A",
+};
+
+interface Props {
+  board: BoardConfig;
+  background: string;
+  model: React.MutableRefObject<BattleModel>;
+  units: Record<string, BattleUnit>;
+  currentUnit: string;
+  reachable: Record<string, [number, number][]>;
+  attackTiles: [number, number][] | null; // the selected skill's range, or null
+  canAct: boolean;
+  onTile: (col: number, row: number) => void;
+  onEnemy: (unitId: string) => void;
+}
+
+function diamond(path: Path2D, col: number, row: number, board: BoardConfig) {
+  const [x, y] = tileToPixel(col, row, board);
+  const hw = board.tile_width / 2;
+  const hh = board.tile_height / 2;
+  path.moveTo(x, y - hh); path.lineTo(x + hw, y); path.lineTo(x, y + hh); path.lineTo(x - hw, y); path.closePath();
+}
+
+/** The battlefield on a canvas: it keeps its 1100x700 coordinates and scales to the width it is given, so the same
+ *  board fits a desktop and a phone. Taps are mapped back to board coordinates. */
+function BattleBoardView(props: Props) {
+  const { board } = props;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const live = useRef(props); // the drawing loop always reads the latest props without restarting
+  live.current = props;
+  const hover = useRef<[number, number] | null>(null);
+  const grid = useRef<{ fill: Path2D; lines: Path2D; blocked: Path2D } | null>(null);
+
+  useEffect(() => {
+    const fill = new Path2D(); const lines = new Path2D(); const blocked = new Path2D();
+    for (let row = 0; row < board.rows; row++) for (let col = 0; col < board.columns; col++) {
+      diamond(fill, col, row, board);
+      diamond(lines, col, row, board);
+    }
+    for (const [col, row] of board.blocked_tiles) diamond(blocked, col, row, board);
+    grid.current = { fill, lines, blocked };
+  }, [board]);
+
+  // the drawing loop
+  useEffect(() => {
+    const element = canvas.current!;
+    const context = element.getContext("2d", { alpha: false })!;
+    const backgroundImage = loadImage(assetUrl(props.background)!);
+    let frame = 0;
+    let last = 0;
+
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.round(element.clientWidth * ratio);
+      if (width && element.width !== width) {
+        element.width = width;
+        element.height = Math.round((width * board.height) / board.width);
+      }
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    resize();
+
+    const draw = (time: number) => {
+      frame = requestAnimationFrame(draw);
+      if (time - last < 1000 / FPS - 2) return;
+      last = time;
+      const p = live.current;
+      const scale = element.width / board.width;
+      const now = performance.now();
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.imageSmoothingEnabled = scale < 1; // pixel art stays sharp when it is enlarged, smooth when it shrinks
+
+      if (backgroundImage.complete && backgroundImage.naturalWidth) {
+        context.imageSmoothingEnabled = true;
+        context.drawImage(backgroundImage, 0, 0, board.width, board.height);
+        context.imageSmoothingEnabled = scale < 1;
+      } else {
+        context.fillStyle = "#E8EFF9";
+        context.fillRect(0, 0, board.width, board.height);
+      }
+
+      const shapes = grid.current;
+      if (shapes) {
+        context.fillStyle = COLORS.tile; context.fill(shapes.fill);
+        context.strokeStyle = COLORS.line; context.lineWidth = 1; context.stroke(shapes.lines);
+        context.fillStyle = COLORS.invalid; context.fill(shapes.blocked);
+      }
+
+      // highlights: the selected skill's reach, or the path to the hovered tile (red when it cannot be reached)
+      const tint = (tiles: [number, number][], color: string) => {
+        const path = new Path2D();
+        for (const [col, row] of tiles) diamond(path, col, row, board);
+        context.fillStyle = color; context.fill(path);
+      };
+      const hovered = hover.current;
+      if (p.canAct && p.attackTiles) tint(p.attackTiles, COLORS.attack);
+      else if (p.canAct && hovered) {
+        const unit = p.units[p.currentUnit];
+        if (unit && (hovered[0] !== unit.col || hovered[1] !== unit.row)) {
+          const path = p.reachable[`${hovered[0]},${hovered[1]}`];
+          tint(path ?? [hovered], path ? COLORS.valid : COLORS.invalid);
+        }
+      }
+
+      // sprites, farthest first (the last ones end up on top)
+      const visuals = Object.values(p.model.current.units)
+        .map((unit) => ({ unit, pos: boardPosition(unit, now) }))
+        .sort((a, b) => a.pos[0] + a.pos[1] - (b.pos[0] + b.pos[1]));
+      for (const { unit, pos } of visuals) {
+        const sheet = p.model.current.sheets[unit.sheet];
+        if (!sheet) continue;
+        const image = loadImage(assetUrl(sheet.src)!);
+        if (!image.complete || !image.naturalWidth) continue;
+        const [x, y] = tileToPixel(pos[0], pos[1], board);
+        const [row, col] = currentFrame(unit, sheet, now);
+        context.drawImage(image, col * sheet.frame_w, row * sheet.frame_h, sheet.frame_w, sheet.frame_h,
+          Math.round(x - sheet.anchor_x + unit.offsetX), Math.round(y - sheet.anchor_y + unit.offsetY),
+          sheet.frame_w, sheet.frame_h);
+      }
+
+      // floating damage numbers, above every sprite
+      context.font = "bold 26px 'Segoe UI', system-ui, sans-serif";
+      context.textAlign = "center";
+      context.lineJoin = "round";
+      for (const popup of p.model.current.popups) {
+        const pose = popupPose(popup, now);
+        if (!pose) continue;
+        const [x, y] = tileToPixel(popup.col, popup.row, board);
+        context.globalAlpha = pose[2];
+        context.strokeStyle = "#000"; context.lineWidth = 4;
+        const px = x + pose[0];
+        const py = y - popup.head + pose[1];
+        context.strokeText(String(popup.amount), px, py);
+        context.fillStyle = popup.fromPlayer ? COLORS.byPlayer : COLORS.byEnemy;
+        context.fillText(String(popup.amount), px, py);
+        context.globalAlpha = 1;
+      }
+    };
+    frame = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [board, props.background]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toBoard = (event: React.PointerEvent | React.MouseEvent): [number, number] => {
+    const rect = canvas.current!.getBoundingClientRect();
+    return [((event.clientX - rect.left) / rect.width) * board.width, ((event.clientY - rect.top) / rect.height) * board.height];
+  };
+
+  const onMove = (event: React.PointerEvent) => {
+    const [x, y] = toBoard(event);
+    const tile = pixelToTile(x, y, board);
+    hover.current = insideBoard(tile[0], tile[1], board) ? tile : null;
+  };
+
+  const onClick = (event: React.MouseEvent) => {
+    const p = props;
+    if (!p.canAct) return;
+    const [x, y] = toBoard(event);
+    if (p.attackTiles) { // a skill is selected: clicking a monster attacks it (the topmost sprite wins)
+      const now = performance.now();
+      const candidates = Object.values(p.model.current.units)
+        .filter((unit) => unit.team === "enemy" && (p.units[unit.id]?.hp ?? 0) > 0)
+        .sort((a, b) => { const pa = boardPosition(a, now); const pb = boardPosition(b, now); return pb[0] + pb[1] - (pa[0] + pa[1]); });
+      for (const unit of candidates) {
+        const sheet = p.model.current.sheets[unit.sheet];
+        if (!sheet) continue;
+        const [cx, cy] = tileToPixel(...boardPosition(unit, now), board);
+        const left = cx - sheet.anchor_x + unit.offsetX;
+        const top = cy - sheet.anchor_y + unit.offsetY;
+        if (x >= left && x <= left + sheet.frame_w && y >= top && y <= top + sheet.frame_h) return p.onEnemy(unit.id);
+      }
+      return;
+    }
+    const tile = pixelToTile(x, y, board);
+    if (!insideBoard(tile[0], tile[1], board)) return;
+    // on a touch screen the first tap shows the path and the second one walks it (there is no hover to preview it)
+    const touch = (event.nativeEvent as PointerEvent).pointerType === "touch";
+    if (touch && (hover.current?.[0] !== tile[0] || hover.current?.[1] !== tile[1])) {
+      hover.current = tile;
+      return;
+    }
+    p.onTile(tile[0], tile[1]);
+    if (touch) hover.current = null;
+  };
+
+  return (
+    <canvas ref={canvas} className="board-canvas" width={board.width} height={board.height}
+            style={{ aspectRatio: `${board.width} / ${board.height}` }}
+            onPointerMove={onMove} onPointerLeave={() => { hover.current = null; }} onClick={onClick} />
+  );
+}
+
+export const BattleBoard = memo(BattleBoardView);

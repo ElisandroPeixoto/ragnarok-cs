@@ -1,5 +1,6 @@
 from pathlib import Path
 from fastapi import FastAPI
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from api.v1.api import api_router
 from core.config import settings
@@ -17,10 +18,29 @@ async def health():
     return {"status": "ok"}
 
 
-# the management panel's build (management/dist, made by `npm run build`), served from the same address as the API
-MANAGEMENT_DIST = Path(__file__).resolve().parent.parent / "management" / "dist"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class SinglePageApp(StaticFiles):
+    """A built single-page app: a path with no file (a client-side route, e.g. /map/prontera) gets index.html"""
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as error:
+            # (on Windows Starlette hands over the path with backslashes)
+            if error.status_code != 404 or path.replace("\\", "/").startswith(("api/", "assets/")):
+                raise
+            return await super().get_response("index.html", scope)
+
+
+# the management panel's build (management/dist) lives at /manage and the game's (frontend/dist) at /: both are made
+# by `npm run build` and served from the same address as the API, so there is no CORS and no second service
+MANAGEMENT_DIST = ROOT / "management" / "dist"
 if MANAGEMENT_DIST.is_dir():
-    app.mount("/", StaticFiles(directory=MANAGEMENT_DIST, html=True), name="management")
+    app.mount("/manage", SinglePageApp(directory=MANAGEMENT_DIST, html=True), name="management")
+GAME_DIST = ROOT / "frontend" / "dist"
+if GAME_DIST.is_dir():
+    app.mount("/", SinglePageApp(directory=GAME_DIST, html=True), name="game")
 
 
 if __name__ == "__main__":

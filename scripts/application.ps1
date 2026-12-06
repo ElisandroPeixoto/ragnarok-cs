@@ -1,5 +1,5 @@
-# Runs only the game: starts the backend (port 8001), waits until it answers, then opens the frontend.
-# Closing the game window also stops the backend (if this script started it).
+# Runs only the game: starts the backend (port 8001) and the game's dev server (port 5174), waits until they answer
+# and opens the game in the browser. Ctrl+C stops what this script started.
 # Usage (from anywhere): .\scripts\application.ps1
 
 $ErrorActionPreference = "Stop"
@@ -8,10 +8,12 @@ $root = Split-Path $PSScriptRoot -Parent
 
 # The local game always uses the local SQLite database and backend: clear the hosted settings that a shell used for
 # the Render/Supabase deploy may still hold (e.g. DATABASE_URL set to run the production seed).
-foreach ($name in "DATABASE_URL", "ADMIN_TOKEN", "RCS_API_URL") {
+foreach ($name in "DATABASE_URL", "ADMIN_TOKEN") {
     Remove-Item "Env:$name" -ErrorAction SilentlyContinue
 }
 $backendPort = 8001
+$gamePort = 5174
+$gameUrl = "http://localhost:$gamePort"
 $timeoutSeconds = 30
 
 function Test-Port([int]$port) {
@@ -21,36 +23,61 @@ function Test-Port([int]$port) {
     finally { $client.Close() }
 }
 
+function Wait-Port([int]$port, [string]$name, $process) {
+    Write-Host "Waiting for $name on port $port..."
+    for ($i = 0; $i -lt $timeoutSeconds; $i++) {
+        if ($process -and $process.HasExited) { throw "$name stopped (exit code $($process.ExitCode))." }
+        if (Test-Port $port) { return }
+        Start-Sleep -Seconds 1
+    }
+    throw "$name did not answer on port $port within $timeoutSeconds seconds."
+}
+
 # Uses the project's .venv when it exists, otherwise python from PATH.
 $venvPython = Join-Path $root ".venv\Scripts\python.exe"
 $python = if (Test-Path $venvPython) { $venvPython } else { "python" }
+$gameDir = Join-Path $root "frontend"
 
 $backend = $null
+$game = $null
 try {
     if (Test-Port $backendPort) {
         Write-Host "Backend already running on port $backendPort."
     } else {
-        # The apps use imports relative to their own folder, so each one starts inside it.
+        # The backend uses imports relative to its own folder, so it starts inside it.
         $backend = Start-Process $python -ArgumentList "main.py" -WorkingDirectory (Join-Path $root "backend") -PassThru
-        Write-Host "Waiting for the backend on port $backendPort..."
-        $ready = $false
-        for ($i = 0; $i -lt $timeoutSeconds -and -not $ready; $i++) {
-            if ($backend.HasExited) { throw "The backend stopped (exit code $($backend.ExitCode)). Check its window for the error." }
-            if (Test-Port $backendPort) { $ready = $true } else { Start-Sleep -Seconds 1 }
-        }
-        if (-not $ready) { throw "The backend did not answer on port $backendPort within $timeoutSeconds seconds." }
+        Wait-Port $backendPort "The backend" $backend
     }
 
-    Write-Host "Backend ready. Starting the frontend..."
-    Push-Location (Join-Path $root "frontend")
-    try {
-        & $python main.py
-    } finally {
-        Pop-Location
+    if (Test-Port $gamePort) {
+        Write-Host "Game already running on port $gamePort."
+    } else {
+        if (-not (Test-Path (Join-Path $gameDir "node_modules"))) {
+            Write-Host "First run: installing the game's dependencies..."
+            Push-Location $gameDir
+            try {
+                npm install
+                if ($LASTEXITCODE -ne 0) { throw "npm install failed." }
+            } finally {
+                Pop-Location
+            }
+        }
+        $game = Start-Process "npm.cmd" -ArgumentList "run", "dev" -WorkingDirectory $gameDir -WindowStyle Hidden -PassThru
+        Wait-Port $gamePort "The game" $game
+    }
+
+    Write-Host "Game at $gameUrl (Ctrl+C to stop)"
+    Start-Process $gameUrl
+    while ($true) {
+        if ($game -and $game.HasExited) { break }
+        if ($backend -and $backend.HasExited) { break }
+        Start-Sleep -Seconds 1
     }
 } finally {
-    if ($backend -and -not $backend.HasExited) {
-        Write-Host "Stopping the backend..."
-        taskkill /PID $backend.Id /T /F | Out-Null
+    foreach ($p in @($game, $backend)) {
+        if ($p -and -not $p.HasExited) {
+            Write-Host "Stopping process $($p.Id)..."
+            taskkill /PID $p.Id /T /F | Out-Null
+        }
     }
 }

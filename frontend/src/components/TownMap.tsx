@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, Maximize, Minus, Plus } from "lucide-react";
+import type { Place } from "../types";
+import { assetUrl } from "../lib/format";
+import { placeIcon } from "../lib/places";
+import * as zoomLib from "../lib/zoom";
+
+/** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
+export function TownMap({ image, places, isSelected, onPlace }: {
+  image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
+}) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 800, height: 600 });
+  const [view, setView] = useState<zoomLib.View>(zoomLib.DEFAULT_VIEW);
+  const [showPlaces, setShowPlaces] = useState(true);
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setSize({ width: element.clientWidth, height: element.clientHeight }));
+    observer.observe(element);
+    setSize({ width: element.clientWidth, height: element.clientHeight });
+    return () => observer.disconnect();
+  }, [image]);
+
+  const zoomBy = useCallback((factor: number, x: number, y: number) =>
+    setView((current) => zoomLib.zoomAt(current, factor, x, y, sizeRef.current.width, sizeRef.current.height)), []);
+
+  // the wheel needs a non-passive listener to keep the page from scrolling
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const rect = element.getBoundingClientRect();
+      zoomBy(event.deltaY < 0 ? zoomLib.WHEEL_STEP : 1 / zoomLib.WHEEL_STEP, event.clientX - rect.left, event.clientY - rect.top);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [image, zoomBy]);
+
+  // pointer gestures: one pointer drags, two pinch
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const moved = useRef(false);
+  const pinch = useRef(0);
+
+  const onPointerDown = (event: React.PointerEvent) => {
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    moved.current = false;
+    pinch.current = 0;
+  };
+  const onPointerMove = (event: React.PointerEvent) => {
+    const known = pointers.current.get(event.pointerId);
+    if (!known) return;
+    const { width, height } = sizeRef.current;
+    if (pointers.current.size === 1) {
+      const dx = event.clientX - known.x;
+      const dy = event.clientY - known.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0) {
+        if (!moved.current && Math.abs(dx) + Math.abs(dy) < 3) return;
+        if (!moved.current) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+        moved.current = true;
+        pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        setView((current) => zoomLib.pan(current, dx, dy, width, height));
+      }
+    } else if (pointers.current.size === 2) {
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const [a, b] = [...pointers.current.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch.current) {
+        const rect = frame.current!.getBoundingClientRect();
+        zoomBy(distance / pinch.current, (a.x + b.x) / 2 - rect.left, (a.y + b.y) / 2 - rect.top);
+      }
+      pinch.current = distance;
+      moved.current = true;
+    }
+  };
+  const onPointerUp = (event: React.PointerEvent) => {
+    pointers.current.delete(event.pointerId);
+    pinch.current = 0;
+  };
+
+  if (!image) return <div className="town-frame empty" />;
+
+  const { width, height } = size;
+  const [left, top, imageWidth, imageHeight] = zoomLib.imageRect(view, width, height);
+  const center: [number, number] = [width / 2, height / 2];
+
+  return (
+    <div className="town-frame" ref={frame} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+         onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+      <img className="town-image" src={assetUrl(image)} alt="" draggable={false}
+           style={{ left, top, width: imageWidth, height: imageHeight }} />
+      {showPlaces && places.map((place) => {
+        const [x, y] = [left + place.x * imageWidth, top + place.y * imageHeight];
+        if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return null; // zoomed out of sight
+        const Icon = placeIcon(place.icon);
+        const selected = isSelected(place);
+        return (
+          <button key={place.id} className={`marker ${selected ? "selected" : ""}`} title={place.name}
+                  style={{ left: x, top: y }}
+                  onClick={() => !moved.current && onPlace(place)}>
+            <Icon size={13} aria-hidden /><span>{place.name}</span>
+          </button>
+        );
+      })}
+      <div className="town-controls" onPointerDown={(e) => e.stopPropagation()}>
+        <button className="pill" onClick={() => setShowPlaces(!showPlaces)}>
+          {showPlaces ? <EyeOff size={16} /> : <Eye size={16} />}{showPlaces ? "Hide Places" : "View Places"}
+        </button>
+        <div className="zoom-buttons">
+          <button className="round" title="Zoom out" onClick={() => zoomBy(1 / zoomLib.BUTTON_STEP, ...center)}><Minus size={18} /></button>
+          <button className="round" title="Zoom in" onClick={() => zoomBy(zoomLib.BUTTON_STEP, ...center)}><Plus size={18} /></button>
+          <button className="round" title="Reset zoom" onClick={() => setView(zoomLib.DEFAULT_VIEW)}><Maximize size={16} /></button>
+        </div>
+      </div>
+    </div>
+  );
+}

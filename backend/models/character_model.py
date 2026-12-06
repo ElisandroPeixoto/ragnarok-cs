@@ -1,5 +1,6 @@
 from core.config import DBBaseModel
 from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy.orm import relationship
 
 
 class CharacterModel(DBBaseModel):
@@ -17,3 +18,13 @@ class CharacterModel(DBBaseModel):
     zeny: int = Column(Integer, nullable=False, default=0)   # whole zeny, no decimals
     max_hp: int = Column(Integer, nullable=False, default=50)
     max_sp: int = Column(Integer, nullable=False, default=10)
+
+    job_data = relationship("JobModel", lazy="selectin")   # the class: sprite sheet and badge for the client
+
+    @property
+    def sheet(self) -> str | None:
+        return self.job_data.sheet if self.job_data else None
+
+    @property
+    def avatar(self) -> str | None:
+        return self.job_data.avatar or None if self.job_data else None

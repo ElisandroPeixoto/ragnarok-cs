@@ -28,12 +28,14 @@ from core.deps import get_session
 from core.seed_export import build_seed
 
 
+from core import sprites
+
 router = APIRouter()
 
 ASSETS_DIR = Path(__file__).resolve().parents[4] / "assets"
 SPRITE_GROUPS = ("characters", "monsters")   # assets/sprites/<group>/<name>/
 
-# monster combat modes: the keys of BEHAVIORS in frontend/services/battle_ai.py
+# monster combat modes: the keys of BEHAVIORS in backend/core/battle_engine.py
 AI_MODES = [
     {"id": "approach_and_attack", "label": "Approach and attack",
      "description": "Walks towards the nearest enemy and attacks when it is in range."},
@@ -273,6 +275,7 @@ async def admin_upload_sprite(group: str, name: str, upload: SpriteUpload):
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}_sheet.png").write_bytes(png)
     (folder / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    sprites.clear_cache()   # the game reads sheets through core/sprites.py
     return {"group": group, "name": name, "json": data}
 
 

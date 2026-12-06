@@ -1,0 +1,253 @@
+// Shapes of what the backend sends (docs/endpoints-backend.md). The client has no game rules: it only shows these.
+
+export interface Character {
+  id: number;
+  name: string;
+  job: string;
+  level: number;
+  exp: number;
+  hp: number;
+  max_hp: number;
+  max_sp: number;
+  zeny: number;
+  current_map: string;
+  current_map_id: string;
+  sheet: string | null;
+  avatar: string | null;
+  exp_progress: number;
+  exp_needed: number;
+}
+
+export interface Item {
+  id: string;
+  name: string;
+  type: string;
+  description: string;
+  drop_rate: number;
+  sell_price: number;
+  icon: string | null;
+  collection: string | null;
+}
+
+export interface InventoryEntry {
+  id: number;
+  slot: string;
+  amount: number;
+  item: Item;
+}
+
+export interface PlaceTarget {
+  map_id: string;
+  name: string;
+  level_range: string;
+  zone: string;
+  is_building: boolean;
+}
+
+export interface Place {
+  id: number;
+  name: string;
+  kind: "area" | "building" | "exit";
+  icon: string;
+  x: number;
+  y: number;
+  direction: string | null;
+  travel_seconds: number;
+  target: PlaceTarget | null;
+}
+
+export interface Npc {
+  name: string;
+  image: string;
+  place_id: number | null;
+  greeting: string;
+  role: string | null;
+}
+
+export interface MapMonster {
+  name: string;
+  sheet: string;
+  level: number;
+  base_exp: number;
+  spawn_rate: number;
+}
+
+export interface Navigation {
+  name: string;
+  map_id: string;
+  level_range: string;
+}
+
+export interface GameMap {
+  id: string;
+  name: string;
+  level_range: string;
+  town_image: string | null;
+  background_image: string | null;
+  about: string;
+  zone: string;
+  parent_map: { map_id: string; name: string } | null;
+  places: Place[];
+  npcs: Npc[];
+  monsters: MapMonster[];
+  navigation: Navigation[];
+}
+
+export interface MapSummary {
+  id: string;
+  name: string;
+}
+
+// ---------- sprite sheets ----------
+export interface Clip {
+  row: number;
+  frames: number;
+  fps: number;
+  loop: boolean;
+  hold_last?: boolean;
+  box?: [number, number, number, number] | null; // x, y, w, h of the drawn area inside the frame
+}
+
+export interface SheetData {
+  src: string;
+  frame_w: number;
+  frame_h: number;
+  cols: number;
+  rows: number;
+  anchor_x: number;
+  anchor_y: number;
+  clips: Record<string, Clip>;
+}
+
+// ---------- battle ----------
+export interface Skill {
+  ap_cost: number;
+  damage: number;
+  range: number;
+  icon: string;
+}
+
+export interface BattleUnit {
+  name: string;
+  job?: string | null;
+  team: "player" | "enemy";
+  sheet: string;
+  avatar?: string | null;
+  ai?: string | null;
+  level: number;
+  offset_x: number;
+  offset_y: number;
+  hp: number;
+  max_hp: number;
+  ap: number;
+  max_ap: number;
+  skills: string[];
+  col: number;
+  row: number;
+  facing: string;
+}
+
+export interface BoardConfig {
+  background_image: string;
+  width: number;
+  height: number;
+  columns: number;
+  rows: number;
+  tile_width: number;
+  tile_height: number;
+  origin_x: number;
+  origin_y: number;
+  blocked_tiles: [number, number][];
+}
+
+export interface LogEntry {
+  round: number;
+  kind: "move" | "attack" | "defeat" | "exp" | "end";
+  actor?: string;
+  target?: string;
+  skill?: string;
+  damage?: number;
+  tiles?: number;
+  dest?: [number, number];
+  exp?: number;
+  result?: string;
+}
+
+export interface BattleState {
+  id: string;
+  map_id: string;
+  board: BoardConfig;
+  units: Record<string, BattleUnit>;
+  turn_order: string[];
+  current_unit: string;
+  round: number;
+  winner: "victory" | "defeat" | null;
+  turn_duration: number;
+  time_left: number;
+  skills: Record<string, Skill>;
+  sheets: Record<string, SheetData>;
+  log: LogEntry[];
+  background_image: string | null;
+  reachable: Record<string, [number, number][]>;
+  attack_tiles: Record<string, [number, number][]>;
+}
+
+export type BattleEvent =
+  | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number; log: LogEntry[] }
+  | {
+      type: "attack";
+      attacker: string;
+      target: string;
+      skill: string;
+      damage: number;
+      from_player: boolean;
+      dead: boolean;
+      attacker_facing: string;
+      target_facing: string;
+      attacker_ap: number;
+      target_hp: number;
+      log: LogEntry[];
+    }
+  | { type: "turn"; unit: string; round: number; ap: number; removed: string[] }
+  | { type: "end"; winner: "victory" | "defeat"; log: LogEntry[] };
+
+export interface BattleReply {
+  events: BattleEvent[];
+  state: BattleState;
+}
+
+export interface Drop {
+  item_id: string;
+  name: string;
+  icon: string | null;
+  amount: number;
+}
+
+export interface BattleResult {
+  victory: boolean;
+  damage_dealt: number;
+  monsters: { name: string; damage: number }[];
+  damage_taken: number;
+  exp_gained: number;
+  exp_lost: number;
+  level_up: number | null;
+  drops: Drop[];
+  drops_lost: Drop[];
+  character: Character;
+}
+
+export interface PortDestination {
+  name: string;
+  cost: number;
+  map_id: string | null;
+  open: boolean;
+}
+
+export interface Port {
+  boat_image: string;
+  destinations: PortDestination[];
+}
+
+export interface GameConfig {
+  inventory: { rows: number; columns: number; tab_size: number; tabs: string[]; equipment_slots: string[] };
+}

@@ -1,9 +1,9 @@
 # Documentação do Ragnarok Chaos Saga
 
-Ragnarok Chaos Saga é um RPG de desktop com tema de Ragnarok Online. O projeto tem dois processos Python que conversam por HTTP:
+Ragnarok Chaos Saga é um RPG web (responsivo, roda no celular) com tema de Ragnarok Online. Um backend Python guarda **toda a regra de negócio** e um frontend React só exibe o jogo e envia as ações do jogador:
 
 - **`backend/`**: API em FastAPI com SQLAlchemy assíncrono e SQLite. Guarda personagens, mapas, monstros, jobs e skills.
-- **`frontend/`**: app de desktop em Flet 0.86, com componentes declarativos (`@ft.component`, `ft.use_state`) e rotas (`ft.Router`).
+- **`frontend/`**: React 18 + TypeScript + Vite. Só renderiza (telas, canvas da batalha, animação de sprites) e chama a API; não calcula dano, EXP, drops, viagem nem preços.
 
 ## Por onde começar
 
@@ -16,7 +16,7 @@ Ragnarok Chaos Saga é um RPG de desktop com tema de Ragnarok Online. O projeto 
 | [Criação e seleção de personagens](personagens.md) | Criar, listar e escolher personagens; perfil; o que ainda falta |
 | [Inventário](inventario.md) | Tela Inventory: bolsa 8×5, slots de equipamento, arrastar itens, detalhes do item; itens (tipo, taxa de drop) e drops de monstros |
 | [Painel de gerenciamento](gerenciamento.md) | App React em `management/` para editar personagens, monstros, classes, itens, drops e sprite sheets; `scripts/management.ps1`; API `/api/v1/admin` |
-| [Deploy](deploy.md) | Render (`rcs-api` + `rcs-game`) e Supabase: assets, variáveis de ambiente, primeiro deploy |
+| [Deploy](deploy.md) | Render (um único serviço `rcs-api`: jogo em `/`, painel em `/manage`) e Supabase: assets, variáveis de ambiente, primeiro deploy |
 | [Mapas e navegação](mapas-e-navegacao.md) | Rotas de mapa, tela de mapa, botão Hunt, navegação entre mapas |
 | [Sistema de combate](sistema-de-combate.md) | Como a batalha funciona hoje: estado, turnos, ações, IA, tabuleiro |
 | [Progressão de level](progressao-de-level.md) | EXP necessária por nível (1 a 99), barra de EXP e como o nível sobe |
@@ -27,6 +27,6 @@ Ragnarok Chaos Saga é um RPG de desktop com tema de Ragnarok Online. O projeto 
 ## Resumo em uma frase por camada
 
 - **Dados**: definidos em `backend/seed_data.py` e gravados em `backend/ragnarokcs.db`. Não há painel de administração nem migrações.
-- **API**: `/api/v1/characters` (inclui o inventário), `/api/v1/maps` e `/api/v1/battles` na porta **8001**.
-- **App**: telas em `frontend/pages/`, peças visuais em `frontend/components/`, lógica e chamadas HTTP em `frontend/services/`.
-- **Batalha**: o backend monta o encontro (herói + monstro), e o frontend roda o combate inteiro localmente.
+- **API**: `/api/v1/characters` (inventário e viagem), `/api/v1/maps`, `/api/v1/battles`, `/api/v1/ports`, `/api/v1/sprites` e `/api/v1/game/config` na porta **8001**.
+- **App**: telas em `frontend/src/pages/`, peças visuais em `frontend/src/components/`, chamadas HTTP em `frontend/src/api/`, estado da sessão em `frontend/src/state/`.
+- **Batalha**: o combate roda **no servidor** (`backend/core/battle_engine.py`). O cliente envia mover/atacar/encerrar turno, recebe `{events, state}`, anima os eventos num canvas e adota o estado do servidor. EXP, level, drops e penalidade de morte são resolvidos no `finish`.

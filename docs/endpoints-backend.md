@@ -56,23 +56,19 @@ Função: `get_character_by_id`. Status: **200**, ou **404** `{"detail": "Charac
 
 O frontend ainda não usa esta rota.
 
-### `POST /api/v1/characters/{character_id}/battle-result`: fechar uma caçada
+### `POST /api/v1/characters/{character_id}/travel`: começar uma viagem
 
-Função: `post_battle_result`. Status: **200**, **404** (`Character not found` ou `Monster '<nome>' not found`) ou **422** (corpo inválido, ou vitória sem nenhum monstro ou com mais de 6).
+Corpo: `{ "map_id": "training_field_1" }`. O servidor confere que existe rota do mapa atual até o destino (saída, mapa pai ou conexão; **422** `There is no way from ...` se não existir). Prédios e rotas com `travel_seconds = 0` movem o personagem na hora (`{"seconds": 0, "arrived": true, "character"}`). As demais guardam a viagem em memória (`core/travel.py`) e devolvem `{"seconds": 5, "arrived": false, "character"}`; o lugar do personagem **só muda** quando ele chega.
 
-Corpo: `{ "victory": true, "kills": ["Poring", "Lunatic", "Fabre"] }`. `victory` diz como a caçada acabou; `kills` são os nomes dos monstros da caçada (1 a 6) e só importam na vitória. O cliente **não envia EXP**:
-- **Vitória**: o backend calcula o ganho de cada monstro pela diferença de nível (`core/exp_rule.py`), soma ao `exp` do personagem e recalcula o `level` (`core/level_progression.py`, pode subir vários).
-- **Derrota**: os nomes são ignorados; o backend tira 20% da EXP acumulada no nível atual (nunca perde nível).
+### `POST /api/v1/characters/{character_id}/travel/arrive`: chegar
 
-Na vitória, o backend também sorteia os drops de cada monstro morto e coloca os itens na bolsa (ver [Inventário](inventario.md#drops)).
+Chamado pelo cliente depois dos `seconds`. **409** se não está viajando ou se o tempo ainda não passou; senão grava o novo lugar e devolve o personagem.
 
-Resposta: `{ "character": {…CharacterSchemaResponse…, com `exp_progress` e `exp_needed`…}, "exp_gained": 24, "exp_lost": 0, "drops": [{ "item_id": "jellopy", "name": "Jellopy", "icon": "items/jellopy/icon.png", "amount": 2 }], "drops_lost": [] }`. `drops` são os itens que foram para a bolsa; `drops_lost`, os que não couberam (bolsa cheia). Na derrota os dois vêm vazios. O frontend chama esta rota **uma vez**, quando a batalha termina por vitória ou derrota (o botão Leave não chama). Veja [Regra de experiência](regra-de-experiencia.md).
+### `DELETE /api/v1/characters/{character_id}/travel`: parar (botão Stop)
 
-### `PATCH /api/v1/characters/{character_id}/place`: registrar mudança de local
+**204**. Cancela a viagem; o personagem continua onde está.
 
-Função: `patch_character_place`. Status: **200**, ou **404** (`Character not found` / `Map not found`).
-
-Corpo: `{ "map_id": "training_field_1" }`. Grava `current_map` (nome do mapa) e `current_map_id` do personagem e devolve o `CharacterSchemaResponse` atualizado. O frontend chama esta rota ao trocar de mapa pela seta de uma rota (seção "Routes").
+> Removidos: `POST .../battle-result` (o resultado agora sai de `POST /battles/{id}/finish`, calculado a partir das mortes registradas no servidor) e `PATCH .../place` (substituído pelo fluxo de viagem acima).
 
 ---
 
@@ -168,72 +164,48 @@ A consulta carrega de forma antecipada (`selectinload`) os NPCs, os lugares (com
 
 ## Batalhas: `api/v1/endpoints/battles.py`
 
+A batalha vive **na memória do servidor** (`core/battle_engine.py`, registro `BATTLES`, TTL de 2 h, máximo de 500) e o cliente só envia as ações do herói. Toda resposta de ação é `{ "events": [...], "state": {...} }`.
+
 ### `POST /api/v1/battles/`: iniciar uma caçada
 
-Função: `start_battle`. Status de sucesso: **201**.
+Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_field_1" }`. Erros: **404** (personagem, job ou mapa), **422** (o personagem não está nesse mapa), **400** `No monsters to hunt on this map`. O servidor sorteia de 1 a 6 monstros (`core/battle_rules.py`, ponderados por `spawn_rate`), posiciona as unidades e devolve `{ "events": [], "state" }`.
 
-Corpo (`BattleSchemaCreate`):
-```json
-{ "character_id": 1, "map_id": "training_field_1" }
-```
+`state` traz: `id`, `map_id`, `board` (geometria 10×10, tile 96×48, palco 1100×700), `units` (herói e monstros com `col`, `row`, `facing`, HP, AP, skills, `sheet`), `turn_order`, `current_unit`, `round`, `winner`, `turn_duration`, `time_left`, `skills`, `sheets` (JSON dos sprite sheets, só na resposta inicial), `log`, `background_image`, e, no turno do herói, `reachable` (tile → caminho) e `attack_tiles` (skill → tiles). Por isso o cliente não precisa de regra nenhuma para saber onde se pode andar ou atacar.
 
-O que acontece:
+### Ações do herói
 
-1. Busca o personagem (`CharacterModel`); se não existir, **404** `Character not found`.
-2. Busca o job do personagem (`JobModel`, pela chave `character.job`); se não existir, **404** `Job '<nome>' not found`.
-3. Busca o mapa (`MapModel`); se não existir, **404** `Map not found`.
-4. Lista os monstros do mapa (`MapMonsterModel`, ordenados por `monster_id`) com `spawn_rate > 0`. Se não houver nenhum, **400** `No monsters to hunt on this map`. Isso acontece, por exemplo, no Academy Port.
-5. Monta a resposta: `units` só com o `hero` (`hero_unit(character, job)`), e `monsters`: de `MIN_MONSTERS` a `MAX_MONSTERS` (1 a 6, `core/battle_rules.py`) monstros sorteados com `random.choices` entre os do mapa, tendo `MapMonsterModel.spawn_rate` como peso (o mesmo monstro pode se repetir), cada um montado por `monster_unit(monster, nível do herói)`. A caçada termina quando o herói mata todos (vitória) ou morre (derrota): não há mais ondas.
-6. Junta as skills do herói e de todos os monstros do pool com `skill_to_dict`.
-
-Resposta (`BattleSchemaResponse`):
-
-```json
-{
-  "units": {
-    "hero": {
-      "name": "Midrway", "job": "Novice", "team": "player", "level": 1,
-      "sheet": "novice", "avatar": "characters_badges/0_novice_badge.png", "ai": null,
-      "offset_x": 0, "offset_y": 0,
-      "hp": 50, "max_hp": 50, "ap": 5, "max_ap": 5,
-      "skills": ["Basic Attack"]
-    }
-  },
-  "skills": {
-    "Basic Attack": { "ap_cost": 1, "damage": 10, "range": 1, "icon": "skills/Basic Attack.png" }
-  },
-  "monsters": [
-    {
-      "name": "Poring", "job": null, "team": "enemy", "level": 1, "exp_reward": 6,
-      "sheet": "poring", "avatar": null, "ai": "approach_and_attack",
-      "offset_x": 0, "offset_y": 0,
-      "hp": 50, "max_hp": 50, "ap": 2, "max_ap": 2,
-      "skills": ["Basic Attack"]
-    }
-  ]
-}
-```
-
-(`monsters` traz de 1 a 6 entradas, uma por monstro da caçada; o exemplo mostra só o primeiro.)
-
-Origem de cada campo:
-
-| Campo | Herói (`hero`) | Monstro (`monsters[]`) |
+| Rota | Corpo | Efeito |
 |---|---|---|
-| `name` | `CharacterModel.name` | `MonsterModel.name` |
-| `job` | `JobModel.name` | `null` |
-| `sheet`, `offset_x`, `offset_y` | `JobModel` | `MonsterModel` |
-| `level` | `CharacterModel.level` | `MonsterModel.level` |
-| `exp_reward` | — | EXP que o herói ganha por este monstro se vencer (`exp_gain` com o nível dele); só para o log, a EXP real é calculada em `battle-result` |
-| `avatar` | `JobModel.avatar` | `null` (o card mostra o idle da `sheet`) |
-| `hp` / `max_hp` | `CharacterModel.hp` / `max_hp` | `MonsterModel.max_hp` (nos dois) |
-| `ap` / `max_ap` | `JobModel.max_ap` (nos dois) | `MonsterModel.max_ap` (nos dois) |
-| `skills` | `JobModel.skill_links`, em ordem de `slot` | `MonsterModel.skill_links`, em ordem de `slot` |
-| `ai` | `null` | `MonsterModel.ai` |
+| `GET /battles/{id}` | — | estado atual |
+| `POST /battles/{id}/move` | `{col, row}` | anda pelo menor caminho (1 AP por tile) |
+| `POST /battles/{id}/attack` | `{target_id, skill}` | ataca (mesma linha/coluna, dentro do alcance) |
+| `POST /battles/{id}/end-turn` | — | encerra o turno; os monstros jogam |
+| `POST /battles/{id}/timeout` | — | o relógio acabou (**409** se ainda não passou do prazo + 1,5 s de tolerância) |
+| `DELETE /battles/{id}` | — | Leave: encerra sem resultado (204) |
 
-As unidades **não têm posição**: `col`/`row` são definidos pelo frontend quando a batalha começa (ver [Sistema de combate](sistema-de-combate.md#posições-iniciais)).
+Eventos (`events[]`): `move`, `attack`, `turn`, `end`; cada um leva `log` com as linhas de log geradas. O prazo do turno é `agora + 30 s + duração da animação dos eventos`. Ações fora de hora ou inválidas devolvem **409/422** com o motivo em `detail`.
 
-Esta rota **não grava nada no banco**. Não existe registro de batalha, nem rota para enviar o resultado de volta.
+### `POST /api/v1/battles/{id}/finish`: fechar a caçada
+
+Só depois que `state.winner` existe (**409** `The battle is not over`) e **uma única vez** (**409** `already settled`; depois a batalha some). O servidor liquida a caçada com as mortes que ele mesmo registrou (`core/settlement.py`): na vitória paga a EXP de todos os monstros e sorteia os drops; na derrota tira 20% da EXP do nível. Resposta:
+
+```json
+{ "victory": true, "damage_dealt": 60, "monsters": [{"name": "Poring", "damage": 60}],
+  "damage_taken": 10, "exp_gained": 24, "exp_lost": 0, "level_up": null,
+  "drops": [{"item_id": "jellopy", "name": "Jellopy", "icon": "items/jellopy/icon.png", "amount": 2}],
+  "drops_lost": [], "character": { "...CharacterSchemaResponse..." } }
+```
+
+Veja [Regra de experiência](regra-de-experiencia.md) e [Progressão de level](progressao-de-level.md).
+
+---
+
+## Portos, sprites e configuração
+
+- `GET /api/v1/ports/` → `{ "boat_image", "destinations": [{name, fare, map_id}] }` (`core/ports.py`: Izlude 900z, Alberta 1500z; `map_id` nulo = ainda não existe).
+- `POST /api/v1/ports/sail` → cobra a passagem e devolve `{ "character" }` (erros se faltar zeny ou o destino não existir).
+- `GET /api/v1/sprites/{name}` → JSON do sprite sheet (`core/sprites.py`, em cache; um upload no painel limpa o cache).
+- `GET /api/v1/game/config` → `{ "inventory": { rows, columns, tab_size, ... } }` com o layout da bolsa.
 
 ---
 
@@ -251,8 +223,9 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op�
 | GET | `/api/v1/characters/` | `get_characters` | 200 | n/a |
 | GET | `/api/v1/characters/{character_id}` | `get_character_by_id` | 200 | 404 |
 | DELETE | `/api/v1/characters/{character_id}` | `delete_character` | 204 | 404 |
-| POST | `/api/v1/characters/{character_id}/battle-result` | `post_battle_result` | 200 | 404, 422 |
-| PATCH | `/api/v1/characters/{character_id}/place` | `patch_character_place` | 200 | 404, 422 |
+| POST | `/api/v1/characters/{character_id}/travel` | `post_travel` | 200 | 404, 422 |
+| POST | `/api/v1/characters/{character_id}/travel/arrive` | `post_travel_arrive` | 200 | 404, 409 |
+| DELETE | `/api/v1/characters/{character_id}/travel` | `delete_travel` | 204 | n/a |
 | GET | `/api/v1/characters/{character_id}/inventory` | `get_inventory` | 200 | 404 |
 | POST | `/api/v1/characters/{character_id}/inventory/move` | `move_item` | 200 | 404, 422 |
 | POST | `/api/v1/characters/{character_id}/inventory/sell` | `sell_items` | 200 | 404, 422 |
@@ -260,8 +233,15 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op�
 | GET | `/api/v1/maps/` | `get_maps` | 200 | n/a |
 | GET | `/api/v1/maps/{map_id}` | `get_map_by_id` | 200 | 404 |
 | POST | `/api/v1/battles/` | `start_battle` | 201 | 400, 404, 422 |
+| GET | `/api/v1/battles/{id}` | `get_battle` | 200 | 404 |
+| POST | `/api/v1/battles/{id}/move`, `/attack`, `/end-turn`, `/timeout` | ações do herói | 200 | 404, 409, 422 |
+| POST | `/api/v1/battles/{id}/finish` | `finish` | 200 | 404, 409 |
+| DELETE | `/api/v1/battles/{id}` | `leave` | 204 | 404 |
+| GET | `/api/v1/ports/`, POST `/api/v1/ports/sail` | portos | 200 | 404, 422 |
+| GET | `/api/v1/sprites/{name}` | sprite sheet | 200 | 404 |
+| GET | `/api/v1/game/config` | layout da bolsa | 200 | n/a |
 
-A única rota de atualização de um personagem é `PATCH /api/v1/characters/{character_id}/place` (a EXP muda só pelo `battle-result`); a única de exclusão é `DELETE /api/v1/characters/{character_id}` (204, sem corpo; apaga também os itens do personagem). Os itens mudam de lugar só por `inventory/move` e são destruídos só por `DELETE /api/v1/characters/{character_id}/inventory/{entry_id}`. Não existem outras.
+A EXP muda só em `battles/{id}/finish`; o lugar do personagem só por `travel` (e `ports/sail`); os itens só por `inventory/move`, `inventory/sell` e `DELETE .../inventory/{entry_id}`.
 
 ## Como adicionar um endpoint
 

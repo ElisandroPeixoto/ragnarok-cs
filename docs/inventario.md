@@ -58,7 +58,7 @@ Todo item, na bolsa ou equipado, pode ser arrastado para outro slot:
 
 Hoje só existem itens Misc, então os slots de equipamento ainda não aceitam nada.
 
-A regra está em `backend/core/inventory_rules.py` (`EQUIP_SLOTS`, `can_hold`), e o frontend tem uma cópia em `frontend/services/inventory_service.py`. Ao soltar o item, a tela move na hora (`move_entries`), envia o movimento ao backend e, quando a resposta chega, desenha o inventário salvo. Se o backend recusar, a tela recarrega o inventário.
+A regra está em `backend/core/inventory_rules.py` (`EQUIP_SLOTS`, `can_hold`), e o backend é a única fonte da regra. Ao soltar o item, a tela faz uma troca otimista só para parecer instantâneo, envia o movimento ao backend e, quando a resposta chega, ela **substitui** o estado local. Se o backend recusar, a tela recarrega o inventário.
 
 Equipar ainda **não muda atributos** nem o sprite do personagem; por enquanto só guarda onde cada item está.
 
@@ -114,10 +114,9 @@ Veja [Endpoints do backend](endpoints-backend.md#inventário-apiv1endpointsinven
 
 | Arquivo | Papel |
 |---|---|
-| `frontend/pages/inventory_page.py` | A tela: bolsa, equipamentos, arrastar e soltar (`ft.Draggable` / `ft.DragTarget`), seleção, botão Details e botão direito (`ft.GestureDetector`) |
-| `frontend/components/item_details_dialog.py` | Pop up de detalhes do item |
-| `frontend/components/destroy_item_dialog.py` | Pop up de confirmação do Destroy |
-| `frontend/services/inventory_service.py` | Chamadas à API, cópia da regra dos slots, movimento local |
+| `frontend/src/pages/Inventory.tsx` | A tela: bolsa, equipamentos, arrastar e soltar por eventos de ponteiro (mouse e toque), seleção, botão Details e botão direito |
+| `frontend/src/dialogs/ItemDialogs.tsx` | Pop ups de detalhes do item e de confirmação do Destroy |
+| `frontend/src/api/endpoints.ts` | Chamadas à API do inventário; o layout da bolsa vem de `GET /game/config` |
 | `backend/api/v1/endpoints/inventory.py` | Rotas de leitura e de movimento |
 | `backend/core/inventory_rules.py` | Tamanho da bolsa, slots de equipamento, tipos que empilham, primeiro slot livre |
 | `backend/core/inventory.py` | `give_item`: coloca itens na bolsa |
