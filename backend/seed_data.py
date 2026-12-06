@@ -405,8 +405,7 @@ async def seed() -> None:
         for map_id, data in MAPS.items():
             values = {"name": data["name"], "level_range": data["level_range"], "about": data["about"],
                       "zone": data.get("zone", "safe"), "town_image": data.get("town_image"),
-                      "background_image": data.get("background_image"),
-                      "parent_map_id": data.get("parent")}
+                      "background_image": data.get("background_image")}
             existing = await db.get(MapModel, map_id)
             if existing:
                 upsert(existing, values)
@@ -415,6 +414,10 @@ async def seed() -> None:
             await db.execute(delete(MapMonsterModel).where(MapMonsterModel.map_id == map_id))
             for name, rate in data["monsters"]:
                 db.add(MapMonsterModel(map_id=map_id, monster_id=monster_ids[name], spawn_rate=rate))
+        await db.flush()
+        # parents are linked once every map exists (Postgres checks the foreign key row by row, SQLite does not)
+        for map_id, data in MAPS.items():
+            (await db.get(MapModel, map_id)).parent_map_id = data.get("parent")
         await db.flush()
 
         # 5) places and npcs, always rewritten (after all maps exist: exits point to other maps)
