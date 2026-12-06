@@ -17,8 +17,8 @@ def battle_log_panel(entries, width: int, height: int):
     live_feed = ft.Text("Live Feed", size=11, color=t.MUTED_TEXT, font_family=t.FONT)
     return ft.Container(
         width=width, height=height,
-        bgcolor=t.CARD_BG,
-        border=ft.Border.all(1, t.CARD_BORDER),
+        gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=t.WINDOW_BODY_GRADIENT),
+        border=ft.Border.all(2, t.WINDOW_BORDER), border_radius=6,
         padding=10,
         content=ft.Column(spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                           controls=[

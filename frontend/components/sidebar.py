@@ -1,10 +1,11 @@
 import flet as ft
 import themes as t
+from components.ro_window import bevel_decoration
 
 
 SIDEBAR_WIDTH = 240
 SIDEBAR_WIDTH_COLLAPSED = 72
-SIDEBAR_BG = t.CARD_BG
+SIDEBAR_BG = "#F1F5FA"
 
 
 @ft.component
@@ -13,9 +14,10 @@ def sidebar_item(icon: str, label: str, on_click=None, collapsed: bool = False):
     hovering, set_hovering = ft.use_state(False)
     return ft.Container(padding=ft.Padding(left=20, top=10, right=20, bottom=10) if not collapsed else ft.Padding.all(10),
                         alignment=ft.Alignment.CENTER if collapsed else None,
-                        bgcolor=t.HOVER_BG if hovering else t.CARD_BG,
-                        border=ft.Border.all(1, t.CARD_BORDER_SELECTED if hovering else t.CARD_BORDER),
-                        border_radius=6,
+                        gradient=bevel_decoration(hovering),
+                        border=ft.Border.all(2, t.WINDOW_BORDER if hovering else t.BEVEL_BORDER),
+                        border_radius=4,
+                        shadow=ft.BoxShadow(blur_radius=3, color=t.BEVEL_SHADOW, offset=ft.Offset(1, 1)),
                         on_click=on_click,
                         on_hover=lambda e: set_hovering(e.data in (True, "true")),
                         animate=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
@@ -56,6 +58,7 @@ def sidebar(collapsed: bool, on_toggle):
 
     return ft.Container(width=SIDEBAR_WIDTH_COLLAPSED if collapsed else SIDEBAR_WIDTH,
                         bgcolor=SIDEBAR_BG,
+                        border=ft.Border(right=ft.BorderSide(2, t.WINDOW_BORDER)),
                         padding=ft.Padding(left=10, right=10, top=0, bottom=20),
                         animate=ft.Animation(duration=250, curve=ft.AnimationCurve.EASE_IN_OUT),
                         content=ft.Column(controls=[toggle_button, logo, nav_items], spacing=0))

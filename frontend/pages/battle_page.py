@@ -40,7 +40,7 @@ MOBILE_LOG_HEIGHT = 180
 END_DELAY = 2.0               # seconds between the last hit and going back to the map
 ENEMY_ACTION_DELAY = 0.7      # seconds between the monster's actions (so the player can follow them)
 TICK_INTERVAL = 0.25          # the loop wakes up 4x per second; the turn clock ticks once per second
-ANIM_INTERVAL = 1 / 12      # ~12 re-renders per second; lower to 1/8 if it gets heavy
+ANIM_INTERVAL = 1 / 12      # ~12 board redraws per second (only the board, not the whole page)
 
 
 def page_background(setup: dict, content: ft.Control) -> ft.Control:
@@ -162,7 +162,9 @@ def battle_screen(setup: dict):
                 if state.winner is not None and not state.finishing:
                     state.finishing = True
                     ft.context.page.run_task(finish_battle)
-                refresh()
+                # animation frames redraw only the board; the rest of the page re-renders when something changes
+                if state.board_tick is not None:
+                    state.board_tick()
 
         ft.context.page.run_task(turn_loop)
         ft.context.page.run_task(anim_loop)

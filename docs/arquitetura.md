@@ -75,7 +75,7 @@ Observações:
 - `requirements.txt` está em UTF-16 (o pip lê normalmente).
 - Os scripts de `tools/` precisam também de Pillow e numpy, que não estão no `requirements.txt`.
 - Com o backend no ar, a documentação interativa do FastAPI fica em `http://localhost:8001/docs`.
-- O painel de gerenciamento roda com `.\run-management.ps1` na raiz: sobe o backend se preciso, instala os pacotes na primeira vez e abre `http://localhost:5173` (ver [Painel de gerenciamento](gerenciamento.md)).
+- O painel de gerenciamento roda com `.\scripts\management.ps1` na raiz: sobe o backend se preciso, instala os pacotes na primeira vez e abre `http://localhost:5173` (ver [Painel de gerenciamento](gerenciamento.md)).
 
 ## Configuração do backend
 
@@ -94,7 +94,7 @@ Observações:
 - **Páginas** (`pages/`) são componentes `@ft.component` que usam hooks (`ft.use_state`, `ft.use_effect`). Chamadas assíncronas rodam com `ft.context.page.run_task(...)`.
 - **Componentes** (`components/`) são, em geral, funções simples que devolvem controles Flet. Alguns também são `@ft.component` porque têm estado próprio (`battle_board`, `job_sprite`).
 - **Cores** ficam todas em `themes.py` (ex.: `BUTTON_PRIMARY`, `CARD_BG`, `TITLE_TEXT`). As páginas importam como `import themes as t`.
-- **Tema e fonte**: tema **claro**, o mesmo do painel de gerenciamento (`management/src/styles.css`): fundo azul-acinzentado claro, janelas brancas, bordas finas, destaque azul `#3F74C7` e dourado `#B8892A` para AP/vitória. Todas as cores ficam em `frontend/themes.py` (botões coloridos usam texto `BUTTON_TEXT`, branco). A fonte é `themes.FONT` (Segoe UI, a do sistema), definida em `frontend/main.py`; `assets/fonts/Cinzel-Regular.ttf` não é mais usada.
+- **Tema e fonte**: tema **claro** inspirado nas janelas do Ragnarok Online: moldura azul-marinho, barra de título azul brilhante com texto branco em negrito, corpo azul-claro em degradê, botões acinzentados com bisel, texto azul-escuro e dourado `#C8942A` para AP/vitória/Hunt. As janelas são feitas por `components/ro_window.py` (`ro_window`, `title_bar`, `bevel_decoration`) e usadas nas seções do mapa, no cabeçalho, no perfil e no inventário; os painéis de combate usam a mesma moldura e o mesmo degradê. Todas as cores ficam em `frontend/themes.py` (botões coloridos usam texto `BUTTON_TEXT`, branco). A fonte é `themes.FONT` (Segoe UI, a do sistema), definida em `frontend/main.py`.
 - **Navegação**: `ft.context.page.navigate(rota)`. Os helpers de mapa e batalha ficam em `services/map_router_manager.py`.
 
 ## Assets

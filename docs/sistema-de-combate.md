@@ -161,7 +161,7 @@ Ao montar, `battle_screen` inicia duas tarefas assíncronas:
   - Turno do **inimigo**: trava a entrada (`input_locked = True`), espera `ENEMY_ACTION_DELAY` (0,7 s), percorre `iter_ai_turn` com uma pausa após cada ação, chama `end_turn()` e destrava.
   - Turno do **jogador**: acorda a cada `TICK_INTERVAL` (0,25 s) e chama `state.tick()` a cada 1 s acumulado. Se o tempo acabar, o turno passa sozinho e a skill selecionada é limpa.
   - Para quando a batalha acaba ou a tela fecha.
-- **`anim_loop`**: re-renderiza a ~12 fps (`ANIM_INTERVAL = 1/12`) para as animações andarem. Ele **não para quando há vencedor**, para que o clip `dead` termine de tocar; só para com `state.closed`.
+- **`anim_loop`**: redesenha **só o tabuleiro** a ~12 fps (`ANIM_INTERVAL = 1/12`) para as animações andarem: o `battle_board` registra em `state.board_tick` uma função que re-renderiza apenas ele, então o resto da página só re-renderiza quando algo muda (`refresh()`). Ele **não para quando há vencedor**, para que o clip `dead` termine de tocar; só para com `state.closed`.
 
 `on_unmount` e o botão **Leave** marcam `state.closed = True`. Quando aparece um vencedor, o `anim_loop` dispara `finish_battle` (uma única vez, `state.finishing`): ver [Fim da batalha](#fim-da-batalha).
 

@@ -72,6 +72,17 @@ def battle_board(state: BattleState, version: int, selected_skill: str | None, o
         _hover_state["render_counter"] += 1
         set_render_tick(_hover_state["render_counter"])
 
+    def mount_ticker():
+        # the page's animation loop redraws only this board (state.board_tick) instead of the whole screen
+        state.board_tick = force_rerender
+
+        def cleanup():
+            if state.board_tick is force_rerender:
+                state.board_tick = None
+        return cleanup
+
+    ft.use_effect(mount_ticker, [])
+
     def player_can_act() -> bool:
         return (state.winner is None and not state.input_locked
                 and state.current_unit()["team"] == "player"

@@ -16,6 +16,7 @@ from services.battle_service import BattleService
 from services import map_zoom
 from pages.battle_page import CONTENT_WIDTH as BATTLE_CONTENT_WIDTH
 from components.zeny_badge import format_zeny
+from components.ro_window import ro_window, title_bar, bevel_decoration
 
 
 # Left column, fixed size in every map: the title card on top, the town map below it and, in maps with monsters, the
@@ -102,7 +103,7 @@ def hunt_button(map_id: str, character: dict, background: str | None = None):
 
     return ft.Button(
         content=ft.Text("Hunt", font_family=t.FONT, size=14),
-        bgcolor=t.BUTTON_PRIMARY,
+        bgcolor=t.BUTTON_TURN_END,   # gold: it sits on the blue title bar of "Monsters Nearby"
         color=t.BUTTON_TEXT,
         on_click=handle_hunt,
     )
@@ -134,12 +135,12 @@ def header(character: dict, zone: str):
         padding=ft.Padding.symmetric(horizontal=12, vertical=6), border_radius=6, bgcolor=t.MAP_MARKER_BG,
         content=zone_label,
     ) if zone_label else None
-    return ft.Container(   # a white card keeps the data readable over the faded background picture
-        bgcolor=t.MAP_SECTION_BG, border=ft.Border.all(1, t.MAP_SECTION_BORDER), border_radius=FRAME_RADIUS,
-        padding=ft.Padding.symmetric(horizontal=16, vertical=10),
-        content=ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.END,
-                       controls=[ft.Column(spacing=4, controls=[identity, ft.Column(spacing=0, controls=stats)]),
-                                 *([zone_pill] if zone_pill else [])]),
+    return ro_window(   # a window keeps the data readable over the faded background picture
+        ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.END,
+               controls=[ft.Column(spacing=4, controls=[identity, ft.Column(spacing=0, controls=stats)]),
+                         *([zone_pill] if zone_pill else [])]),
+        title=character["name"], icon=ft.Icons.CIRCLE, title_size=13,
+        padding=ft.Padding(left=14, top=8, right=14, bottom=10),
     )
 
 
@@ -170,16 +171,16 @@ def title_card(map_data: dict, width: int = LEFT_WIDTH):
     """The map's name and recommended level, in a card on top of the town map."""
     level_range = map_data.get("level_range")   # empty for buildings: no recommended level
     parent = map_data.get("parent_map")         # buildings: the map they stand in, right under the title
+    subtitle = [
+        *([cinzel(f"Recommended Level: {level_range}", 12, t.WINDOW_SUBTITLE_TEXT)] if level_range else []),
+        *([ft.Row(spacing=4, tight=True, controls=[
+            ft.Icon(PLACE_ICONS["building"], size=14, color=t.WINDOW_SUBTITLE_TEXT),
+            cinzel(parent["name"], 12, t.WINDOW_SUBTITLE_TEXT)])] if parent else []),
+    ]
     return ft.Container(
-        width=width, height=TITLE_HEIGHT, bgcolor=t.MAP_SECTION_BG, border=ft.Border.all(1, t.MAP_PANEL_BORDER),
-        border_radius=FRAME_RADIUS, padding=ft.Padding.symmetric(horizontal=18), alignment=ft.Alignment.CENTER_LEFT,
-        content=ft.Column(spacing=1, tight=True, controls=[
-            cinzel(map_data["name"], 24, t.MAP_TITLE_TEXT, weight=ft.FontWeight.BOLD),
-            *([cinzel(f"Recommended Level: {level_range}", 12, t.MAP_LIGHT_TEXT)] if level_range else []),
-            *([ft.Row(spacing=4, tight=True, controls=[
-                ft.Icon(PLACE_ICONS["building"], size=14, color=t.MAP_LIGHT_TEXT),
-                cinzel(parent["name"], 12, t.MAP_LIGHT_TEXT)])] if parent else []),
-        ]),
+        width=width, height=TITLE_HEIGHT, border=ft.Border.all(2, t.WINDOW_BORDER), border_radius=6,
+        clip_behavior=ft.ClipBehavior.ANTI_ALIAS, shadow=ft.BoxShadow(blur_radius=6, color=t.BEVEL_SHADOW, offset=ft.Offset(1, 2)),
+        content=title_bar(map_data["name"], subtitle_controls=subtitle, size=24),
     )
 
 
@@ -188,7 +189,7 @@ def indoor_picture(map_data: dict):
     image = map_data.get("town_image")
     return ft.Container(
         width=INDOOR_LEFT_WIDTH, height=INDOOR_PICTURE_HEIGHT, bgcolor=t.MAP_SECTION_BG, padding=24,
-        border=ft.Border.all(TOWN_BORDER, t.MAP_SECTION_BORDER), border_radius=FRAME_RADIUS,
+        border=ft.Border.all(TOWN_BORDER, t.WINDOW_BORDER), border_radius=FRAME_RADIUS,
         alignment=ft.Alignment.CENTER,
         content=ft.Image(src=image, fit=ft.BoxFit.CONTAIN, filter_quality=ft.FilterQuality.MEDIUM) if image
         else ft.Icon(PLACE_ICONS["building"], size=96, color=t.MAP_MUTED_TEXT),
@@ -207,7 +208,7 @@ def town_frame(map_data: dict, show_places: bool, is_selected, on_place_click, o
                view: map_zoom.View, on_zoom, on_pan, on_reset_view):
     """The town map with the clickable place markers, which can be zoomed (wheel or +/-) and dragged. A map with no
     town image gets an empty square. on_zoom(factor, x, y) zooms around a viewport pixel; on_pan(dx, dy) drags."""
-    frame = dict(width=LEFT_WIDTH, height=TOWN_HEIGHT, border=ft.Border.all(TOWN_BORDER, t.MAP_SECTION_BORDER),
+    frame = dict(width=LEFT_WIDTH, height=TOWN_HEIGHT, border=ft.Border.all(TOWN_BORDER, t.WINDOW_BORDER),
                  border_radius=FRAME_RADIUS)
     town_image = map_data.get("town_image")
     if not town_image:
@@ -265,21 +266,11 @@ def view_places_button(show_places: bool, on_toggle):
 
 def section(title: str, icon, content: ft.Control, expand: int | None = None, scroll: bool = False,
             height: int | None = None, action: ft.Control | None = None):
-    """Dark card with an icon + title, a divider and the content below. With `expand` it fills its share of the
+    """Ragnarok window with an icon + title bar and the content below. With `expand` it fills its share of the
     parent's height, and `scroll` lets a long content scroll inside the card. `action` (e.g. a button) sits at
     the right end of the title line."""
     body = ft.Column(expand=True, scroll=ft.ScrollMode.AUTO, controls=[content]) if scroll else content
-    return ft.Container(
-        expand=expand, height=height, bgcolor=t.MAP_SECTION_BG, border=ft.Border.all(1, t.MAP_SECTION_BORDER), border_radius=FRAME_RADIUS,
-        padding=ft.Padding(left=20, top=14, right=20, bottom=18),
-        content=ft.Column(spacing=10, controls=[
-            ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                   controls=[ft.Row(spacing=8, tight=True, controls=[ft.Icon(icon, size=22, color=t.NORMAL_TEXT), cinzel(title, 18, weight=ft.FontWeight.BOLD)]),
-                             *([action] if action else [])]),
-            ft.Divider(height=1, thickness=1, color=t.MAP_DIVIDER),
-            body,
-        ]),
-    )
+    return ro_window(body, title=title, icon=icon, action=action, expand=expand, height=height, title_size=17)
 
 
 def area_chip(place: dict, selected: bool, on_click):
@@ -298,8 +289,8 @@ def action_button(label: str, on_click=None, tooltip: str | None = None):
     """Small outlined button of the "In the area" cards; without on_click it is drawn faded and does nothing."""
     enabled = on_click is not None
     return ft.Container(
-        padding=ft.Padding.symmetric(horizontal=12, vertical=3.6), border_radius=4.8,
-        border=ft.Border.all(1.2, t.MAP_MARKER_BORDER), tooltip=tooltip, opacity=1 if enabled else 0.4,
+        padding=ft.Padding.symmetric(horizontal=12, vertical=3.6), border_radius=4.8, gradient=bevel_decoration(),
+        border=ft.Border.all(1.2, t.BEVEL_BORDER), tooltip=tooltip, opacity=1 if enabled else 0.4,
         on_click=on_click,
         content=cinzel(label, 13),
     )
@@ -313,7 +304,7 @@ def area_card(picture: ft.Control, title: str, subtitle: ft.Control, actions: li
     """A card of "In the area": picture on the left; name, a muted line and the action buttons on the right.
     It stretches to the width it is given."""
     return ft.Container(
-        expand=True, height=CARD_HEIGHT, padding=9.6, border_radius=7.2,
+        expand=True, height=CARD_HEIGHT, padding=9.6, border_radius=4, bgcolor=t.INNER_CARD_BG,
         border=ft.Border.all(1.2, t.MAP_SECTION_BORDER),
         content=ft.Row(spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
             picture,
@@ -428,13 +419,14 @@ def route_card(route: dict, selected: bool, on_select, on_travel):
     controls = [info]
     if route.get("map_id"):
         controls.append(ft.Container(
-            width=36, height=36, border_radius=4, border=ft.Border.all(1, t.MAP_MARKER_BORDER),
+            width=36, height=36, border_radius=4, border=ft.Border.all(1, t.BEVEL_BORDER), gradient=bevel_decoration(),
             alignment=ft.Alignment.CENTER, tooltip=f"Go to {route['name']}", on_click=lambda e: on_travel(route),
             content=ft.Icon(ft.Icons.NORTH_EAST, size=20, color=t.NORMAL_TEXT),
         ))
     return ft.Container(
-        padding=ft.Padding(left=16, top=10, right=18, bottom=10), border_radius=6,
-        border=ft.Border.all(1, t.MAP_SELECTED if selected else t.MAP_SECTION_BORDER),
+        padding=ft.Padding(left=16, top=10, right=18, bottom=10), border_radius=4,
+        bgcolor=t.HOVER_BG if selected else t.INNER_CARD_BG,
+        border=ft.Border.all(1.5 if selected else 1, t.MAP_SELECTED if selected else t.MAP_SECTION_BORDER),
         on_click=lambda e: on_select(route),
         content=ft.Row(vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=controls),
     )

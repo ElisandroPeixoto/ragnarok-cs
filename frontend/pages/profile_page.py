@@ -1,5 +1,6 @@
 import flet as ft
 import themes as t
+from components.ro_window import ro_window
 from components.sidebar import sidebar
 from components.zeny_badge import zeny_badge
 from components.status_bars import status_bar
@@ -20,11 +21,7 @@ def exp_bar(character: dict):
 
 
 def character_card(character: dict):
-    return ft.Container(width=260,
-                        bgcolor=t.CARD_BG,
-                        border=ft.Border.all(1, t.CARD_BORDER),
-                        border_radius=6,
-                        padding=20,
+    return ro_window(width=260, title="Character", icon=ft.Icons.PERSON, padding=20,
                         content=ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                           spacing=10,
                                           controls=[job_sprite(character["job"], height=190),
@@ -38,10 +35,7 @@ def character_card(character: dict):
                                                     exp_bar(character)]))
 
 def current_place_card(character: dict, thumbnail: str | None):
-    return ft.Container(bgcolor=t.CARD_BG,
-                        border=ft.Border.all(1, t.CARD_BORDER),
-                        border_radius=6,
-                        padding=16,
+    return ro_window(title="Current Place", icon=ft.Icons.PLACE, padding=16,
                         content=ft.Row(vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                        spacing=16,
                                        controls=[ft.Container(width=90,
@@ -62,30 +56,12 @@ def current_place_card(character: dict, thumbnail: str | None):
                                        ))
 
 def info_panel(title: str):
-    return ft.Container(
-        expand=True,
-        bgcolor=t.CARD_BG,
-        border=ft.Border.all(1, t.CARD_BORDER),
-        border_radius=6,
-        padding=20,
-        content=ft.Column(
-            spacing=4,
-            controls=[
-                ft.Text(line, size=14, color=t.NORMAL_TEXT, font_family=t.FONT) for line in [title]
-            ],
-        ),
-    )
+    """Empty window with only its title (the content comes later)."""
+    return ro_window(ft.Container(), expand=True, title=title, icon=ft.Icons.INFO_OUTLINE, padding=20)
 
 
 def skills_panel():
-    return ft.Container(
-        height=260,
-        bgcolor=t.CARD_BG,
-        border=ft.Border.all(1, t.CARD_BORDER),
-        border_radius=6,
-        alignment=ft.Alignment.CENTER,
-        content=ft.Text("SKILLS", size=15, color=t.NORMAL_TEXT, font_family=t.FONT),
-    )
+    return ro_window(ft.Container(), height=260, title="Skills", icon=ft.Icons.FLASH_ON)
 
 
 @ft.component
@@ -123,12 +99,12 @@ def profile_page():
     def toggle_sidebar(e):
         set_collapsed(not collapsed)
 
-    top_bar = ft.Row(alignment=ft.MainAxisAlignment.END,
+    top_bar = ft.Row(alignment=ft.MainAxisAlignment.START,
                      controls=[zeny_badge(character["zeny"])])
 
     stats_row = ft.Row(spacing=16,
                        expand=True,
-                       controls=[info_panel("ATTRIBUTES"), info_panel("STATUS")])
+                       controls=[info_panel("Attributes"), info_panel("Status")])
 
     right_column = ft.Column(expand=True,
                              spacing=16,
@@ -136,7 +112,7 @@ def profile_page():
 
     top_row = ft.Row(vertical_alignment=ft.CrossAxisAlignment.STRETCH,
                      spacing=16,
-                     height=490,
+                     height=560,
                      controls=[character_card(character), right_column])
 
     # the content has a maximum width and stays centered, like the map screen; narrower windows shrink it

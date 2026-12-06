@@ -109,7 +109,7 @@ export default function App() {
           {loadError && (
             <Window title="Backend not reachable" subtitle="http://127.0.0.1:8001">
               <p className="note warning">{loadError}</p>
-              <p className="note">Start the backend (run-management.ps1 does it for you) and press Reload.</p>
+              <p className="note">Start the backend (scripts/management.ps1 does it for you) and press Reload.</p>
             </Window>
           )}
           {!data && !loadError && <div className="loading">Loading game data…</div>}

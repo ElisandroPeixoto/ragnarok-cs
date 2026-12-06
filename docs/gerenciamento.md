@@ -7,10 +7,18 @@ O painel de gerenciamento (`management/`) é uma aplicação web em React (Vite)
 Na raiz do projeto:
 
 ```powershell
-.\run-management.ps1
+.\scripts\management.ps1
 ```
 
-O script:
+Há três scripts na pasta `scripts/`:
+
+| Script | O que faz |
+|---|---|
+| `scripts/game.ps1` | Roda o jogo e deixa o painel de gerenciamento rodando também |
+| `scripts/management.ps1` | Roda só o painel |
+| `scripts/application.ps1` | Roda só o jogo |
+
+O `management.ps1`:
 
 1. Sobe o backend na porta 8001, numa janela separada. Se ele já estiver no ar, reaproveita.
 2. Na primeira vez, roda `npm install` em `management/`. Precisa do Node.js instalado.

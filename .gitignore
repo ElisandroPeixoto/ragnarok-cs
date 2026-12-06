@@ -4,6 +4,4 @@ __pycache__/
 ragnarokcs.db
 art_source/
 .claude/
-dev.ps1
 docs/.obsidian
-run-management.ps1

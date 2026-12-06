@@ -1,5 +1,6 @@
 import flet as ft
 import themes as t
+from components.ro_window import ro_window, bevel_decoration
 from components.sidebar import sidebar
 from components.zeny_badge import zeny_amount
 from components.job_sprite import job_sprite
@@ -97,17 +98,17 @@ def equip_slot(slot: str, label: str, by_slot: dict, actions: dict):
                                ft.Text(label, size=12, color=t.MUTED_TEXT, font_family=t.FONT)])
 
 
-def panel(content: ft.Control, **kwargs):
-    return ft.Container(bgcolor=t.CARD_BG, border=ft.Border.all(1, t.CARD_BORDER), border_radius=6, padding=PANEL_PADDING,
-                        content=content, **kwargs)
+def panel(content: ft.Control, title: str, icon=None, width: int | None = None):
+    # the window's 2 px frame is part of its width, so it grows by 4 to keep the content's size
+    return ro_window(content, title=title, icon=icon, padding=PANEL_PADDING, width=width + 4 if width else None)
 
 
 def tab_button(label: str, selected: bool, on_click):
     return ft.Container(
         expand=True, padding=ft.Padding.symmetric(vertical=6), border_radius=6, alignment=ft.Alignment.CENTER,
-        bgcolor=t.HOVER_BG if selected else None,
-        border=ft.Border.all(1, t.CARD_BORDER_SELECTED if selected else t.CARD_BORDER), on_click=on_click,
-        content=ft.Text(label, size=13, font_family=t.FONT, color=t.CARD_BORDER_SELECTED if selected else t.MUTED_TEXT,
+        bgcolor=t.INNER_CARD_BG if selected else None, gradient=None if selected else bevel_decoration(),
+        border=ft.Border.all(2 if selected else 1, t.WINDOW_BORDER if selected else t.BEVEL_BORDER), on_click=on_click,
+        content=ft.Text(label, size=13, font_family=t.FONT, color=t.WINDOW_BORDER if selected else t.NORMAL_TEXT,
                         weight=ft.FontWeight.BOLD if selected else None))
 
 
@@ -134,16 +135,15 @@ def bag_panel(by_slot: dict, actions: dict, zeny, on_details, on_destroy, tab: i
                                             controls=[ft.Row(spacing=0, tight=True,
                                                              controls=[details_button, destroy_button]),
                                                       zeny_amount(zeny)])))
-    return panel(ft.Column(spacing=SLOT_GAP, tight=True, controls=rows))
+    return panel(ft.Column(spacing=SLOT_GAP, tight=True, controls=rows), "Inventory", ft.Icons.BACKPACK)
 
 
 def equipment_panel(character: dict, by_slot: dict, actions: dict):
     def side(slots):
         return ft.Column(spacing=14, controls=[equip_slot(slot, label, by_slot, actions) for slot, label in slots])
 
-    return panel(width=EQUIPMENT_WIDTH,
+    return panel(title="Equipment", icon=ft.Icons.SHIELD, width=EQUIPMENT_WIDTH,
                  content=ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=16, controls=[
-                     ft.Text("Equipment", size=16, color=t.TITLE_TEXT, font_family=t.FONT),
                      ft.Row(alignment=ft.MainAxisAlignment.CENTER, spacing=EQUIP_SPRITE_GAP,
                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             controls=[side(EQUIP_LEFT),

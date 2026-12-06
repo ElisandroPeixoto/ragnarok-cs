@@ -57,8 +57,8 @@ def skills_panel(state, selected_skill: str | None, on_select, width: int, heigh
 
     return ft.Container(
         width=width, height=height,
-        bgcolor=t.CARD_BG,
-        border=ft.Border.all(1, t.CARD_BORDER),
+        gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=t.WINDOW_BODY_GRADIENT),
+        border=ft.Border.all(2, t.WINDOW_BORDER), border_radius=6,
         padding=10,
         content=ft.Column(spacing=8, controls=[
             panel_header(ft.Icons.FLASH_ON, "Skills", ap_note),
