@@ -2,3 +2,7 @@
 flet==0.86.2
 flet-web==0.86.2
 httpx==0.28.1
+# flet-web breaks with newer FastAPI (openapi_prefix was removed): keep the versions it was tested with
+fastapi==0.139.2
+starlette==1.3.1
+uvicorn==0.51.0

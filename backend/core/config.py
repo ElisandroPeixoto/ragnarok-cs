@@ -18,14 +18,17 @@ class Settings(BaseSettings):
     @property
     def db_url(self) -> str:
         """Return the appropriate database URL based on the environment"""
-        if self.DATABASE_URL:
-            url = self.DATABASE_URL
+        url = self.DATABASE_URL.strip().strip("\"'").strip()   # pasted values often carry spaces or quotes
+        if url:
             # providers give "postgres://" or "postgresql://"; SQLAlchemy needs the asyncpg driver
             for prefix in ("postgres://", "postgresql://"):
                 if url.startswith(prefix):
                     return "postgresql+asyncpg://" + url[len(prefix):]
             return url
-        return self.DB_URL_DEV if self.DEBUG else self.DB_URL_PROD
+        chosen = self.DB_URL_DEV if self.DEBUG else self.DB_URL_PROD
+        if not chosen:
+            raise RuntimeError("No database configured: set DATABASE_URL (e.g. the Supabase Session pooler string)")
+        return chosen
 
     class Config:
         env_file = ".env"
