@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef } from "react";
+import { Maximize2, Minus, Plus } from "lucide-react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { assetUrl } from "../../lib/format";
 import { loadImage } from "../../lib/sheets";
 import type { BattleUnit, BoardConfig } from "../../types";
@@ -62,7 +63,7 @@ function BattleBoardView(props: Props) {
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.round(element.clientWidth * ratio);
+      const width = Math.min(Math.round(element.clientWidth * ratio), 3300);
       if (width && element.width !== width) {
         element.width = width;
         element.height = Math.round((width * board.height) / board.width);
@@ -201,4 +202,55 @@ function BattleBoardView(props: Props) {
   );
 }
 
-export const BattleBoard = memo(BattleBoardView);
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3;
+const clampZoom = (value: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+
+/** The board with zoom controls: + / - / reset buttons and a two-finger pinch. The canvas is widened inside a scrolling window
+ *  (so a phone can see the tiles larger and drag around); zooming keeps the middle of the view where it was. */
+function ZoomableBoard(props: Props) {
+  const [zoom, setZoom] = useState(1);
+  const scroller = useRef<HTMLDivElement>(null);
+  const anchor = useRef<[number, number]>([0.5, 0.5]); // the point of the board (0-1) kept at the center while zooming
+  const pinch = useRef<{ distance: number; zoom: number } | null>(null);
+
+  const zoomTo = (value: number) => {
+    const element = scroller.current;
+    if (element) anchor.current = [
+      (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
+      (element.scrollTop + element.clientHeight / 2) / element.scrollHeight,
+    ];
+    setZoom(clampZoom(value));
+  };
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    element.scrollLeft = anchor.current[0] * element.scrollWidth - element.clientWidth / 2;
+    element.scrollTop = anchor.current[1] * element.scrollHeight - element.clientHeight / 2;
+  }, [zoom]);
+
+  const distance = (touches: React.TouchList) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+  const onTouchStart = (event: React.TouchEvent) => {
+    if (event.touches.length === 2) pinch.current = { distance: distance(event.touches), zoom };
+  };
+  const onTouchMove = (event: React.TouchEvent) => {
+    if (event.touches.length !== 2 || !pinch.current) return;
+    zoomTo(pinch.current.zoom * (distance(event.touches) / pinch.current.distance));
+  };
+  const onTouchEnd = (event: React.TouchEvent) => { if (event.touches.length < 2) pinch.current = null; };
+
+  return (
+    <>
+      <div className="board-scroll" ref={scroller} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+        <div style={{ width: `${zoom * 100}%` }}><BattleBoardView {...props} /></div>
+      </div>
+      <div className="board-zoom">
+        <button type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => zoomTo(zoom * 1.4)}><Plus size={18} /></button>
+        <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => zoomTo(zoom / 1.4)}><Minus size={18} /></button>
+        <button type="button" aria-label="Reset zoom" title="Reset zoom" disabled={zoom === 1} onClick={() => zoomTo(1)}><Maximize2 size={16} /></button>
+      </div>
+    </>
+  );
+}
+
+export const BattleBoard = memo(ZoomableBoard);

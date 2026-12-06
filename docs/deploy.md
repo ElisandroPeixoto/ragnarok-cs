@@ -32,9 +32,11 @@ O jogo roda em **um único serviço web** do Render (`rcs-api`, descrito em `ren
 |---|---|---|
 | `DATABASE_URL` | rcs-api | Banco (Postgres). Vazia: usa SQLite local (`DEBUG`/`DB_URL_*`) |
 | `ADMIN_TOKEN` | rcs-api | Protege `/api/v1/admin/*` (header `X-Admin-Token`). Vazia: sem proteção (só local) |
+| `NODE_VERSION` | rcs-api | Node usado no build do jogo e do painel (fixado em `render.yaml`) |
 | `PORT` | rcs-api | Dada pelo Render |
 
 ## Detalhes
+- O build roda `npm ci && npm run build` em `management/` e em `frontend/` (gera os `dist/` que o FastAPI serve). O `buildFilter` do `render.yaml` só redeploya quando `backend/`, `frontend/`, `management/`, `assets/`, `requirements-api.txt` ou o próprio `render.yaml` mudam; `docs/` e `scripts/` não disparam deploy.
 - Plano free: o serviço dorme após ~15 min sem uso e a primeira visita demora cerca de 1 minuto.
 - Batalhas e viagens em andamento ficam em memória: use um único worker (o `startCommand` já usa um) e lembre que um deploy as encerra.
 - O build do painel usa `assetsDir: "panel"` e o do jogo `assetsDir: "game"`, porque `/assets` já é das imagens.

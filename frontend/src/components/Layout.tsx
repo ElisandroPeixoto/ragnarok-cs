@@ -4,13 +4,13 @@ import { Menu, PanelLeftClose } from "lucide-react";
 import { assetUrl } from "../lib/format";
 
 const ITEMS: { icon: string; label: string; to?: string; mobile?: boolean }[] = [
-  { icon: "profile", label: "Profile", to: "/profile", mobile: true },
+  { icon: "profile", label: "Profile", to: "/profile" },
   { icon: "quests", label: "Quests" },
-  { icon: "inventory", label: "Inventory", to: "/inventory", mobile: true },
+  { icon: "inventory", label: "Inventory", to: "/inventory" },
   { icon: "map", label: "World Map" },
   { icon: "instances", label: "Instances" },
   { icon: "wiki", label: "Wiki" },
-  { icon: "change_char", label: "Change Character", to: "/characters", mobile: true },
+  { icon: "change_char", label: "Change Character", to: "/characters" },
 ];
 
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
@@ -34,8 +34,9 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
       </nav>
       {/* phones: the same menu as a bar at the bottom of the screen */}
       <nav className="tabbar" aria-label="Main">
-        {ITEMS.filter((item) => item.mobile).map((item) => (
-          <button key={item.label} className="tab-item" onClick={() => item.to && navigate(item.to)}>
+        {ITEMS.map((item) => (
+          <button key={item.label} className={`tab-item ${item.to ? "" : "disabled"}`} disabled={!item.to}
+                  title={item.to ? item.label : `${item.label} (coming soon)`} onClick={() => item.to && navigate(item.to)}>
             <img src={assetUrl(`icons/${item.icon}.png`)} width={23} height={26} alt="" />
             <span>{item.label === "Change Character" ? "Characters" : item.label}</span>
           </button>

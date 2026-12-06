@@ -296,8 +296,13 @@ input[type="text"], .creation input, .quantity-card input {
   grid-template-columns: 330px minmax(0, 1fr) 300px;
   grid-template-areas: "units board board" "skills log turn";
 }
-.battle-board { grid-area: board; min-width: 0; border: 1px solid var(--navy); border-radius: 6px; overflow: hidden; line-height: 0; align-self: start; background: #E8EFF9; }
-.board-canvas { width: 100%; height: auto; display: block; touch-action: manipulation; }
+.battle-board { grid-area: board; min-width: 0; position: relative; border: 1px solid var(--navy); border-radius: 6px; overflow: hidden; line-height: 0; align-self: start; background: #E8EFF9; }
+/* the board is a window onto the canvas: zooming widens the canvas and the window scrolls (drag, or pinch to zoom) */
+.board-scroll { aspect-ratio: 1100 / 700; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: thin; }
+.board-canvas { width: 100%; height: auto; display: block; touch-action: pan-x pan-y; }
+.board-zoom { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+.board-zoom button { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid var(--navy); background: rgba(241, 245, 250, 0.92); color: var(--navy); cursor: pointer; }
+.board-zoom button:disabled { opacity: 0.45; cursor: default; }
 .panel { background: var(--body-gradient); border: 2px solid var(--navy); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .units-wrap { grid-area: units; position: relative; min-height: 240px; }
 .units-panel { position: absolute; inset: 0; overflow: auto; gap: 6px; padding: 8px; }
@@ -343,12 +348,15 @@ input[type="text"], .creation input, .quantity-card input {
   .inventory-grid { grid-template-columns: 1fr; }
   .bag { justify-self: center; max-width: 100%; }
 }
-@media (max-width: 900px) {
+/* phones and tablets: the board is always the first thing, the other panels go below it */
+@media (max-width: 1200px) {
   .battle-grid { grid-template-columns: 1fr 1fr; grid-template-areas: "board board" "turn turn" "skills skills" "units units" "log log"; gap: 8px; }
   .units-wrap { min-height: 0; }
   .units-panel { position: static; max-height: 260px; }
   .skills-panel, .log-panel, .turn-panel { height: auto; min-height: 150px; }
   .log-panel { height: 180px; }
+}
+@media (max-width: 900px) {
 }
 @media (max-width: 760px) {
   .profile-grid { grid-template-columns: 1fr; }
@@ -357,8 +365,11 @@ input[type="text"], .creation input, .quantity-card input {
   .tabbar {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #F1F5FA;
     border-top: 2px solid var(--navy); padding-bottom: env(safe-area-inset-bottom);
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
-  .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: none; border: 0; font-size: 11px; cursor: pointer; }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tab-item.disabled { opacity: 0.45; cursor: default; }
+  .tab-item { flex: 1 0 84px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: none; border: 0; font-size: 11px; cursor: pointer; }
   .game-main { padding: 10px 8px calc(74px + env(safe-area-inset-bottom)); }
   .game-layout.battle .tabbar { display: none; }
   .game-layout.battle .game-main { padding-bottom: 12px; }
