@@ -5,3 +5,4 @@ ragnarokcs.db
 art_source/
 .claude/
 docs/.obsidian
+node_modules/
