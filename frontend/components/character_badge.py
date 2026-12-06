@@ -11,7 +11,7 @@ def character_badge(character: dict):
         width=32,
         height=32,
         border_radius=16,
-        bgcolor="#1A1712",
+        bgcolor=t.PLACEHOLDER_BACKGROUND_COLOR,
         image=ft.DecorationImage(src=badge, fit=ft.BoxFit.COVER)
         if badge else None,
     )
@@ -23,6 +23,6 @@ def character_badge(character: dict):
         border_radius=20,
         content=ft.Row(
             spacing=10,
-            controls=[avatar, ft.Text(character["name"], size=14, color=t.NORMAL_TEXT, font_family="Cinzel")],
+            controls=[avatar, ft.Text(character["name"], size=14, color=t.NORMAL_TEXT, font_family=t.FONT)],
         ),
     )

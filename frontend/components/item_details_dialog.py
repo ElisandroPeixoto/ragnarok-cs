@@ -15,9 +15,9 @@ def item_details_dialog(item: dict, amount: int, on_close):
                                             filter_quality=ft.FilterQuality.NONE)
                            if item.get("collection") else None)
     info = ft.Column(expand=True, tight=True, spacing=8, controls=[
-        ft.Text(item["name"], size=20, weight=ft.FontWeight.BOLD, font_family="Cinzel", color=t.TITLE_TEXT),
-        ft.Text(f"Type: {item['type']}", size=13, color=t.MUTED_TEXT, font_family="Cinzel"),
-        *([ft.Text(f"Amount: {amount}", size=13, color=t.MUTED_TEXT, font_family="Cinzel")] if amount > 1 else []),
+        ft.Text(item["name"], size=20, weight=ft.FontWeight.BOLD, font_family=t.FONT, color=t.TITLE_TEXT),
+        ft.Text(f"Type: {item['type']}", size=13, color=t.MUTED_TEXT, font_family=t.FONT),
+        *([ft.Text(f"Amount: {amount}", size=13, color=t.MUTED_TEXT, font_family=t.FONT)] if amount > 1 else []),
         ft.Divider(height=1, thickness=1, color=t.MAP_DIVIDER),
         ft.Text(item.get("description") or "", size=14, color=t.NORMAL_TEXT),
     ])
@@ -27,7 +27,7 @@ def item_details_dialog(item: dict, amount: int, on_close):
         bgcolor=t.PANEL_BG,
         content=ft.Container(width=440, content=ft.Row(spacing=18, vertical_alignment=ft.CrossAxisAlignment.START,
                                                       controls=[picture, info])),
-        actions=[ft.Button(content=ft.Text("CLOSE", font_family="Cinzel", color=t.NORMAL_TEXT),
+        actions=[ft.Button(content=ft.Text("CLOSE", font_family=t.FONT, color=t.BUTTON_TEXT),
                            bgcolor=t.BUTTON_SECONDARY, on_click=on_close)],
         actions_alignment=ft.MainAxisAlignment.CENTER,
     )

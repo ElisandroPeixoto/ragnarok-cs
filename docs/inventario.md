@@ -54,7 +54,7 @@ Todo item, na bolsa ou equipado, pode ser arrastado para outro slot:
 | `garment` | Cape |
 | `shoes` | Boots |
 | `accessory_1`, `accessory_2` | Accessory |
-| `bag_0` … `bag_39` | qualquer item |
+| `bag_0` … `bag_159` | só itens da aba do slot: `bag_0`–`bag_39` Equips, `bag_40`–`bag_79` Item, `bag_80`–`bag_119` Misc, `bag_120`–`bag_159` Cards |
 
 Hoje só existem itens Misc, então os slots de equipamento ainda não aceitam nada.
 
@@ -69,7 +69,7 @@ Cada item (`items`, `ItemModel`, definido em `ITEMS` no `seed_data.py`) tem:
 | Atributo | Coluna | Observação |
 |---|---|---|
 | Nome | `name` | |
-| Tipo | `type` | só **Misc** (miscelânea) por enquanto; depois virão Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
+| Tipo | `type` | **Item** (usáveis), **Misc** (materiais) ou **Card**; depois virão Helmet, Armor, Cape, Boots, Sword, Rod, Axe… (equipamentos) |
 | Descrição | `description` | aparece no pop up de detalhes |
 | Taxa de drop | `drop_rate` | taxa padrão em porcentagem (70 = 70%); cada monstro pode ter outra (`monster_drops.drop_rate`) |
 
@@ -81,12 +81,12 @@ Itens atuais (todos drops do Poring):
 |---|---|---|
 | Jellopy | Misc | 70% |
 | Empty Bottle | Misc | 15% |
-| Apple | Misc | 2% |
-| Poring Card | Misc | 1% |
+| Apple | Item | 2% |
+| Poring Card | Card | 1% |
 
 Toda carta de monstro usa a taxa de **1%** (`CARD_DROP_RATE`, em `backend/core/drop_rules.py`).
 
-`character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Misc se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
+`character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Item, Misc e Card se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
 
 Personagens começam com a bolsa vazia. Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
 
@@ -122,3 +122,7 @@ Veja [Endpoints do backend](endpoints-backend.md#inventário-apiv1endpointsinven
 | `backend/core/drop_rules.py` | `roll_drops` e `CARD_DROP_RATE` |
 | `backend/models/items_model.py`, `character_item_model.py`, `monster_drop_model.py` | Tabelas `items`, `character_items` e `monster_drops` |
 | `assets/items/<id>/` | `icon.png` e `collection.png` de cada item; `assets/items/cards/` vale para todas as cartas |
+
+## Abas da bolsa
+
+A bolsa tem **4 abas**, cada uma com a sua grade de 8 × 5 slots: **Equips** (qualquer tipo que não seja Item, Misc ou Card), **Item**, **Misc** e **Cards** (`TABS` em `core/inventory_rules.py` e `services/inventory_service.py`). Os slots são numerados por todas as abas (a aba N começa em `bag_{N × 40}`). Um item só entra nos slots da aba do seu `type` (`can_hold`, no backend e no frontend); `give_item` coloca o drop no primeiro slot livre da aba dele, e uma aba cheia faz o drop ser perdido (`drops_lost`). Ao rodar o seed, itens que estavam na aba errada (por exemplo, depois de mudar o tipo de um item) vão para o primeiro slot livre da aba certa. Apple, Potato, Red Herb e Fly Wing são **Item**; todas as cartas são **Card**.

@@ -8,7 +8,7 @@ from core.inventory_rules import STACKABLE_TYPES, free_bag_slot
 
 async def give_item(db: AsyncSession, character_id: int, item: ItemModel, amount: int) -> int:
     """Puts `amount` units of the item in the character's bag: stackable items join a pile the bag already has,
-    everything else takes the first free slots. Returns how many units did not fit (bag full)"""
+    everything else takes the first free slots. Returns how many units did not fit (tab full)"""
     entries = list((await db.execute(select(CharacterItemModel)
                                      .where(CharacterItemModel.character_id == character_id))).scalars().all())
     if item.type in STACKABLE_TYPES:
@@ -16,7 +16,7 @@ async def give_item(db: AsyncSession, character_id: int, item: ItemModel, amount
         if pile is not None:
             pile.amount += amount
             return 0
-        slot = free_bag_slot({entry.slot for entry in entries})
+        slot = free_bag_slot({entry.slot for entry in entries}, item.type)
         if slot is None:
             return amount
         db.add(CharacterItemModel(character_id=character_id, item_id=item.id, slot=slot, amount=amount))
@@ -25,7 +25,7 @@ async def give_item(db: AsyncSession, character_id: int, item: ItemModel, amount
 
     occupied = {entry.slot for entry in entries}
     for given in range(amount):
-        slot = free_bag_slot(occupied)
+        slot = free_bag_slot(occupied, item.type)
         if slot is None:
             return amount - given
         occupied.add(slot)

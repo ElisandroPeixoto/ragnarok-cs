@@ -13,7 +13,7 @@ def zeny_amount(zeny: int):
                   vertical_alignment=ft.CrossAxisAlignment.CENTER,
                   controls=[
                       ft.Image(src="icons/zeny.png", width=23, height=26),
-                      ft.Text(format_zeny(zeny), size=14, color=t.NORMAL_TEXT, font_family="Cinzel"),
+                      ft.Text(format_zeny(zeny), size=14, color=t.NORMAL_TEXT, font_family=t.FONT),
                   ])
 
 

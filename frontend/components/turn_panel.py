@@ -8,8 +8,8 @@ def stat_box(label: str, value: str, value_color: str = t.NORMAL_TEXT):
         expand=True, padding=ft.Padding.symmetric(vertical=6), border_radius=6, bgcolor=t.PANEL_INNER_BG,
         border=ft.Border.all(1, t.CARD_BORDER),
         content=ft.Column(spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER, controls=[
-            ft.Text(label, size=10, color=t.MUTED_TEXT, font_family="Cinzel"),
-            ft.Text(value, size=17, weight=ft.FontWeight.BOLD, color=value_color, font_family="Cinzel"),
+            ft.Text(label, size=10, color=t.MUTED_TEXT, font_family=t.FONT),
+            ft.Text(value, size=17, weight=ft.FontWeight.BOLD, color=value_color, font_family=t.FONT),
         ]),
     )
 
@@ -31,7 +31,7 @@ def turn_panel(state, on_end_turn, on_leave, width: int, height: int):
         content=ft.Row(spacing=6, tight=True, alignment=ft.MainAxisAlignment.CENTER, controls=[
             ft.Icon(ft.Icons.PLAY_ARROW, size=20, color=t.BUTTON_TURN_END_TEXT),
             ft.Text("Turn End", size=15, weight=ft.FontWeight.BOLD, color=t.BUTTON_TURN_END_TEXT,
-                    font_family="Cinzel", no_wrap=True),
+                    font_family=t.FONT, no_wrap=True),
         ]),
         bgcolor=t.BUTTON_TURN_END, disabled=not can_end_turn, opacity=1 if can_end_turn else 0.45,
         expand=True, height=44, on_click=on_end_turn,
@@ -39,7 +39,7 @@ def turn_panel(state, on_end_turn, on_leave, width: int, height: int):
     leave = ft.Container(   # only an icon: leaving costs nothing and pays nothing
         width=44, height=44, border_radius=8, bgcolor=t.BUTTON_ALERT, alignment=ft.Alignment.CENTER,
         tooltip="Leave", on_click=on_leave,
-        content=ft.Icon(ft.Icons.LOGOUT, size=22, color=t.NORMAL_TEXT),
+        content=ft.Icon(ft.Icons.LOGOUT, size=22, color=t.BUTTON_TEXT),
     )
 
     return ft.Container(

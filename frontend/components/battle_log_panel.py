@@ -10,11 +10,11 @@ def log_row(entry):
         spans.append(ft.TextSpan(entry.damage_text, style=ft.TextStyle(color=t.DAMAGE_TEXT)))
     if entry.level_text:
         spans.append(ft.TextSpan(entry.level_text, style=ft.TextStyle(color=t.LEVEL_UP_TEXT)))
-    return ft.Text(spans=spans, size=15, color=t.NORMAL_TEXT, font_family="Cinzel")
+    return ft.Text(spans=spans, size=15, color=t.NORMAL_TEXT, font_family=t.FONT)
 
 
 def battle_log_panel(entries, width: int, height: int):
-    live_feed = ft.Text("Live Feed", size=11, color=t.MUTED_TEXT, font_family="Cinzel")
+    live_feed = ft.Text("Live Feed", size=11, color=t.MUTED_TEXT, font_family=t.FONT)
     return ft.Container(
         width=width, height=height,
         bgcolor=t.CARD_BG,

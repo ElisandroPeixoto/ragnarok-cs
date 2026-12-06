@@ -31,18 +31,18 @@ def start_game():
     )
 
     start_button = ft.Button(content=ft.Text("Start Adventure",
-                                             font_family="Cinzel",
+                                             font_family=t.FONT,
                                              size=16
                                              ),
                              bgcolor=t.BUTTON_PRIMARY,
-                             color=t.NORMAL_TEXT,
+                             color=t.BUTTON_TEXT,
                              on_click=lambda e: ft.context.page.navigate("/char_selection")
                              )
 
     footer_disclaimer = ft.Text("FAN-MADE. NOT AFFILIATED WITH GRAVITY.CO",
                                 size=13,
                                 color=t.NORMAL_TEXT,
-                                font_family="Cinzel",
+                                font_family=t.FONT,
                                 )
 
     page_content = ft.Column(controls=[logo,
@@ -56,7 +56,7 @@ def start_game():
 
     background_layer = ft.Container(
         expand=True,
-        opacity=0.1,  # 10% visibility
+        opacity=0.4,  # 40% visibility
         image=ft.DecorationImage(
             src="background.png",
             fit=ft.BoxFit.COVER

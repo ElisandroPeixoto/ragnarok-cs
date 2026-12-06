@@ -4,19 +4,25 @@ import themes as t
 
 SIDEBAR_WIDTH = 240
 SIDEBAR_WIDTH_COLLAPSED = 72
-SIDEBAR_BG = "#0A0C14"
+SIDEBAR_BG = t.CARD_BG
 
 
+@ft.component
 def sidebar_item(icon: str, label: str, on_click=None, collapsed: bool = False):
+    # declarative controls are frozen: the hover is state, and the item is redrawn with the accent border and fill
+    hovering, set_hovering = ft.use_state(False)
     return ft.Container(padding=ft.Padding(left=20, top=10, right=20, bottom=10) if not collapsed else ft.Padding.all(10),
                         alignment=ft.Alignment.CENTER if collapsed else None,
-                        bgcolor=t.CARD_BG,
+                        bgcolor=t.HOVER_BG if hovering else t.CARD_BG,
+                        border=ft.Border.all(1, t.CARD_BORDER_SELECTED if hovering else t.CARD_BORDER),
                         border_radius=6,
                         on_click=on_click,
+                        on_hover=lambda e: set_hovering(e.data in (True, "true")),
+                        animate=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
                         content=ft.Row(spacing=12, controls=[
                             ft.Image(src=icon, width=23, height=26),
                             *([] if collapsed else [
-                                ft.Text(label, size=15, font_family="Cinzel", color=t.TITLE_TEXT),
+                                ft.Text(label, size=15, font_family=t.FONT, color=t.TITLE_TEXT),
                             ])
                         ]))
 

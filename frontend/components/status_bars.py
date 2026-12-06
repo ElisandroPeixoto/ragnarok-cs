@@ -9,8 +9,8 @@ def status_bar(label: str, value: int, max_value: int, bar_color: str, text: str
 
     return ft.Column(spacing=4, controls=[
         ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
-            ft.Text(label, size=13, color=t.NORMAL_TEXT, font_family="Cinzel"),
-            ft.Text(text or f"{value}/{max_value}", size=13, color=t.NORMAL_TEXT, font_family="Cinzel"),
+            ft.Text(label, size=13, color=t.NORMAL_TEXT, font_family=t.FONT),
+            ft.Text(text or f"{value}/{max_value}", size=13, color=t.NORMAL_TEXT, font_family=t.FONT),
         ]),
         ft.ProgressBar(value=ratio, bgcolor=t.STAT_BAR_BG, color=bar_color, bar_height=8, border_radius=4)
     ])

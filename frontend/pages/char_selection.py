@@ -30,13 +30,13 @@ def character_slot(character: dict | None, on_click, is_selected: bool = False):
             spacing=6,
             controls=[
                 job_sprite(character["job"], height=133),
-                ft.Text(character["name"], size=14, color=t.TITLE_TEXT, font_family="Cinzel", weight=ft.FontWeight.BOLD),
-                ft.Text(character["job"], size=12, color=t.NORMAL_TEXT, font_family="Cinzel"),
-                ft.Text(f"Level: {character['level']}", size=12, color=t.NORMAL_TEXT, font_family="Cinzel"),
+                ft.Text(character["name"], size=14, color=t.TITLE_TEXT, font_family=t.FONT, weight=ft.FontWeight.BOLD),
+                ft.Text(character["job"], size=12, color=t.NORMAL_TEXT, font_family=t.FONT),
+                ft.Text(f"Level: {character['level']}", size=12, color=t.NORMAL_TEXT, font_family=t.FONT),
             ],
         )
     else:
-        content = ft.Text("Empty", italic=True, color=t.MUTED_TEXT, font_family="Cinzel", size=14)
+        content = ft.Text("Empty", italic=True, color=t.MUTED_TEXT, font_family=t.FONT, size=14)
 
     border_color = t.CARD_BORDER_SELECTED if is_selected else t.CARD_BORDER
     border_width = 2 if is_selected else 1
@@ -61,8 +61,8 @@ def info_panel(character: dict | None):
     def stat_row(label, value):
         return ft.Row(
             controls=[
-                ft.Text(label, color=t.TITLE_TEXT, font_family="Cinzel", size=15),
-                ft.Text(value, color=t.NORMAL_TEXT, font_family="Cinzel", size=15),
+                ft.Text(label, color=t.TITLE_TEXT, font_family=t.FONT, size=15),
+                ft.Text(value, color=t.NORMAL_TEXT, font_family=t.FONT, size=15),
             ],
             spacing=8,
         )
@@ -132,20 +132,20 @@ def character_selection():
             ft.AlertDialog(
                 modal=True,
                 bgcolor=t.PANEL_BG,
-                title=ft.Text("Delete character", font_family="Cinzel", color=t.TITLE_TEXT),
+                title=ft.Text("Delete character", font_family=t.FONT, color=t.TITLE_TEXT),
                 content=ft.Text(
                     f"Are you sure you want to delete {character['name']}? This cannot be undone.",
-                    font_family="Cinzel",
+                    font_family=t.FONT,
                     color=t.NORMAL_TEXT,
                 ),
                 actions=[
                     ft.Button(
-                        content=ft.Text("CANCEL", font_family="Cinzel", color=t.NORMAL_TEXT),
+                        content=ft.Text("CANCEL", font_family=t.FONT, color=t.BUTTON_TEXT),
                         bgcolor=t.BUTTON_SECONDARY,
                         on_click=close_dialog,
                     ),
                     ft.Button(
-                        content=ft.Text("DELETE", font_family="Cinzel", color=t.NORMAL_TEXT),
+                        content=ft.Text("DELETE", font_family=t.FONT, color=t.BUTTON_TEXT),
                         bgcolor=t.BUTTON_ALERT,
                         on_click=confirm_delete,
                     ),
@@ -166,13 +166,13 @@ def character_selection():
             ft.Row(
                 controls=[
                     ft.Button(
-                        content=ft.Text("CREATE CHARACTER", font_family="Cinzel", size=13, color=t.NORMAL_TEXT, text_align=ft.TextAlign.CENTER),
+                        content=ft.Text("CREATE CHARACTER", font_family=t.FONT, size=13, color=t.BUTTON_TEXT, text_align=ft.TextAlign.CENTER),
                         bgcolor=t.BUTTON_SECONDARY,
                         width=145,
                         on_click=lambda e: ft.context.page.navigate("/char_creation")
                     ),
                     ft.Button(
-                        content=ft.Text("DELETE CHARACTER", font_family="Cinzel", size=13, color=t.NORMAL_TEXT, text_align=ft.TextAlign.CENTER),
+                        content=ft.Text("DELETE CHARACTER", font_family=t.FONT, size=13, color=t.BUTTON_TEXT, text_align=ft.TextAlign.CENTER),
                         bgcolor=t.BUTTON_ALERT,
                         width=145,
                         on_click=handle_delete,
@@ -181,7 +181,7 @@ def character_selection():
                 spacing=10,
             ),
             ft.Button(
-                content=ft.Text("START GAME", font_family="Cinzel", size=15, color=t.NORMAL_TEXT, text_align=ft.TextAlign.CENTER),
+                content=ft.Text("START GAME", font_family=t.FONT, size=15, color=t.BUTTON_TEXT, text_align=ft.TextAlign.CENTER),
                 bgcolor=t.BUTTON_PRIMARY,
                 width=300,
                 on_click=lambda e: handle_start_game(e, slots[selected])
@@ -208,7 +208,7 @@ def character_selection():
         size=32,
         weight=ft.FontWeight.BOLD,
         color=t.TITLE_TEXT,
-        font_family="Cinzel",
+        font_family=t.FONT,
     )
 
     page_content = ft.Column(
@@ -221,7 +221,7 @@ def character_selection():
 
     background_layer = ft.Container(
         expand=True,
-        opacity=0.1,
+        opacity=0.4,
         image=ft.DecorationImage(src="background.png", fit=ft.BoxFit.COVER),
     )
 

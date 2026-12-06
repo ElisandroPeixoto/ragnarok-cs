@@ -27,14 +27,14 @@ def character_creation():
         "Character Creation",
         size=32,
         weight=ft.FontWeight.BOLD,
-        font_family="Cinzel",
+        font_family=t.FONT,
         color=t.TITLE_TEXT,
     )
 
     character_preview = ft.Container(
         width=140,
         height=200,
-        bgcolor="#1A1712",
+        bgcolor=t.PLACEHOLDER_BACKGROUND_COLOR,
         border=ft.Border.all(1, t.BUTTON_PRIMARY),
         border_radius=4,
         alignment=ft.Alignment.CENTER,
@@ -44,7 +44,7 @@ def character_creation():
     name_label = ft.Text(
         "Name:",
         size=16,
-        font_family="Cinzel",
+        font_family=t.FONT,
         color=t.TITLE_TEXT,
     )
 
@@ -53,7 +53,7 @@ def character_creation():
         on_change=lambda e: set_name_value(e.control.value),
         width=200,
         height=32,
-        bgcolor="#0F1233",
+        bgcolor=t.CARD_BG,
         border_color=t.BUTTON_PRIMARY,
         color=t.NORMAL_TEXT,
         text_size=14,
@@ -63,12 +63,12 @@ def character_creation():
     create_button = ft.Button(
         content=ft.Text(
             "Create",
-            font_family="Cinzel",
+            font_family=t.FONT,
             weight=ft.FontWeight.BOLD,
             size=14,
         ),
         bgcolor=t.BUTTON_SECONDARY,
-        color=t.NORMAL_TEXT,
+        color=t.BUTTON_TEXT,
         width=140,
         height=44,
         on_click=handle_create,
@@ -77,12 +77,12 @@ def character_creation():
     return_button = ft.Button(
         content=ft.Text(
             "Back",
-            font_family="Cinzel",
+            font_family=t.FONT,
             weight=ft.FontWeight.BOLD,
             size=14,
         ),
         bgcolor=t.BUTTON_PRIMARY,
-        color=t.NORMAL_TEXT,
+        color=t.BUTTON_TEXT,
         width=140,
         height=44,
         on_click=lambda e: ft.context.page.navigate("/char_selection"),
@@ -107,7 +107,7 @@ def character_creation():
 
     background_layer = ft.Container(
         expand=True,
-        opacity=0.1,
+        opacity=0.4,
         image=ft.DecorationImage(
             src="background.png",
             fit=ft.BoxFit.COVER,

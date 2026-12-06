@@ -28,11 +28,11 @@ def character_card(character: dict):
                         content=ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                           spacing=10,
                                           controls=[job_sprite(character["job"], height=190),
-                                                    ft.Text(character["name"], size=22, font_family="Cinzel", color=t.NORMAL_TEXT, weight=ft.FontWeight.BOLD),
-                                                    ft.Text(character["job"], size=15, font_family="Cinzel", color=t.TITLE_TEXT),
+                                                    ft.Text(character["name"], size=22, font_family=t.FONT, color=t.NORMAL_TEXT, weight=ft.FontWeight.BOLD),
+                                                    ft.Text(character["job"], size=15, font_family=t.FONT, color=t.TITLE_TEXT),
                                                     ft.Container(height=8),
-                                                    ft.Text(f"Level: {character['level']}", size=13, color=t.NORMAL_TEXT, font_family="Cinzel"),
-                                                    ft.Text(f"Job: {character['job']}", size=13, color=t.NORMAL_TEXT, font_family="Cinzel"),
+                                                    ft.Text(f"Level: {character['level']}", size=13, color=t.NORMAL_TEXT, font_family=t.FONT),
+                                                    ft.Text(f"Job: {character['job']}", size=13, color=t.NORMAL_TEXT, font_family=t.FONT),
                                                     ft.Container(height=4),
                                                     status_bar("HP", character["hp"], character["max_hp"], t.HP_BAR_COLOR),
                                                     exp_bar(character)]))
@@ -47,16 +47,16 @@ def current_place_card(character: dict, thumbnail: str | None):
                                        controls=[ft.Container(width=90,
                                                               height=60,
                                                               border_radius=4,
-                                                              bgcolor="#1A1712",
+                                                              bgcolor=t.PLACEHOLDER_BACKGROUND_COLOR,
                                                               image=ft.DecorationImage(src=thumbnail, fit=ft.BoxFit.CONTAIN) if thumbnail else None,
                                                               ),
                                                  ft.Column(spacing=2,
-                                                           controls=[ft.Text("Current Place:", size=13, color=t.MUTED_TEXT, font_family="Cinzel"),
-                                                                     ft.Text(character["current_map"], size=18, font_family="Cinzel", color=t.NORMAL_TEXT, weight=ft.FontWeight.BOLD)]),
+                                                           controls=[ft.Text("Current Place:", size=13, color=t.MUTED_TEXT, font_family=t.FONT),
+                                                                     ft.Text(character["current_map"], size=18, font_family=t.FONT, color=t.NORMAL_TEXT, weight=ft.FontWeight.BOLD)]),
                                                  ft.Container(expand=True),
-                                                 ft.Button(content=ft.Text("Enter", font_family="Cinzel", weight=ft.FontWeight.BOLD, size=14),
+                                                 ft.Button(content=ft.Text("Enter", font_family=t.FONT, weight=ft.FontWeight.BOLD, size=14),
                                                            bgcolor=t.BUTTON_PRIMARY,
-                                                           color=t.NORMAL_TEXT,
+                                                           color=t.BUTTON_TEXT,
                                                            width=110,
                                                            on_click=lambda e: navigate_to_map(character["current_map_id"]))]
                                        ))
@@ -71,7 +71,7 @@ def info_panel(title: str):
         content=ft.Column(
             spacing=4,
             controls=[
-                ft.Text(line, size=14, color=t.NORMAL_TEXT, font_family="Cinzel") for line in [title]
+                ft.Text(line, size=14, color=t.NORMAL_TEXT, font_family=t.FONT) for line in [title]
             ],
         ),
     )
@@ -84,7 +84,7 @@ def skills_panel():
         border=ft.Border.all(1, t.CARD_BORDER),
         border_radius=6,
         alignment=ft.Alignment.CENTER,
-        content=ft.Text("SKILLS", size=15, color=t.NORMAL_TEXT, font_family="Cinzel"),
+        content=ft.Text("SKILLS", size=15, color=t.NORMAL_TEXT, font_family=t.FONT),
     )
 
 
@@ -113,8 +113,8 @@ def profile_page():
             content=ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
-                    ft.Text("No character selected", color=t.NORMAL_TEXT, font_family="Cinzel"),
-                    ft.Button(content=ft.Text("Back to Character Selection", font_family="Cinzel"),
+                    ft.Text("No character selected", color=t.NORMAL_TEXT, font_family=t.FONT),
+                    ft.Button(content=ft.Text("Back to Character Selection", font_family=t.FONT),
                               on_click=lambda e: ft.context.page.navigate("/char_selection")),
                 ],
             ),

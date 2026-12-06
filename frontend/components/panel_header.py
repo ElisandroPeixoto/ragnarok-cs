@@ -8,7 +8,7 @@ def panel_header(icon, title: str, right: ft.Control | None = None):
                   controls=[
                       ft.Row(spacing=6, tight=True, controls=[
                           ft.Icon(icon, size=18, color=t.TITLE_TEXT),
-                          ft.Text(title, size=16, color=t.NORMAL_TEXT, font_family="Cinzel"),
+                          ft.Text(title, size=16, color=t.NORMAL_TEXT, font_family=t.FONT),
                       ]),
                       right if right is not None else ft.Container(),
                   ])

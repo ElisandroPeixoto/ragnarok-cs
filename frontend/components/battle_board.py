@@ -33,7 +33,7 @@ def damage_popup_control(popup: dict, board) -> ft.Container | None:
         animate_position=ft.Animation(POPUP_FRAME_MS, ft.AnimationCurve.LINEAR),
         animate_opacity=ft.Animation(POPUP_FRAME_MS, ft.AnimationCurve.LINEAR),
         content=ft.Text(
-            str(popup["amount"]), size=26, weight=ft.FontWeight.BOLD, color=color, font_family="Cinzel",
+            str(popup["amount"]), size=26, weight=ft.FontWeight.BOLD, color=color, font_family=t.FONT,
             style=ft.TextStyle(shadow=[ft.BoxShadow(blur_radius=3, color=t.DAMAGE_POPUP_OUTLINE),
                                        ft.BoxShadow(blur_radius=1, color=t.DAMAGE_POPUP_OUTLINE)]),
         ),

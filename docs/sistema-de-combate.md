@@ -129,7 +129,7 @@ Cada golpe gera um número que **salta** da cabeça do alvo: sobe até `POPUP_JU
 
 - `damage_popup(target, amount, from_player)` guarda o tile e a altura da cabeça do alvo (`head_height`, pelo `box` do clip `idle`), porque monstros mortos saem da batalha na rodada seguinte.
 - `popup_pose(popup)` é uma função pura do tempo: devolve `(dx, dy, opacidade)` ou `None` fora da janela. `perform_attack` descarta os números expirados (`popup_alive`).
-- Cor: **branco** (`DAMAGE_POPUP_BY_PLAYER`) quando o herói causa o dano, **vermelho** (`DAMAGE_POPUP_BY_ENEMY`) quando um monstro acerta o herói. Fonte Cinzel, com sombra preta (`DAMAGE_POPUP_OUTLINE`) para ler sobre o tabuleiro.
+- Cor: **branco** (`DAMAGE_POPUP_BY_PLAYER`) quando o herói causa o dano, **vermelho** (`DAMAGE_POPUP_BY_ENEMY`) quando um monstro acerta o herói. Com sombra preta (`DAMAGE_POPUP_OUTLINE`) para ler sobre o tabuleiro.
 
 `get_attack_tiles(state, unit_id, skill_name)` devolve os tiles que a skill alcança nas 4 direções, usados para destacá-los no tabuleiro.
 
@@ -258,3 +258,7 @@ Direções no tabuleiro: +col = SE, -col = NW, +row = SW, -row = NE (`battle_ani
 - O dano contado é o HP que realmente saiu: um golpe de 10 num monstro com 4 de HP conta 4.
 - **Leave** (botão) encerra sem resultado: não perde EXP, não ganha EXP dos monstros que já matou e não abre o pop up.
 - O HP do personagem e o zeny não mudam; só EXP e nível são gravados, e só ao fim de uma vitória ou derrota.
+
+## Fundo da tela de combate
+
+O Hunt guarda em `setup["background_image"]` a imagem de fundo do mapa de onde a caçada saiu (`maps.background_image`), e `battle_page.page_background` a mostra esmaecida (40%) atrás da tela, igual à tela do mapa.

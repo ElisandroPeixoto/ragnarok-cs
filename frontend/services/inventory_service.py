@@ -5,10 +5,19 @@ API_PREFIX = "/api/v1/characters"
 
 BAG_ROWS = 8
 BAG_COLUMNS = 5
-BAG_SIZE = BAG_ROWS * BAG_COLUMNS
+TAB_SIZE = BAG_ROWS * BAG_COLUMNS   # slots of each tab; the bag slots are numbered through all the tabs
 
-# equipment slot -> item types it accepts (mirror of backend/core/inventory_rules.py EQUIP_SLOTS).
-# Only Misc items exist for now, and they go in the bag only
+# the inventory tabs: (label, the item type that lives in it; None = every equipment type). Mirror of
+# backend/core/inventory_rules.py TABS / tab_of
+TABS = [("Equips", None), ("Item", "Item"), ("Misc", "Misc"), ("Cards", "Card")]
+TAB_OF_TYPE = {"Item": 1, "Misc": 2, "Card": 3}
+
+
+def tab_of(item_type: str) -> int:
+    return TAB_OF_TYPE.get(item_type, 0)
+
+
+# equipment slot -> item types it accepts (mirror of backend/core/inventory_rules.py EQUIP_SLOTS)
 WEAPON_TYPES = {"Sword", "Rod", "Axe", "Dagger", "Mace", "Spear", "Bow"}
 EQUIP_SLOTS = {
     "head": {"Helmet"},
@@ -27,9 +36,11 @@ def bag_slot(index: int) -> str:
 
 
 def can_hold(slot: str, item: dict | None) -> bool:
-    """Whether the item may sit in the slot (None = nothing, always fine); bag slots take anything"""
-    if item is None or slot not in EQUIP_SLOTS:
+    """Whether the item may sit in the slot (None = nothing, always fine); a bag slot takes the items of its own tab"""
+    if item is None:
         return True
+    if slot not in EQUIP_SLOTS:
+        return int(slot[4:]) // TAB_SIZE == tab_of(item.get("type"))
     return item.get("type") in EQUIP_SLOTS[slot]
 
 

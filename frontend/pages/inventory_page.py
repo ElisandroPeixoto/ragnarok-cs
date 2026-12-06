@@ -7,7 +7,7 @@ from components.item_details_dialog import item_details_dialog
 from components.destroy_item_dialog import destroy_item_dialog
 from services.session_state import get_current_character
 from services.api_client import ApiError
-from services.inventory_service import InventoryService, BAG_ROWS, BAG_COLUMNS, bag_slot, move_entries
+from services.inventory_service import InventoryService, BAG_ROWS, BAG_COLUMNS, TAB_SIZE, TABS, bag_slot, move_entries
 from pages.battle_page import CONTENT_WIDTH
 from typing import cast
 
@@ -94,7 +94,7 @@ def equip_slot(slot: str, label: str, by_slot: dict, actions: dict):
     # fixed width: labels of different lengths would otherwise shift the slots of a column out of line
     return ft.Column(spacing=4, width=EQUIP_COLUMN_WIDTH, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                      controls=[item_slot(slot, by_slot.get(slot), actions),
-                               ft.Text(label, size=12, color=t.MUTED_TEXT, font_family="Cinzel")])
+                               ft.Text(label, size=12, color=t.MUTED_TEXT, font_family=t.FONT)])
 
 
 def panel(content: ft.Control, **kwargs):
@@ -102,12 +102,24 @@ def panel(content: ft.Control, **kwargs):
                         content=content, **kwargs)
 
 
-def bag_panel(by_slot: dict, actions: dict, zeny, on_details, on_destroy):
-    """The bag: BAG_ROWS x BAG_COLUMNS slots, numbered left to right, top to bottom (bag_0 is the top left).
+def tab_button(label: str, selected: bool, on_click):
+    return ft.Container(
+        expand=True, padding=ft.Padding.symmetric(vertical=6), border_radius=6, alignment=ft.Alignment.CENTER,
+        bgcolor=t.HOVER_BG if selected else None,
+        border=ft.Border.all(1, t.CARD_BORDER_SELECTED if selected else t.CARD_BORDER), on_click=on_click,
+        content=ft.Text(label, size=13, font_family=t.FONT, color=t.CARD_BORDER_SELECTED if selected else t.MUTED_TEXT,
+                        weight=ft.FontWeight.BOLD if selected else None))
+
+
+def bag_panel(by_slot: dict, actions: dict, zeny, on_details, on_destroy, tab: int, on_tab):
+    """One tab of the bag: BAG_ROWS x BAG_COLUMNS slots, numbered left to right, top to bottom (the tab's first slot
+    is the top left; tab N starts at bag_{N * TAB_SIZE}), under the row of tab buttons.
     Under it: the Details and Destroy buttons (icons only, bottom left; act on the selected item) and the zeny (bottom right)"""
-    rows = []
+    width = BAG_WIDTH - 2 * PANEL_PADDING
+    rows = [ft.Container(width=width, content=ft.Row(spacing=SLOT_GAP, controls=[
+        tab_button(label, index == tab, lambda e, index=index: on_tab(index)) for index, (label, _) in enumerate(TABS)]))]
     for row in range(BAG_ROWS):
-        slots = [bag_slot(row * BAG_COLUMNS + column) for column in range(BAG_COLUMNS)]
+        slots = [bag_slot(tab * TAB_SIZE + row * BAG_COLUMNS + column) for column in range(BAG_COLUMNS)]
         rows.append(ft.Row(spacing=SLOT_GAP, tight=True,
                            controls=[item_slot(slot, by_slot.get(slot), actions) for slot in slots]))
     # fixed width (the grid's): the bag sits in a Row, so it has no width of its own to align against
@@ -116,7 +128,7 @@ def bag_panel(by_slot: dict, actions: dict, zeny, on_details, on_destroy):
                                    tooltip="Details", on_click=on_details)
     destroy_button = ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color=t.TITLE_TEXT, icon_size=22,
                                    tooltip="Destroy", on_click=on_destroy)
-    rows.append(ft.Container(width=BAG_WIDTH - 2 * PANEL_PADDING, padding=ft.Padding.only(top=6),
+    rows.append(ft.Container(width=width, padding=ft.Padding.only(top=6),
                              content=ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                             controls=[ft.Row(spacing=0, tight=True,
@@ -131,7 +143,7 @@ def equipment_panel(character: dict, by_slot: dict, actions: dict):
 
     return panel(width=EQUIPMENT_WIDTH,
                  content=ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=16, controls=[
-                     ft.Text("Equipment", size=16, color=t.TITLE_TEXT, font_family="Cinzel"),
+                     ft.Text("Equipment", size=16, color=t.TITLE_TEXT, font_family=t.FONT),
                      ft.Row(alignment=ft.MainAxisAlignment.CENTER, spacing=EQUIP_SPRITE_GAP,
                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             controls=[side(EQUIP_LEFT),
@@ -148,6 +160,7 @@ def inventory_page():
     entries, set_entries = ft.use_state(cast("list[dict]", []))
     error, set_error = ft.use_state(cast("str | None", None))
     selected_id, set_selected_id = ft.use_state(cast("int | None", None))   # entry id: it follows the item when moved
+    tab, set_tab = ft.use_state(0)   # the open bag tab (index in TABS)
 
     async def load():
         if character is None:
@@ -167,8 +180,8 @@ def inventory_page():
     if character is None:
         return ft.Container(expand=True, alignment=ft.Alignment.CENTER, bgcolor=t.BACKGROUND_OPACITY,
                             content=ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, controls=[
-                                ft.Text("No character selected", color=t.NORMAL_TEXT, font_family="Cinzel"),
-                                ft.Button(content=ft.Text("Back to Character Selection", font_family="Cinzel"),
+                                ft.Text("No character selected", color=t.NORMAL_TEXT, font_family=t.FONT),
+                                ft.Button(content=ft.Text("Back to Character Selection", font_family=t.FONT),
                                           on_click=lambda e: ft.context.page.navigate("/char_selection"))]))
 
     def drop(from_slot: str, to_slot: str):
@@ -222,13 +235,13 @@ def inventory_page():
 
         page.show_dialog(destroy_item_dialog(entry["item"], entry["amount"], confirm, lambda e: page.pop_dialog()))
 
-    header = ft.Text("Inventory", size=28, font_family="Cinzel", color=t.TITLE_TEXT, weight=ft.FontWeight.BOLD)
+    header = ft.Text("Inventory", size=28, font_family=t.FONT, color=t.TITLE_TEXT, weight=ft.FontWeight.BOLD)
 
     body: list[ft.Control] = [header]
     if error:
-        body.append(ft.Text(error, color=t.DAMAGE_TEXT, font_family="Cinzel"))
+        body.append(ft.Text(error, color=t.DAMAGE_TEXT, font_family=t.FONT))
     body.append(ft.Row(spacing=PANEL_GAP, vertical_alignment=ft.CrossAxisAlignment.START,
-                       controls=[bag_panel(by_slot, actions, character["zeny"], on_details, on_destroy),
+                       controls=[bag_panel(by_slot, actions, character["zeny"], on_details, on_destroy, tab, set_tab),
                                  equipment_panel(character, by_slot, actions)]))
 
     # same frame as the profile: maximum width, centered; narrower windows shrink it

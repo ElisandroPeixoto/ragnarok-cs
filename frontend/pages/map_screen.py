@@ -70,7 +70,7 @@ ZONES = {
 
 
 def cinzel(value: str, size: float, color: str = t.NORMAL_TEXT, **kwargs) -> ft.Text:
-    return ft.Text(value, size=size, color=color, font_family="Cinzel", **kwargs)
+    return ft.Text(value, size=size, color=color, font_family=t.FONT, **kwargs)
 
 
 def place_icon(place: dict):
@@ -87,7 +87,7 @@ def zone_tag(zone: str, size: float = 11) -> ft.Control | None:
     ])
 
 
-def hunt_button(map_id: str, character: dict):
+def hunt_button(map_id: str, character: dict, background: str | None = None):
     def handle_hunt(e):
         async def start():
             try:
@@ -95,14 +95,15 @@ def hunt_button(map_id: str, character: dict):
             except ApiError as error:
                 print(f"Failed to start battle: {error.detail}")
                 return
+            setup["background_image"] = background   # the battle page fades the same picture behind it
             navigate_to_battle(map_route(map_id), setup)
 
         ft.context.page.run_task(start)
 
     return ft.Button(
-        content=ft.Text("Hunt", font_family="Cinzel", size=14),
+        content=ft.Text("Hunt", font_family=t.FONT, size=14),
         bgcolor=t.BUTTON_PRIMARY,
-        color=t.NORMAL_TEXT,
+        color=t.BUTTON_TEXT,
         on_click=handle_hunt,
     )
 
@@ -133,12 +134,13 @@ def header(character: dict, zone: str):
         padding=ft.Padding.symmetric(horizontal=12, vertical=6), border_radius=6, bgcolor=t.MAP_MARKER_BG,
         content=zone_label,
     ) if zone_label else None
-    return ft.Column(spacing=8, controls=[
-        ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.END,
-               controls=[ft.Column(spacing=4, controls=[identity, ft.Column(spacing=0, controls=stats)]),
-                         *([zone_pill] if zone_pill else [])]),
-        ft.Divider(height=1, thickness=1, color=t.MAP_DIVIDER),
-    ])
+    return ft.Container(   # a white card keeps the data readable over the faded background picture
+        bgcolor=t.MAP_SECTION_BG, border=ft.Border.all(1, t.MAP_SECTION_BORDER), border_radius=FRAME_RADIUS,
+        padding=ft.Padding.symmetric(horizontal=16, vertical=10),
+        content=ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.END,
+                       controls=[ft.Column(spacing=4, controls=[identity, ft.Column(spacing=0, controls=stats)]),
+                                 *([zone_pill] if zone_pill else [])]),
+    )
 
 
 # ---------- map image with place markers ----------
@@ -272,7 +274,7 @@ def section(title: str, icon, content: ft.Control, expand: int | None = None, sc
         padding=ft.Padding(left=20, top=14, right=20, bottom=18),
         content=ft.Column(spacing=10, controls=[
             ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                   controls=[ft.Row(spacing=8, tight=True, controls=[ft.Icon(icon, size=22, color=t.NORMAL_TEXT), cinzel(title, 18)]),
+                   controls=[ft.Row(spacing=8, tight=True, controls=[ft.Icon(icon, size=22, color=t.NORMAL_TEXT), cinzel(title, 18, weight=ft.FontWeight.BOLD)]),
                              *([action] if action else [])]),
             ft.Divider(height=1, thickness=1, color=t.MAP_DIVIDER),
             body,
@@ -473,11 +475,11 @@ def monster_card(monster: dict):
                      subtitle=f"{spawn_rate}%" if spawn_rate is not None else None, width=180, height=84)
 
 
-def monsters_nearby(map_id: str, monsters: list, character: dict):
+def monsters_nearby(map_id: str, monsters: list, character: dict, background: str | None = None):
     """The map's monsters, in a card of fixed height under the town map; the Hunt button is at the right of the title."""
     return section("Monsters nearby", ft.Icons.PETS,
                    ft.Row(wrap=True, spacing=10, run_spacing=10, controls=[monster_card(m) for m in monsters]),
-                   height=MONSTERS_HEIGHT, scroll=True, action=hunt_button(map_id, character))
+                   height=MONSTERS_HEIGHT, scroll=True, action=hunt_button(map_id, character, background))
 
 
 # ---------- page ----------
@@ -575,7 +577,7 @@ def map_screen(map_data: dict, character: dict):
         ]
         main_height = TOP_HEIGHT
     if monsters:
-        left_controls.append(monsters_nearby(map_data["id"], monsters, character))
+        left_controls.append(monsters_nearby(map_data["id"], monsters, character, map_data.get("background_image")))
         main_height += GAP + MONSTERS_HEIGHT
     left_column = ft.Column(width=INDOOR_LEFT_WIDTH if indoor else LEFT_WIDTH, spacing=GAP, controls=left_controls)
     right_column = ft.Container(expand=True, height=main_height, content=ft.Column(spacing=GAP, expand=True, controls=[
@@ -635,7 +637,7 @@ def build_map_page(map_id: str):
         if character is None:
             content = ft.Container(
                 expand=True, alignment=ft.Alignment.CENTER,
-                content=ft.Text("No character selected", color=t.NORMAL_TEXT, font_family="Cinzel"),
+                content=ft.Text("No character selected", color=t.NORMAL_TEXT, font_family=t.FONT),
             )
         elif loading:
             content = ft.Container(expand=True, alignment=ft.Alignment.CENTER,
@@ -643,7 +645,7 @@ def build_map_page(map_id: str):
         elif map_data is None:
             content = ft.Container(
                 expand=True, alignment=ft.Alignment.CENTER,
-                content=ft.Text(f"Map '{map_id}' not found", color=t.NORMAL_TEXT, font_family="Cinzel"),
+                content=ft.Text(f"Map '{map_id}' not found", color=t.NORMAL_TEXT, font_family=t.FONT),
             )
         else:
             content = map_screen(map_data, character)
@@ -652,7 +654,7 @@ def build_map_page(map_id: str):
         background = map_data.get("background_image") if map_data else None
         background_layer = ft.Container(
             expand=True,
-            opacity=0.15,
+            opacity=0.4,
             image=ft.DecorationImage(src=background, fit=ft.BoxFit.COVER) if background else None,
         )
 

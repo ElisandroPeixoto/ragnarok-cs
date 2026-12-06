@@ -19,6 +19,7 @@ from models.items_model import ItemModel
 from models.character_item_model import CharacterItemModel
 from models.monster_drop_model import MonsterDropModel
 from core.drop_rules import CARD_DROP_RATE
+from core.inventory_rules import can_hold, free_bag_slot
 from core.level_progression import MAX_EXP, level_for_exp
 
 
@@ -39,7 +40,7 @@ JOBS = {
     },
 }
 
-# item catalogue. "type" is Misc for now (later Helmet, Armor, Cape, Boots, Sword, Rod, Axe...); "drop_rate" is the
+# item catalogue. "type" is Item (usable), Misc (materials) or Card, one inventory tab each (later also Helmet, Armor, Sword...); "drop_rate" is the
 # chance in percent that a monster which drops the item (MONSTERS[...]["drops"]) leaves it when killed; every card
 # uses CARD_DROP_RATE. Images live in assets/items/<id>/: icon.png (inventory) and collection.png (details pop up);
 # every card (id ending in "_card") shares the same two images, in assets/items/cards/
@@ -48,17 +49,17 @@ ITEMS = {
         "description": "A small, glossy crystal formed inside the bodies of soft monsters. Merchants buy it in bulk."},
     "empty_bottle": {"name": "Empty Bottle", "type": "Misc", "drop_rate": 15,
         "description": "A clean glass bottle. Alchemists fill it with potions."},
-    "apple": {"name": "Apple", "type": "Misc", "drop_rate": 2,
+    "apple": {"name": "Apple", "type": "Item", "drop_rate": 2,
         "description": "A crisp, juicy red apple, sweet enough to tempt any Poring."},
-    "poring_card": {"name": "Poring Card", "type": "Misc", "drop_rate": CARD_DROP_RATE,
+    "poring_card": {"name": "Poring Card", "type": "Card", "drop_rate": CARD_DROP_RATE,
         "description": "A card holding the essence of a Poring. Very few adventurers ever find one."},
     "clover": {"name": "Clover", "type": "Misc", "drop_rate": 20,
         "description": "A small green clover. Some say it brings a little luck to whoever carries it."},
     "feather": {"name": "Feather", "type": "Misc", "drop_rate": 50,
         "description": "A soft, light feather, good for stuffing pillows and crafting arrows."},
-    "fly_wing": {"name": "Fly Wing", "type": "Misc", "drop_rate": 2,
+    "fly_wing": {"name": "Fly Wing", "type": "Item", "drop_rate": 2,
         "description": "A thin, shimmering wing. Said to carry its owner to a random spot nearby."},
-    "lunatic_card": {"name": "Lunatic Card", "type": "Misc", "drop_rate": CARD_DROP_RATE,
+    "lunatic_card": {"name": "Lunatic Card", "type": "Card", "drop_rate": CARD_DROP_RATE,
         "description": "A card holding the essence of a Lunatic. Very few adventurers ever find one."},
     "trunk": {"name": "Trunk", "type": "Misc", "drop_rate": 35,
         "description": "A sturdy piece of tree trunk. Carpenters always need more."},
@@ -66,10 +67,30 @@ ITEMS = {
         "description": "A twisted root pulled from an old tree, full of the forest's vigor."},
     "resin": {"name": "Resin", "type": "Misc", "drop_rate": 15,
         "description": "Sticky sap that hardens into amber. Used as glue and for varnish."},
-    "potato": {"name": "Potato", "type": "Misc", "drop_rate": 7,
+    "potato": {"name": "Potato", "type": "Item", "drop_rate": 7,
         "description": "A plain, earthy potato. Filling, if not very exciting."},
-    "wilow_card": {"name": "Wilow Card", "type": "Misc", "drop_rate": CARD_DROP_RATE,
+    "wilow_card": {"name": "Wilow Card", "type": "Card", "drop_rate": CARD_DROP_RATE,
         "description": "A card holding the essence of a Wilow. Very few adventurers ever find one."},
+    "chrysalis": {"name": "Chrysalis", "type": "Misc", "drop_rate": 55,
+        "description": "The hard shell a Pupa grows around itself while it waits to become something else."},
+    "feather_of_birds": {"name": "Feather of Birds", "type": "Misc", "drop_rate": 50,
+        "description": "A strong feather from a bird of the forest. Light, and good for flying arrows."},
+    "fluff": {"name": "Fluff", "type": "Misc", "drop_rate": 60,
+        "description": "A tuft of soft fluff, warm to the touch."},
+    "iron_ore": {"name": "Iron Ore", "type": "Misc", "drop_rate": 2,
+        "description": "A rough lump of iron ore. A blacksmith can make something of it."},
+    "red_herb": {"name": "Red Herb", "type": "Item", "drop_rate": 5,
+        "description": "A medicinal herb with red leaves, used to mend small wounds."},
+    "shell": {"name": "Shell", "type": "Misc", "drop_rate": 20,
+        "description": "A hard, empty shell. It is lighter than it looks."},
+    "sticky_mucus": {"name": "Sticky Mucus", "type": "Misc", "drop_rate": 6,
+        "description": "A clump of gooey mucus that clings to everything."},
+    "fabre_card": {"name": "Fabre Card", "type": "Card", "drop_rate": CARD_DROP_RATE,
+        "description": "A card holding the essence of a Fabre. Very few adventurers ever find one."},
+    "pupa_card": {"name": "Pupa Card", "type": "Card", "drop_rate": CARD_DROP_RATE,
+        "description": "A card holding the essence of a Pupa. Very few adventurers ever find one."},
+    "picky_card": {"name": "Picky Card", "type": "Card", "drop_rate": CARD_DROP_RATE,
+        "description": "A card holding the essence of a Picky. Very few adventurers ever find one."},
 }
 for _item_id, _item in ITEMS.items():
     _folder = "cards" if _item_id.endswith("_card") else _item_id
@@ -99,19 +120,22 @@ MONSTERS = {
         "drops": ["trunk", "tree_root", "resin", "potato", "wilow_card"],
     },
     "Fabre": {
-        "sheet": "fabre", "level": 2, "base_exp": 12, "max_hp": 55, "max_ap": 2, "ai": "move_and_attack",
+        "sheet": "fabre", "level": 2, "base_exp": 12, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
+        "drops": ["fluff", ("feather", 20), ("clover", 10), "fabre_card"],
     },
     "Pupa": {
-        "sheet": "pupa", "level": 2, "base_exp": 11, "max_hp": 55, "max_ap": 2, "ai": "passive",
+        "sheet": "pupa", "level": 2, "base_exp": 11, "max_hp": 50, "max_ap": 2, "ai": "passive",
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
+        "drops": ["sticky_mucus", "shell", "iron_ore", "chrysalis", "pupa_card"],
     },
     "Picky": {
-        "sheet": "picky", "level": 2, "base_exp": 13, "max_hp": 55, "max_ap": 2, "ai": "move_and_attack",
+        "sheet": "picky", "level": 2, "base_exp": 13, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
+        "drops": ["feather_of_birds", ("feather", 20), "red_herb", "picky_card"],
     },
 }
 
@@ -127,6 +151,69 @@ MONSTERS = {
 FIRST_MAP = "academy_port"   # where new characters start (CharacterModel.current_map_id default)
 DEFAULT_TRAVEL_SECONDS = 5   # exits to another map: seconds of walking; a place can set "travel_seconds" (0 = instant)
 MAPS = {
+    "training_field_1": {
+        "name": "Training Field 1", "level_range": "1 - 10", "zone": "hostile_passive",
+        "about": "...",
+        "town_image": "maps/training_field_1.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.45, "y": 0.36},
+            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.47, "y": 0.92,
+             "target": "academy_square", "direction": "Southeast"},
+            {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.875, "y": 0.21,
+             "target": "training_field_2", "direction": "Northeast"},
+        ],
+        "npcs": [
+            ("Trainer", "npcs/trainer.gif", "Training Grounds", "Ready to train? Monsters roam these woods."),
+        ],
+        "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
+        "navigation": ["training_field_2", "academy_square"],
+    },
+    "training_field_2": {
+        "name": "Training Field 2", "level_range": "1 - 10", "zone": "hostile_passive",
+        "about": "...",
+        "town_image": "maps/training_field_2.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.57, "y": 0.3},
+            {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.1, "y": 0.87,
+             "target": "training_field_1", "direction": "Southwest"},
+            {"name": "Training Field 3", "kind": "exit", "icon": "exit", "x": 0.87, "y": 0.9,
+             "target": "training_field_3", "direction": "Southeast"},
+        ],
+        "npcs": [
+        ],
+        "monsters": [("Poring", 40), ("Lunatic", 40), ("Wilow", 20)],   # spawn chances, in percent
+        "navigation": ["training_field_1", "training_field_3"],
+    },
+    "academy": {
+        "name": "Novice Academy", "level_range": "", "zone": "safe",
+        "about": "...",
+        "parent": "academy_square",
+        "town_image": "maps/places/place_academy.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+        ],
+        "npcs": [
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["academy_square"],
+    },
+    "training_field_3": {
+        "name": "Training Field 3", "level_range": "1 - 10", "zone": "hostile_passive",
+        "about": "...",
+        "town_image": "maps/training_field_3.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.68, "y": 0.28},
+            {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.11, "y": 0.68,
+             "target": "training_field_2", "direction": "Northwest"},
+        ],
+        "npcs": [
+        ],
+        "monsters": [("Wilow", 40), ("Picky", 40), ("Fabre", 20)],   # spawn chances, in percent
+        "navigation": ["training_field_2"],
+    },
     "academy_port": {
         "name": "Academy Port", "level_range": "1 - 10", "zone": "safe",
         "about": "Where every new adventurer lands. Ships come and go from the docks.",
@@ -159,7 +246,7 @@ MAPS = {
              "target": "academy_lighthouse", "direction": "East"},
         ],
         "npcs": [
-            ("Hostess", "npcs/hostess.gif", None, "Welcome Adventurer! Here is the beginning of a great journey."),
+            ("Hostess", "npcs/hostess.gif", "", "Welcome Adventurer! Here is the beginning of a great journey."),
         ],
         "monsters": [],   # spawn chances, in percent
         "navigation": ["academy_port", "training_field_1", "academy_lighthouse", "academy"],
@@ -178,69 +265,6 @@ MAPS = {
         ],
         "monsters": [],   # spawn chances, in percent
         "navigation": ["academy_square"],
-    },
-    "training_field_1": {
-        "name": "Training Field 1", "level_range": "1 - 10", "zone": "hostile_passive",
-        "about": "...",
-        "town_image": "maps/training_field_1.jpg",
-        "background_image": "maps/backgrounds/forest.jpg",
-        "places": [
-            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.45, "y": 0.36},
-            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.47, "y": 0.92,
-             "target": "academy_square", "direction": "Southeast"},
-            {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.875, "y": 0.21,
-             "target": "training_field_2", "direction": "Northeast"},
-        ],
-        "npcs": [
-            ("Trainer", "npcs/trainer.gif", "Training Grounds", "Ready to train? Monsters roam these woods."),
-        ],
-        "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
-        "navigation": ["academy_square", "training_field_2"],
-    },
-    "training_field_2": {
-        "name": "Training Field 2", "level_range": "1 - 10", "zone": "hostile_passive",
-        "about": "...",
-        "town_image": "maps/training_field_2.jpg",
-        "background_image": "maps/backgrounds/forest.jpg",
-        "places": [
-            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.57, "y": 0.3},
-            {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.1, "y": 0.87,
-             "target": "training_field_1", "direction": "Southwest"},
-            {"name": "Training Field 3", "kind": "exit", "icon": "exit", "x": 0.87, "y": 0.9,
-             "target": "training_field_3", "direction": "Southeast"},
-        ],
-        "npcs": [
-        ],
-        "monsters": [("Poring", 40), ("Lunatic", 40), ("Wilow", 20)],   # spawn chances, in percent
-        "navigation": ["training_field_1", "training_field_3"],
-    },
-    "academy": {
-        "name": "Novice Academy", "level_range": "", "zone": "safe",
-        "about": "...",
-        "parent": "academy_square",
-        "town_image": "maps/places/place_academy.jpg",   # indoor maps show this picture as the place's icon
-        "background_image": "maps/backgrounds/forest.jpg",
-        "places": [
-        ],
-        "npcs": [
-        ],
-        "monsters": [],   # spawn chances, in percent
-        "navigation": ["academy_square"],
-    },
-    "training_field_3": {
-        "name": "Training Field 3", "level_range": "1 - 10", "zone": "hostile_passive",
-        "about": "...",
-        "town_image": "maps/training_field_3.jpg",
-        "background_image": "maps/backgrounds/forest.jpg",
-        "places": [
-            {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.68, "y": 0.28},
-            {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.11, "y": 0.68,
-             "target": "training_field_2", "direction": "Northwest"},
-        ],
-        "npcs": [
-        ],
-        "monsters": [("Wilow", 40), ("Picky", 40), ("Fabre", 20)],   # spawn chances, in percent
-        "navigation": ["training_field_2"],
     },
 }
 
@@ -422,6 +446,24 @@ async def seed() -> None:
             db.expunge(old)
             await db.execute(delete(MapModel).where(MapModel.id == old.id))
         await db.flush()
+        # bags are split in one tab per item type: an item sitting in another type's tab (or in a slot that no longer
+        # exists) goes to the first free slot of its own tab
+        items_by_id = {item.id: item for item in (await db.execute(select(ItemModel))).scalars().all()}
+        carried = (await db.execute(select(CharacterItemModel).order_by(CharacterItemModel.id))).scalars().all()
+        by_character = {}
+        for entry in carried:
+            by_character.setdefault(entry.character_id, []).append(entry)
+        for entries in by_character.values():
+            occupied = {entry.slot for entry in entries}
+            for entry in entries:
+                if not entry.slot.startswith("bag_"):
+                    continue
+                item_type = items_by_id[entry.item_id].type
+                if can_hold(entry.slot, item_type):
+                    continue
+                occupied.discard(entry.slot)
+                entry.slot = free_bag_slot(occupied, item_type) or entry.slot
+                occupied.add(entry.slot)
         for character in (await db.execute(select(CharacterModel))).scalars().all():
             character.current_map = map_names.get(character.current_map_id, character.current_map)
             character.exp = min(character.exp, MAX_EXP)

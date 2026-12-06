@@ -4,8 +4,8 @@ import themes as t
 
 def stat_row(label: str, value: str, value_color: str = t.NORMAL_TEXT, size: int = 14):
     return ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[
-        ft.Text(label, size=size, color=t.NORMAL_TEXT, font_family="Cinzel"),
-        ft.Text(value, size=size, color=value_color, font_family="Cinzel", weight=ft.FontWeight.BOLD),
+        ft.Text(label, size=size, color=t.NORMAL_TEXT, font_family=t.FONT),
+        ft.Text(value, size=size, color=value_color, font_family=t.FONT, weight=ft.FontWeight.BOLD),
     ])
 
 
@@ -16,8 +16,8 @@ def drop_row(drop: dict, lost: bool = False):
     color = t.MUTED_TEXT if lost else t.NORMAL_TEXT
     return ft.Row(spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
         icon,
-        ft.Text(drop["name"], size=13, color=color, font_family="Cinzel", expand=True),
-        ft.Text(f"x{drop['amount']}", size=13, color=color, font_family="Cinzel", weight=ft.FontWeight.BOLD),
+        ft.Text(drop["name"], size=13, color=color, font_family=t.FONT, expand=True),
+        ft.Text(f"x{drop['amount']}", size=13, color=color, font_family=t.FONT, weight=ft.FontWeight.BOLD),
     ])
 
 
@@ -38,16 +38,16 @@ def battle_result_dialog(result: dict, on_close):
         if result.get("level_up"):
             rows.append(stat_row("Level up", f"Level {result['level_up']}", t.LEVEL_UP_TEXT))
         rows.append(ft.Divider(height=1, thickness=1, color=t.MAP_DIVIDER))
-        rows.append(ft.Text("Items", size=14, color=t.NORMAL_TEXT, font_family="Cinzel"))
+        rows.append(ft.Text("Items", size=14, color=t.NORMAL_TEXT, font_family=t.FONT))
         drops = result.get("drops", [])
         if drops:
             rows.append(ft.Container(padding=ft.Padding(left=14), content=ft.Column(
                 spacing=4, controls=[drop_row(drop) for drop in drops])))
         else:
             rows.append(ft.Container(padding=ft.Padding(left=14), content=ft.Text(
-                "No items dropped", size=13, color=t.MUTED_TEXT, font_family="Cinzel")))
+                "No items dropped", size=13, color=t.MUTED_TEXT, font_family=t.FONT)))
         if result.get("drops_lost"):
-            rows.append(ft.Text("Bag full, left behind:", size=13, color=t.DEFEAT_TEXT, font_family="Cinzel"))
+            rows.append(ft.Text("Bag full, left behind:", size=13, color=t.DEFEAT_TEXT, font_family=t.FONT))
             rows.append(ft.Container(padding=ft.Padding(left=14), content=ft.Column(
                 spacing=4, controls=[drop_row(drop, lost=True) for drop in result["drops_lost"]])))
     else:
@@ -56,10 +56,10 @@ def battle_result_dialog(result: dict, on_close):
     return ft.AlertDialog(
         modal=True,
         bgcolor=t.PANEL_BG,
-        title=ft.Text("Victory!" if victory else "Defeat", size=30, weight=ft.FontWeight.BOLD, font_family="Cinzel",
+        title=ft.Text("Victory!" if victory else "Defeat", size=30, weight=ft.FontWeight.BOLD, font_family=t.FONT,
                       color=t.VICTORY_TEXT if victory else t.DEFEAT_TEXT, text_align=ft.TextAlign.CENTER),
         content=ft.Container(width=360, content=ft.Column(tight=True, spacing=8, controls=rows)),
-        actions=[ft.Button(content=ft.Text("CLOSE", font_family="Cinzel", color=t.NORMAL_TEXT),
+        actions=[ft.Button(content=ft.Text("CLOSE", font_family=t.FONT, color=t.BUTTON_TEXT),
                            bgcolor=t.BUTTON_SECONDARY, on_click=on_close)],
         actions_alignment=ft.MainAxisAlignment.CENTER,
     )

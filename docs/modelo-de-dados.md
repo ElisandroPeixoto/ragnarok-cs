@@ -49,7 +49,7 @@ Catálogo de itens do jogo (ver [Inventário](inventario.md)).
 |---|---|---|
 | `id` | String(64) PK | ex.: `jellopy` |
 | `name` | String(255) | |
-| `type` | String(30) | `Misc` por enquanto; depois Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
+| `type` | String(30) | `Item`, `Misc` ou `Card` (uma aba do inventário cada); depois Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
 | `description` | String | aparece no pop up de detalhes |
 | `drop_rate` | Float | taxa **padrão** de drop em porcentagem (70 = 70%); cartas usam 1. A chance de cada monstro fica em `monster_drops.drop_rate` |
 | `icon` | String, nulo | ícone da bolsa, `items/<id>/icon.png` (cartas: `items/cards/icon.png`) |
@@ -64,8 +64,8 @@ Itens que cada personagem carrega. Único por (`character_id`, `slot`).
 | `id` | Integer PK | |
 | `character_id` | Integer, FK `characters.id` | apagado junto com o personagem |
 | `item_id` | String(64), FK `items.id` | |
-| `slot` | String(30) | `bag_0`…`bag_39` ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `garment`, `shoes`, `accessory_1`, `accessory_2`) |
-| `amount` | Integer | quantidade da pilha (itens Misc se empilham; equipamentos ficam 1 por slot) |
+| `slot` | String(30) | `bag_0`…`bag_159` (40 por aba) ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `garment`, `shoes`, `accessory_1`, `accessory_2`) |
+| `amount` | Integer | quantidade da pilha (itens Item, Misc e Card se empilham; equipamentos ficam 1 por slot) |
 
 ### `monster_drops`: `MonsterDropModel` (`models/monster_drop_model.py`)
 
@@ -175,7 +175,7 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 
 | Dicionário | Conteúdo atual |
 |---|---|
-| `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `clover` (20%), `feather` (50%), `fly_wing` (2%), `trunk` (35%), `tree_root` (10%), `resin` (15%), `potato` (7%), `poring_card`, `lunatic_card` e `wilow_card` (1%), todos Misc; as taxas são as padrão, cada monstro pode ter a sua |
+| `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `clover` (20%), `feather` (50%), `fly_wing` (2%), `trunk` (35%), `tree_root` (10%), `resin` (15%), `potato` (7%), `chrysalis` (55%), `feather_of_birds` (50%), `fluff` (60%), `iron_ore` (2%), `red_herb` (5%), `shell` (20%), `sticky_mucus` (6%), `poring_card`, `lunatic_card`, `wilow_card`, `fabre_card`, `pupa_card` e `picky_card` (1%), todos Misc; as taxas são as padrão, cada monstro pode ter a sua |
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
 | `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
 | `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |

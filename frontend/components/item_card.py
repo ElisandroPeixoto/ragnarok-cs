@@ -6,10 +6,10 @@ def item_card(leading: ft.Control, label: str, subtitle: str | None = None, on_c
               width: int = 155, height: int = 100, tooltip: str | None = None):
     """Horizontal card for the map sections: image/icon on the left, name (and subtitle) on the right.
     Used for the monster cards ("Monsters nearby")."""
-    texts = [ft.Text(label, size=14, weight=ft.FontWeight.BOLD, color=t.MAP_LIGHT_TEXT, font_family="Cinzel",
+    texts = [ft.Text(label, size=14, weight=ft.FontWeight.BOLD, color=t.MAP_LIGHT_TEXT, font_family=t.FONT,
                      text_align=ft.TextAlign.CENTER)]
     if subtitle:
-        texts.append(ft.Text(subtitle, size=12, color=t.MAP_LIGHT_TEXT, font_family="Cinzel",
+        texts.append(ft.Text(subtitle, size=12, color=t.MAP_LIGHT_TEXT, font_family=t.FONT,
                              text_align=ft.TextAlign.CENTER))
 
     return ft.Container(

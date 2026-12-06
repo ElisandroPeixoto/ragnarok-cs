@@ -10,16 +10,16 @@ def destroy_item_dialog(item: dict, amount: int, on_confirm, on_cancel):
     return ft.AlertDialog(
         modal=True,
         bgcolor=t.PANEL_BG,
-        title=ft.Text("Destroy item", font_family="Cinzel", color=t.TITLE_TEXT),
+        title=ft.Text("Destroy item", font_family=t.FONT, color=t.TITLE_TEXT),
         content=ft.Row(tight=True, spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
             icon,
             ft.Text(f"Are you sure you want to destroy {what}? This cannot be undone.",
-                    font_family="Cinzel", color=t.NORMAL_TEXT, width=320),
+                    font_family=t.FONT, color=t.NORMAL_TEXT, width=320),
         ]),
         actions=[
-            ft.Button(content=ft.Text("CANCEL", font_family="Cinzel", color=t.NORMAL_TEXT),
+            ft.Button(content=ft.Text("CANCEL", font_family=t.FONT, color=t.BUTTON_TEXT),
                       bgcolor=t.BUTTON_SECONDARY, on_click=on_cancel),
-            ft.Button(content=ft.Text("DESTROY", font_family="Cinzel", color=t.NORMAL_TEXT),
+            ft.Button(content=ft.Text("DESTROY", font_family=t.FONT, color=t.BUTTON_TEXT),
                       bgcolor=t.BUTTON_ALERT, on_click=on_confirm),
         ],
         actions_alignment=ft.MainAxisAlignment.END,

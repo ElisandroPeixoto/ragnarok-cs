@@ -1,6 +1,7 @@
 import flet as ft
 from routes import routes
 from config import ASSETS_DIR
+import themes as t
 
 
 def app():
@@ -8,7 +9,9 @@ def app():
 
 def main(page: ft.Page):
     page.title = "Ragnarok C.S"
-    page.fonts = {"Cinzel": "fonts/Cinzel-Regular.ttf", }
+    page.theme_mode = ft.ThemeMode.LIGHT
+    page.theme = ft.Theme(font_family=t.FONT)   # the management panel's light look (see themes.py)
+    page.bgcolor = t.BACKGROUND_OPACITY
     page.render_views(app)
     page.update()
 

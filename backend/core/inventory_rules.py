@@ -2,12 +2,25 @@
 
 BAG_ROWS = 8
 BAG_COLUMNS = 5
-BAG_SIZE = BAG_ROWS * BAG_COLUMNS
+TAB_SIZE = BAG_ROWS * BAG_COLUMNS   # slots of each inventory tab
 
-# item types (ItemModel.type). Only Misc exists in the game for now; the others are here so the equipment slots
-# already know what they will take
+# item types (ItemModel.type). Misc, Item and Card have their own tab; every other type (weapons, armor...) is
+# equipment and goes in the Equips tab
 MISC = "Misc"
+ITEM = "Item"
+CARD = "Card"
 WEAPON_TYPES = {"Sword", "Rod", "Axe", "Dagger", "Mace", "Spear", "Bow"}
+
+# the inventory tabs, in display order; the bag slots are numbered through all of them: tab 0 has bag_0..bag_39,
+# tab 1 bag_40..bag_79 and so on
+TABS = ["Equips", "Item", "Misc", "Card"]
+BAG_SIZE = TAB_SIZE * len(TABS)
+
+
+def tab_of(item_type: str) -> int:
+    """Index of the tab an item of this type lives in"""
+    return {ITEM: 1, MISC: 2, CARD: 3}.get(item_type, 0)
+
 
 # equipment slot of the character -> item types it accepts
 EQUIP_SLOTS = {
@@ -22,7 +35,7 @@ EQUIP_SLOTS = {
 }
 
 # types whose units pile up in a single slot (equipment takes one slot per piece)
-STACKABLE_TYPES = {MISC}
+STACKABLE_TYPES = {MISC, ITEM, CARD}
 
 
 def bag_slot(index: int) -> str:
@@ -38,15 +51,16 @@ def is_valid_slot(slot: str) -> bool:
 
 
 def can_hold(slot: str, item_type: str) -> bool:
-    """Whether an item of this type may sit in the slot; bag slots take anything"""
+    """Whether an item of this type may sit in the slot; a bag slot takes the items of its own tab"""
     if slot in EQUIP_SLOTS:
         return item_type in EQUIP_SLOTS[slot]
-    return is_valid_slot(slot)
+    return is_valid_slot(slot) and int(slot[4:]) // TAB_SIZE == tab_of(item_type)
 
 
-def free_bag_slot(occupied: set[str]) -> str | None:
-    """First empty bag slot, left to right and top to bottom; None when the bag is full"""
-    for index in range(BAG_SIZE):
+def free_bag_slot(occupied: set[str], item_type: str) -> str | None:
+    """First empty slot of the item's tab, left to right and top to bottom; None when the tab is full"""
+    first = tab_of(item_type) * TAB_SIZE
+    for index in range(first, first + TAB_SIZE):
         if bag_slot(index) not in occupied:
             return bag_slot(index)
     return None

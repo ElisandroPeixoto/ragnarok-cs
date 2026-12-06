@@ -9,7 +9,7 @@ def unit_card(unit: dict, is_active: bool):
 
     avatar = ft.Container(
         width=48, height=48,
-        bgcolor="#1A1712",
+        bgcolor=t.PLACEHOLDER_BACKGROUND_COLOR,
         border=ft.Border.all(1, t.CARD_BORDER),
         border_radius=2,
         # players have a badge image; monsters show their sheet's idle animation
@@ -17,22 +17,22 @@ def unit_card(unit: dict, is_active: bool):
         content=None if avatar_src else monster_sprite(unit["sheet"], width=46, height=46),
     )
 
-    identity = [ft.Text(unit["name"], size=16, color=t.NORMAL_TEXT, font_family="Cinzel")]
+    identity = [ft.Text(unit["name"], size=16, color=t.NORMAL_TEXT, font_family=t.FONT)]
     if unit.get("job"):
-        identity.append(ft.Text(unit["job"], size=11, color=t.NORMAL_TEXT, font_family="Cinzel"))
+        identity.append(ft.Text(unit["job"], size=11, color=t.NORMAL_TEXT, font_family=t.FONT))
     identity.append(ft.Row(spacing=2, tight=True, controls=[   # where the unit stands on the board
         ft.Icon(ft.Icons.PLACE_OUTLINED, size=12, color=t.MAP_MUTED_TEXT),
-        ft.Text(f"({unit['col']}, {unit['row']})", size=12, color=t.MAP_MUTED_TEXT, font_family="Cinzel"),
+        ft.Text(f"({unit['col']}, {unit['row']})", size=12, color=t.MAP_MUTED_TEXT, font_family=t.FONT),
     ]))
 
     ap_pill = ft.Container(   # Action Points: a subtle gold tag, same size as the HP text
         padding=ft.Padding.symmetric(horizontal=8, vertical=1), border_radius=10, bgcolor=t.AP_BG_SUBTLE,
-        content=ft.Text(f"AP:  {unit['ap']}/{unit['max_ap']}", size=12, color=t.AP_TEXT_SUBTLE, font_family="Cinzel"),
+        content=ft.Text(f"AP:  {unit['ap']}/{unit['max_ap']}", size=12, color=t.AP_TEXT_SUBTLE, font_family=t.FONT),
     )
     stats = ft.Row(
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER,
         controls=[
-            ft.Text(f"HP:  {unit['hp']}/{unit['max_hp']}", size=12, color=t.NORMAL_TEXT, font_family="Cinzel"),
+            ft.Text(f"HP:  {unit['hp']}/{unit['max_hp']}", size=12, color=t.NORMAL_TEXT, font_family=t.FONT),
             ap_pill,
         ],
     )

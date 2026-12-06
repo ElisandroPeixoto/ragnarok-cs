@@ -43,7 +43,7 @@ AI_MODES = [
      "description": "Wanders around the board. Once attacked, it hits back at whoever hit it when in range."},
     {"id": "passive", "label": "Passive", "description": "Does nothing."},
 ]
-ITEM_TYPES = ["Misc"]   # the only type in the game for now (later Helmet, Armor, Cape, Boots, Sword, Rod, Axe...)
+ITEM_TYPES = ["Item", "Misc", "Card"]   # one inventory tab each (later also the equipment types: Helmet, Armor, Sword...)
 ZONES = ["safe", "hostile_passive", "hostile_aggressive"]
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 SHEET_NAME = re.compile(r"^[a-z0-9_]+$")

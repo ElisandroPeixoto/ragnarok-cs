@@ -43,13 +43,22 @@ TICK_INTERVAL = 0.25          # the loop wakes up 4x per second; the turn clock 
 ANIM_INTERVAL = 1 / 12      # ~12 re-renders per second; lower to 1/8 if it gets heavy
 
 
+def page_background(setup: dict, content: ft.Control) -> ft.Control:
+    """The page's solid color with the picture of the map the hunt started from (faded) behind the content."""
+    background = setup.get("background_image")
+    layer = ft.Container(expand=True, opacity=0.4,
+                         image=ft.DecorationImage(src=background, fit=ft.BoxFit.COVER) if background else None)
+    return ft.Container(expand=True, bgcolor=t.PAGE_BACKGROUND_COLOR,
+                        content=ft.Stack(expand=True, controls=[layer, content]))
+
+
 @ft.component
 def battle_page():
     setup = get_battle_setup()
     if setup is None:  # route opened without going through the Hunt button
         return ft.Container(
             expand=True, bgcolor=t.PAGE_BACKGROUND_COLOR, alignment=ft.Alignment.CENTER,
-            content=ft.Text("No battle in progress", color=t.NORMAL_TEXT, font_family="Cinzel"),
+            content=ft.Text("No battle in progress", color=t.NORMAL_TEXT, font_family=t.FONT),
         )
     return battle_screen(setup)
 
@@ -208,10 +217,7 @@ def battle_screen(setup: dict):
         """Portrait phone: no sidebar; the board fills the width, then Turn, Skills, Units and Log stacked."""
         content_width = width - 2 * MOBILE_PADDING
         scale = min(1.0, content_width / BOARD_WIDTH)
-        return ft.Container(
-            expand=True,
-            bgcolor=t.PAGE_BACKGROUND_COLOR,
-            content=ft.Column(
+        return page_background(setup, ft.Column(
                 expand=True,
                 scroll=ft.ScrollMode.AUTO,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -226,8 +232,7 @@ def battle_screen(setup: dict):
                         battle_log_panel(state.log.entries, content_width, MOBILE_LOG_HEIGHT),
                     ]),
                 )],
-            ),
-        )
+        ))
 
     # ---------- layout ----------
     if page_width and page_width < MOBILE_MAX_WIDTH:
@@ -270,10 +275,7 @@ def battle_screen(setup: dict):
         ),
     )
 
-    return ft.Container(
-        expand=True,
-        bgcolor=t.PAGE_BACKGROUND_COLOR,
-        content=ft.Row(
+    return page_background(setup, ft.Row(
             expand=True,
             spacing=0,
             vertical_alignment=ft.CrossAxisAlignment.START,
@@ -281,5 +283,4 @@ def battle_screen(setup: dict):
                 sidebar(collapsed, lambda e: set_collapsed(not collapsed)),
                 battle_area,
             ],
-        ),
-    )
+    ))
