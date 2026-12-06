@@ -159,6 +159,7 @@ function BattleBoardView(props: Props) {
   };
 
   const onMove = (event: React.PointerEvent) => {
+    if (event.pointerType === "touch") return; // a finger has no hover: its preview comes from the first tap
     const [x, y] = toBoard(event);
     const tile = pixelToTile(x, y, board);
     hover.current = insideBoard(tile[0], tile[1], board) ? tile : null;
@@ -185,14 +186,20 @@ function BattleBoardView(props: Props) {
     }
     const tile = pixelToTile(x, y, board);
     if (!insideBoard(tile[0], tile[1], board)) return;
-    // on a touch screen the first tap shows the path and the second one walks it (there is no hover to preview it)
+    // on a touch screen the first tap shows the path and the second one walks it (there is no hover to preview it). A finger
+    // is not precise, so a second tap close to the previewed tile (not only exactly on it) confirms the walk; a pen or a
+    // mouse walks at once because it can hover
     const touch = (event.nativeEvent as PointerEvent).pointerType === "touch";
-    if (touch && (hover.current?.[0] !== tile[0] || hover.current?.[1] !== tile[1])) {
-      hover.current = tile;
+    if (touch) {
+      const preview = hover.current;
+      const [px, py] = preview ? tileToPixel(preview[0], preview[1], board) : [0, 0];
+      const near = !!preview && Math.hypot(x - px, (y - py) * 2) <= board.tile_width * 0.75;
+      if (!near) { hover.current = tile; return; }
+      hover.current = null;
+      p.onTile(preview![0], preview![1]);
       return;
     }
     p.onTile(tile[0], tile[1]);
-    if (touch) hover.current = null;
   };
 
   return (
