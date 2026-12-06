@@ -9,16 +9,23 @@ from components.job_sprite import job_sprite
 def character_creation():
 
     name_value, set_name_value = ft.use_state("")
+    error_message, set_error_message = ft.use_state("")
 
     def handle_create(e):
         async def create():
             if not name_value.strip():
+                set_error_message("Type a name for your character.")
                 return
+            set_error_message("")
             try:
                 await CharacterService.create_character(name_value)
                 ft.context.page.navigate("/char_selection")
             except ApiError as error:
                 print(f"Failed to create character: {error.detail}")
+                set_error_message(f"The server refused it ({error.status_code}). Try again.")
+            except Exception as error:   # timeout, backend asleep or unreachable
+                print(f"Failed to create character: {error!r}")
+                set_error_message("Could not reach the server. Wait a moment and try again.")
 
         ft.context.page.run_task(create)
 
@@ -96,6 +103,7 @@ def character_creation():
             ft.Container(height=20),  # Spacer
             name_label,
             name_field,
+            ft.Text(error_message, size=13, font_family=t.FONT, color=ft.Colors.RED_700, text_align=ft.TextAlign.CENTER),
             ft.Container(height=20),  # Spacer
             ft.Row(controls=[create_button, return_button],
                    alignment=ft.MainAxisAlignment.CENTER),

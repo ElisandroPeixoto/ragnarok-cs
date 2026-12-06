@@ -4,7 +4,9 @@ import httpx
 
 # the backend: RCS_API_URL on a hosted deploy (Render), the local backend otherwise
 BASE_URL = os.getenv("RCS_API_URL", "http://localhost:8001").rstrip("/")
-api_client = httpx.AsyncClient(base_url=BASE_URL)
+# httpx's default timeout is 5 s: too short for a hosted backend that is waking up
+TIMEOUT = httpx.Timeout(60.0, connect=30.0)
+api_client = httpx.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT)
 
 
 class ApiError(Exception):
@@ -18,7 +20,7 @@ class ApiError(Exception):
 class ApiClient:
     def __init__(self, base_url: str = BASE_URL):
         self.base_url = base_url
-        self._client = httpx.AsyncClient(base_url=self.base_url)
+        self._client = httpx.AsyncClient(base_url=self.base_url, timeout=TIMEOUT)
 
     @staticmethod
     async def _handle(response: httpx.Response):
