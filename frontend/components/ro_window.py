@@ -24,11 +24,12 @@ def title_bar(title: str, icon=None, subtitle_controls: list | None = None, acti
 
 def ro_window(content: ft.Control, title: str | None = None, icon=None, subtitle_controls: list | None = None,
               action: ft.Control | None = None, expand: int | bool | None = None, width: int | None = None,
-              height: int | None = None, padding=None, title_size: int = 16, bar: ft.Control | None = None):
+              height: int | None = None, padding=None, title_size: int = 16, bar: ft.Control | None = None, fill_height: bool = False):
     """Window frame used across the game: navy border, title bar (or a custom `bar`) and a pale blue body.
-    With `expand` the body fills the window so the content can use the available height."""
+    With `expand`, `height` or `fill_height` (a parent that stretches it) the body fills the window so the content can use the available height."""
     top = bar if bar is not None else (title_bar(title, icon, subtitle_controls, action, title_size) if title else None)
-    fill = bool(expand) or height is not None   # a fixed height is filled by the body, not left half-empty
+    # a fixed height, or a parent that stretches the window (fill_height), is filled by the body, not left half-empty
+    fill = bool(expand) or height is not None or fill_height
     body = ft.Container(expand=fill or None, gradient=_gradient(t.WINDOW_BODY_GRADIENT),
                         padding=padding if padding is not None else ft.Padding(left=14, top=12, right=14, bottom=14),
                         content=content)

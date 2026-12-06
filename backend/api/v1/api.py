@@ -1,4 +1,5 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from core.deps import require_admin
 from api.v1.endpoints.characters import router as characters_router  # noqa
 from api.v1.endpoints.maps import router as maps_router  # noqa
 from api.v1.endpoints.battles import router as battles_router  # noqa
@@ -12,4 +13,4 @@ api_router.include_router(characters_router, prefix="/characters", tags=["charac
 api_router.include_router(inventory_router, prefix="/characters", tags=["inventory"])
 api_router.include_router(maps_router, prefix="/maps", tags=["maps"])
 api_router.include_router(battles_router, prefix="/battles", tags=["battles"])
-api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
+api_router.include_router(admin_router, prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])

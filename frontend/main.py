@@ -1,3 +1,4 @@
+import os
 import flet as ft
 from routes import routes
 from config import ASSETS_DIR
@@ -16,4 +17,10 @@ def main(page: ft.Page):
     page.update()
 
 
-ft.run(main=main, assets_dir=ASSETS_DIR)
+if __name__ == "__main__":
+    port = os.getenv("PORT")
+    if port:
+        # hosted (Render): Flet web served on the port Render gives us
+        ft.run(main=main, assets_dir=ASSETS_DIR, view=ft.AppView.WEB_BROWSER, host="0.0.0.0", port=int(port))
+    else:
+        ft.run(main=main, assets_dir=ASSETS_DIR)

@@ -36,7 +36,8 @@ def to_response(map_model: MapModel) -> dict:
         "parent_map": ({"map_id": map_model.parent_map.id, "name": map_model.parent_map.name}
                        if map_model.parent_map else None),
         "places": [place_to_dict(place) for place in map_model.places],
-        "npcs": [{"name": npc.name, "image": npc.image, "place_id": npc.place_id, "greeting": npc.greeting}
+        "npcs": [{"name": npc.name, "image": npc.image, "place_id": npc.place_id, "greeting": npc.greeting,
+                  "role": npc.role}
                  for npc in map_model.npcs],
         "monsters": [{"name": monster_spawn.monster.name,
                       "sheet": monster_spawn.monster.sheet,

@@ -393,3 +393,22 @@ textarea { resize: vertical; line-height: 1.45; }
 .map-preview small { display: block; color: var(--text-muted); margin-bottom: 4px; }
 
 .code-preview { width: 100%; height: 480px; resize: vertical; font-family: Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.45; white-space: pre; overflow: auto; }
+
+/* ---------- item filters: bag tabs + sort ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tab {
+  padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: #fff;
+  font: inherit; font-size: 13px; color: var(--text); cursor: pointer;
+}
+.tab:hover { background: var(--accent-soft); }
+.tab.active { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+.tab-count { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--accent); }
+.filter-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.filter-row .search { flex: 1; margin-bottom: 0; }
+.sort-select {
+  padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 13px;
+}
+.sort-select:focus { outline: none; border-color: var(--accent); }
+
+.field-control { display: flex; align-items: center; gap: 6px; }
+.field-control .unit { font-weight: 600; color: var(--muted, #5c6780); }

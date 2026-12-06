@@ -81,3 +81,8 @@ class InventoryService:
     async def destroy_item(character_id: int, entry_id: int) -> list[dict]:
         """Destroys an inventory entry (the whole pile); returns the whole inventory as saved"""
         return await api.delete_json(f"{API_PREFIX}/{character_id}/inventory/{entry_id}")
+
+    @staticmethod
+    async def sell_items(character_id: int, lines: list[dict]) -> dict:
+        """Sells bag items to a vendor: lines = [{"entry_id", "amount"}]. Returns {"total", "character", "inventory"}"""
+        return await api.post(f"{API_PREFIX}/{character_id}/inventory/sell", json={"items": lines})

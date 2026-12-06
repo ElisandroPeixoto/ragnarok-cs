@@ -1,0 +1,33 @@
+# Render Blueprint: two web services from this repository.
+#   rcs-api  - FastAPI backend + the management panel (built from management/) + /assets, database on Supabase
+#   rcs-game - the game as a Flet web app, talking to rcs-api
+# After the first deploy, create the tables and seed once (see docs/deploy.md).
+services:
+  - type: web
+    name: rcs-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-api.txt && cd management && npm ci && npm run build
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL        # Supabase "Session pooler" connection string
+        sync: false
+      - key: ADMIN_TOKEN         # asked once by the management panel
+        generateValue: true
+
+  - type: web
+    name: rcs-game
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-web.txt
+    startCommand: cd frontend && python main.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: RCS_API_URL         # public address of rcs-api, e.g. https://rcs-api.onrender.com
+        sync: false

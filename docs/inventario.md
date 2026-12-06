@@ -71,6 +71,7 @@ Cada item (`items`, `ItemModel`, definido em `ITEMS` no `seed_data.py`) tem:
 | Nome | `name` | |
 | Tipo | `type` | **Item** (usáveis), **Misc** (materiais) ou **Card**; depois virão Helmet, Armor, Cape, Boots, Sword, Rod, Axe… (equipamentos) |
 | Descrição | `description` | aparece no pop up de detalhes |
+| Valor de venda | `sell_price` | zeny que um comerciante paga por uma unidade (inteiro; 0z em todos os itens por enquanto, ajustado no painel de gerenciamento; o seed não sobrescreve o valor; uma carta nova começa em 1z, `CARD_SELL_PRICE`). Aparece nos detalhes do item, sempre com a unidade `z` |
 | Taxa de drop | `drop_rate` | taxa padrão em porcentagem (70 = 70%); cada monstro pode ter outra (`monster_drops.drop_rate`) |
 
 E dois assets em `assets/items/<id>/`: `icon.png` (24×24, o ícone da bolsa) e `collection.png` (75×100, a imagem dos detalhes). **Todas as cartas** (ids terminados em `_card`) usam os mesmos dois arquivos, em `assets/items/cards/`; ao criar uma carta nova basta usar um id como `lunatic_card`, sem criar pasta.
@@ -104,6 +105,7 @@ O pop up de resultado da vitória lista os itens em **Items** (ícone, nome e qu
 
 - `GET /api/v1/characters/{id}/inventory`: lista os itens com seus slots.
 - `POST /api/v1/characters/{id}/inventory/move`: `{ "from_slot": "bag_0", "to_slot": "right_hand" }`.
+- `POST /api/v1/characters/{id}/inventory/sell`: `{ "items": [{ "entry_id": 12, "amount": 3 }] }`. Vende itens da mochila a um vendedor: o personagem recebe a soma de `sell_price` x `amount` em zeny, as unidades saem da mochila (a pilha esvaziada some) e a resposta traz `{ total, character, inventory }`. Tudo é validado antes (item inexistente 404; quantidade maior que a pilha, item repetido ou equipado 422), então uma linha ruim não vende nada.
 - `DELETE /api/v1/characters/{id}/inventory/{entry_id}`: destrói um item (a pilha inteira).
 
 Veja [Endpoints do backend](endpoints-backend.md#inventário-apiv1endpointsinventorypy).

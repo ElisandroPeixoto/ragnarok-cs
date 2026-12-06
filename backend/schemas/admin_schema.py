@@ -42,6 +42,7 @@ class AdminItemUpdate(BaseModel):
     type: Optional[str] = None
     description: Optional[str] = None
     drop_rate: Optional[float] = Field(default=None, ge=0, le=100)
+    sell_price: Optional[int] = Field(default=None, ge=0)
 
 
 class AdminMapUpdate(BaseModel):

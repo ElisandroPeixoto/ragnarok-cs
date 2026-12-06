@@ -1,7 +1,9 @@
+import os
 import httpx
 
 
-BASE_URL = "http://localhost:8001"
+# the backend: RCS_API_URL on a hosted deploy (Render), the local backend otherwise
+BASE_URL = os.getenv("RCS_API_URL", "http://localhost:8001").rstrip("/")
 api_client = httpx.AsyncClient(base_url=BASE_URL)
 
 

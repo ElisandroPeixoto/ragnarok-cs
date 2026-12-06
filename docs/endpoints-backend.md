@@ -255,6 +255,7 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op√
 | PATCH | `/api/v1/characters/{character_id}/place` | `patch_character_place` | 200 | 404, 422 |
 | GET | `/api/v1/characters/{character_id}/inventory` | `get_inventory` | 200 | 404 |
 | POST | `/api/v1/characters/{character_id}/inventory/move` | `move_item` | 200 | 404, 422 |
+| POST | `/api/v1/characters/{character_id}/inventory/sell` | `sell_items` | 200 | 404, 422 |
 | DELETE | `/api/v1/characters/{character_id}/inventory/{entry_id}` | `destroy_item` | 200 | 404 |
 | GET | `/api/v1/maps/` | `get_maps` | 200 | n/a |
 | GET | `/api/v1/maps/{map_id}` | `get_map_by_id` | 200 | 404 |

@@ -3,7 +3,12 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, AsyncEngin
 from core.config import settings
 
 
-engine : AsyncEngine = create_async_engine(settings.db_url)
+_postgres = settings.db_url.startswith("postgresql")
+# Supabase's pooler (pgbouncer) does not support prepared statements: turn asyncpg's cache off
+engine : AsyncEngine = create_async_engine(
+    settings.db_url,
+    **({"pool_pre_ping": True, "connect_args": {"statement_cache_size": 0}} if _postgres else {}),
+)
 
 Session: AsyncSession = sessionmaker(
     autoflush=False,

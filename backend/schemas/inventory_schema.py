@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ItemSchema(BaseModel):
@@ -8,6 +8,7 @@ class ItemSchema(BaseModel):
     type: str
     description: str = ""
     drop_rate: float = 0.0
+    sell_price: int = 0
     icon: Optional[str] = None
     collection: Optional[str] = None
 
@@ -23,6 +24,16 @@ class InventoryEntrySchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class SellLineSchema(BaseModel):
+    """`amount` units of the bag entry `entry_id`"""
+    entry_id: int
+    amount: int = Field(ge=1)
+
+
+class SellSchema(BaseModel):
+    items: list[SellLineSchema] = Field(min_length=1)
 
 
 class InventoryMoveSchema(BaseModel):

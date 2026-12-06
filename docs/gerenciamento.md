@@ -37,7 +37,7 @@ A tela tem duas colunas: à esquerda, o menu principal, com um ícone simples e 
 | **Characters** | todos os personagens, com busca por nome ou classe | nome, classe, mapa atual, level, zeny, HP, Max HP e Max SP |
 | **Monsters** | cards com o monstro animado (clip `idle_sw`) | sprite sheet, **modo de combate**, level, EXP base, Max HP, Max AP e a **lista de drops, com a chance de cada item neste monstro** |
 | **Classes** | os jobs, com o personagem animado (`stand_s`) | sprite sheet, Max AP e avatar da batalha |
-| **Items & Drops** | grade de slots, como o inventário, com a taxa padrão de cada item | **taxa de drop padrão**, nome, tipo e descrição; mostra quais monstros dropam o item e com que chance |
+| **Items & Drops** | grade de slots, como o inventário, com a taxa padrão de cada item; abas iguais às do inventário do jogo (All, Equips, Item, Misc, Card, com a contagem de cada uma), busca por nome e ordenação (nome A–Z/Z–A, taxa de drop, mais dropado, tipo) | **taxa de drop padrão**, nome, tipo e descrição; mostra quais monstros dropam o item e com que chance |
 | **Maps** | cards com a imagem de cada mapa | nome, faixa de nível, zona, descrição, **imagem do mapa da cidade e do fundo**; e, em cada **rota** (saída) do mapa, o **tempo de caminhada** (0 = acesso instantâneo), a direção e a posição do marcador |
 | **Sprite Sheets** | as sheets em `assets/sprites/characters/` e `assets/sprites/monsters/` | toca qualquer clip, mostra a sheet inteira e envia sheets novas |
 | **Export seed** | — | gera um `seed_data.py` novo com os dados atuais do banco, para copiar ou baixar (veja abaixo) |

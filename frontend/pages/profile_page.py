@@ -21,7 +21,7 @@ def exp_bar(character: dict):
 
 
 def character_card(character: dict):
-    return ro_window(width=260, title="Character", icon=ft.Icons.PERSON, padding=20,
+    return ro_window(width=260, title="Character", icon=ft.Icons.PERSON, padding=20, fill_height=True,
                         content=ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                           spacing=10,
                                           controls=[job_sprite(character["job"], height=190),

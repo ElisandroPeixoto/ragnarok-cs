@@ -5,8 +5,10 @@ from components.sidebar import sidebar
 from components.item_card import item_card
 from components.sheet_sprite import monster_sprite, sheet_sprite
 from components.job_sprite import STAND_CLIP
-from services.session_state import get_current_character, pop_battle_result
+from services.session_state import get_current_character, set_current_character, pop_battle_result
 from components.battle_result_dialog import battle_result_dialog
+from components.trade_dialog import open_sell_dialog
+from components.port_dialog import port_dialog
 from services.map_service import MapService
 from services.api_client import ApiError
 from services.sprite_selector import badge_selector, sheet_selector, sprite_selector
@@ -315,12 +317,20 @@ def area_card(picture: ft.Control, title: str, subtitle: ft.Control, actions: li
     )
 
 
-def npc_card(npc: dict):
+def npc_card(npc: dict, on_sell=None, on_talk=None):
+    """Vendors (role "vendor") get Buy and Sell instead of Talk. They have nothing to sell yet, so Buy is faded."""
+    if npc.get("role") == "vendor":
+        buttons = [action_button("Buy", None, tooltip="Nothing for sale yet"),
+                   action_button("Sell", (lambda e: on_sell(npc)) if on_sell else None)]
+    elif npc.get("role") == "sailor" and on_talk:
+        buttons = [action_button("Talk", lambda e: on_talk(npc))]   # opens the port's destinations
+    else:
+        buttons = [talk_button()]
     return area_card(ft.Image(src=npc["image"], width=55, height=CARD_SPRITE_HEIGHT, fit=ft.BoxFit.CONTAIN),
                      npc["name"],
                      cinzel(npc.get("greeting", ""), 10.8, t.MAP_MUTED_TEXT, max_lines=3,
                             overflow=ft.TextOverflow.ELLIPSIS),
-                     [talk_button()])
+                     buttons)
 
 
 def player_picture(job: str, walking: bool):
@@ -364,15 +374,18 @@ def card_row(cards: list[ft.Control], per_row: int = NPCS_PER_ROW) -> ft.Row:
 
 
 def in_the_area_content(areas: list, npcs: list, selected_area_id, on_area_click, player: ft.Control,
-                        indoor: bool = False):
+                        indoor: bool = False, on_sell=None, on_talk=None):
     """The player's card first, then the area chips and the selected area's NPCs, NPCS_PER_ROW to a row. Every
     card, the player's included, is one slot of such a row wide, even alone in its row. Indoors there are no areas:
     every NPC of the map is listed, NPCS_PER_ROW_INDOOR to a row."""
     per_row = NPCS_PER_ROW_INDOOR if indoor else NPCS_PER_ROW
     controls = [card_row([player], per_row)]
-    if indoor or not areas:   # no areas to choose from: every NPC of the map is listed
+    if indoor:   # one flow: the player's card and then every NPC of the map, so the NPCs are not pushed below the fold
+        cards = [player] + [npc_card(npc, on_sell, on_talk) for npc in npcs]
+        controls = [card_row(cards[start:start + per_row], per_row) for start in range(0, len(cards), per_row)]
+    elif not areas:   # no areas to choose from: every NPC of the map is listed
         if npcs:
-            controls.extend(card_row([npc_card(npc) for npc in row], per_row) for row in npc_rows(npcs, per_row))
+            controls.extend(card_row([npc_card(npc, on_sell, on_talk) for npc in row], per_row) for row in npc_rows(npcs, per_row))
         else:
             controls.append(cinzel("No one around", 12, t.MAP_MUTED_TEXT))
     elif areas:
@@ -381,7 +394,7 @@ def in_the_area_content(areas: list, npcs: list, selected_area_id, on_area_click
                                controls=[area_chip(area, area["id"] == selected_area_id, on_area_click)
                                          for area in areas]))
         if here:
-            controls.extend(card_row([npc_card(npc) for npc in row]) for row in npc_rows(here))
+            controls.extend(card_row([npc_card(npc, on_sell, on_talk) for npc in row]) for row in npc_rows(here))
         else:
             controls.append(cinzel("No one around", 12, t.MAP_MUTED_TEXT))
     return ft.Column(spacing=CONTENT_GAP, controls=controls)
@@ -391,7 +404,10 @@ def in_the_area_height(areas: list, npcs: list, selected_area_id, column_height:
     """Height that shows the whole "In the area" content (player card, chips, every NPC row), capped so that
     Routes keeps MIN_ROUTES_HEIGHT below it; past the cap the card scrolls."""
     content = CARD_HEIGHT
-    if indoor or not areas:
+    if indoor:   # the player's card shares the first row with the NPCs (see in_the_area_content)
+        rows = len(npc_rows([None] * (len(npcs) + 1), NPCS_PER_ROW_INDOOR))
+        content = rows * CARD_HEIGHT + (rows - 1) * CONTENT_GAP
+    elif not areas:
         rows = len(npc_rows(npcs, NPCS_PER_ROW_INDOOR if indoor else NPCS_PER_ROW))
         content += CONTENT_GAP + (rows * CARD_HEIGHT + max(rows - 1, 0) * CONTENT_GAP if rows else 20)
     elif areas:
@@ -498,12 +514,27 @@ def map_screen(map_data: dict, character: dict):
     view, set_view = ft.use_state(map_zoom.DEFAULT_VIEW)   # town map zoom: (zoom, center x, center y)
     trip, set_trip = ft.use_state(cast("dict | None", None))   # {"map_id", "name"} while walking to another map
     walk, _ = ft.use_state(lambda: {"stopped": None})   # the current trip's Stop signal (an asyncio.Event)
+    _, set_version = ft.use_state(0)   # bumped after a sale: the header's zeny is read again
+    character = get_current_character() or character
 
     def show_battle_result():
         """Back from a battle: pop up with Victory!/Defeat and the damage report (shown once)."""
         result = pop_battle_result()
         if result:
             ft.context.page.show_dialog(battle_result_dialog(result, lambda e: ft.context.page.pop_dialog()))
+
+    def sell_to(npc: dict):
+        """A vendor's Sell button: opens the trade pop up; after the sale the screen redraws with the new zeny."""
+        def sold(result: dict):
+            set_current_character(result["character"])
+            set_version(lambda version: version + 1)
+
+        ft.context.page.run_task(open_sell_dialog, ft.context.page, character, npc, sold)
+
+    def talk_to(npc: dict):
+        """Talk on NPCs that have something to say: the Sailor opens the port's destinations."""
+        page = ft.context.page
+        page.show_dialog(port_dialog(npc, character["zeny"], lambda e: page.pop_dialog()))
 
     def stop_walking():
         if walk["stopped"]:
@@ -575,7 +606,7 @@ def map_screen(map_data: dict, character: dict):
     right_column = ft.Container(expand=True, height=main_height, content=ft.Column(spacing=GAP, expand=True, controls=[
         section("In the area", ft.Icons.EXPLORE_OUTLINED,
                 in_the_area_content(areas, npcs, selected_area_id, select_place,
-                                    player_card(character, trip, lambda e: stop_walking()), indoor),
+                                    player_card(character, trip, lambda e: stop_walking()), indoor, sell_to, talk_to),
                 height=in_the_area_height(areas, npcs, selected_area_id, main_height, indoor), scroll=True),
         section("Routes", ft.Icons.ROUTE, routes_content, expand=1, scroll=True),
     ]))

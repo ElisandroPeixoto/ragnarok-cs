@@ -52,6 +52,7 @@ Catálogo de itens do jogo (ver [Inventário](inventario.md)).
 | `type` | String(30) | `Item`, `Misc` ou `Card` (uma aba do inventário cada); depois Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
 | `description` | String | aparece no pop up de detalhes |
 | `drop_rate` | Float | taxa **padrão** de drop em porcentagem (70 = 70%); cartas usam 1. A chance de cada monstro fica em `monster_drops.drop_rate` |
+| `sell_price` | Integer | valor de venda em zeny de uma unidade (0 por enquanto; opcional em `ITEMS`, no seed) |
 | `icon` | String, nulo | ícone da bolsa, `items/<id>/icon.png` (cartas: `items/cards/icon.png`) |
 | `collection` | String, nulo | imagem dos detalhes, `items/<id>/collection.png` (cartas: `items/cards/collection.png`) |
 
@@ -155,7 +156,7 @@ Pontos de interesse desenhados como marcadores sobre o mapa da cidade (`maps.tow
 
 ### `npcs`: `NpcModel` (`models/npcs_model.py`)
 
-`id`, `map_id` (FK `maps.id`), `name`, `image`, `place_id` (FK `map_places.id`, a área onde o NPC fica) e `greeting` (fala base mostrada no card do NPC). Cada NPC pertence a um único mapa.
+`id`, `map_id` (FK `maps.id`), `name`, `image`, `place_id` (FK `map_places.id`, a área onde o NPC fica) `greeting` (fala base mostrada no card do NPC) e `role` (o que o NPC oferece: `vendor` troca o botão Talk por **Buy** e **Sell**; `sailor` faz o Talk abrir o pop up de destinos do porto; vazio = Talk sem ação). Cada NPC pertence a um único mapa.
 
 ### `map_monsters`: `MapMonsterModel` (`models/map_monster_model.py`)
 

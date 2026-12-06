@@ -1,5 +1,6 @@
 import flet as ft
 import themes as t
+from components.zeny_badge import format_zeny
 
 
 COLLECTION_SCALE = 1.5   # collection pictures are 75x100 pixel art
@@ -17,6 +18,7 @@ def item_details_dialog(item: dict, amount: int, on_close):
     info = ft.Column(expand=True, tight=True, spacing=8, controls=[
         ft.Text(item["name"], size=20, weight=ft.FontWeight.BOLD, font_family=t.FONT, color=t.TITLE_TEXT),
         ft.Text(f"Type: {item['type']}", size=13, color=t.MUTED_TEXT, font_family=t.FONT),
+        ft.Text(f"Sell price: {format_zeny(item.get('sell_price'))}", size=13, color=t.MUTED_TEXT, font_family=t.FONT),
         *([ft.Text(f"Amount: {amount}", size=13, color=t.MUTED_TEXT, font_family=t.FONT)] if amount > 1 else []),
         ft.Divider(height=1, thickness=1, color=t.MAP_DIVIDER),
         ft.Text(item.get("description") or "", size=14, color=t.NORMAL_TEXT),

@@ -7,6 +7,8 @@ const BACKEND = process.env.RCS_BACKEND || "http://127.0.0.1:8001";
 
 export default defineConfig({
   plugins: [react()],
+  // /assets is the game's images on the backend, so the panel's own bundle goes to /panel
+  build: { assetsDir: "panel" },
   server: {
     host: "127.0.0.1",
     port: 5173,

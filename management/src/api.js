@@ -1,8 +1,31 @@
 // Thin wrapper over the backend's management API (backend/api/v1/endpoints/admin.py).
 const BASE = "/api/v1/admin";
 
+// The hosted backend asks for an admin token (ADMIN_TOKEN); it is kept in this browser after the first prompt.
+// A local backend has none configured and never answers 401.
+const TOKEN_KEY = "rcs_admin_token";
+
+async function authorizedFetch(url, options = {}) {
+  const send = () => fetch(url, {
+    ...options,
+    headers: { ...options.headers, "X-Admin-Token": localStorage.getItem(TOKEN_KEY) || "" },
+  });
+  let response = await send();
+  if (response.status === 401) {
+    // the panel loads several lists at once: they all wait for one prompt
+    tokenPrompt ??= Promise.resolve().then(() => window.prompt("Admin token")).finally(() => { tokenPrompt = null; });
+    const token = await tokenPrompt;
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+      response = await send();
+    }
+  }
+  return response;
+}
+let tokenPrompt = null;
+
 async function request(method, path, body) {
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await authorizedFetch(`${BASE}${path}`, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -38,7 +61,7 @@ export const api = {
   updateRoute: (mapId, placeId, values) => request("PATCH", `/maps/${mapId}/routes/${placeId}`, values),
   // the new seed_data.py as plain text
   exportSeed: async () => {
-    const response = await fetch(`${BASE}/export/seed`);
+    const response = await authorizedFetch(`${BASE}/export/seed`);
     const text = await response.text();
     if (!response.ok) {
       let detail = text;

@@ -12,7 +12,8 @@ export function FieldRow({ label, hint, children }) {
   );
 }
 
-export function NumberField({ label, hint, value, onChange, min = 0, max, step = 1 }) {
+// `unit` (e.g. "z") is drawn right after the number
+export function NumberField({ label, hint, value, onChange, min = 0, max, step = 1, unit }) {
   return (
     <FieldRow label={label} hint={hint}>
       <input
@@ -23,6 +24,7 @@ export function NumberField({ label, hint, value, onChange, min = 0, max, step =
         step={step}
         onChange={(event) => onChange(event.target.value === "" ? "" : Number(event.target.value))}
       />
+      {unit && <span className="unit">{unit}</span>}
     </FieldRow>
   );
 }

@@ -6,9 +6,10 @@ is kept as it is. Comments written *inside* those five tables are not kept."""
 import ast
 import json
 from sqlalchemy import literal_column
+from core.database import engine
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from core.drop_rules import CARD_DROP_RATE
+from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from models.items_model import ItemModel
 from models.job_skill_model import JobSkillModel
 from models.jobs_model import JobModel
@@ -39,7 +40,9 @@ def number(value) -> str:
 
 def inserted(model):
     """Rows in the order they were inserted, which is the order the seed lists them in"""
-    return select(model).order_by(literal_column(f"{model.__tablename__}.rowid"))
+    # SQLite keeps insertion order in rowid; Postgres in the physical position ctid
+    order = "rowid" if engine.dialect.name == "sqlite" else "ctid"
+    return select(model).order_by(literal_column(f"{model.__tablename__}.{order}"))
 
 
 # ---------- tables ----------
@@ -71,7 +74,9 @@ async def items_table(db: AsyncSession) -> str:
     for item in (await db.execute(inserted(ItemModel))).scalars():
         rate = "CARD_DROP_RATE" if item.id.endswith("_card") and item.drop_rate == CARD_DROP_RATE \
             else number(item.drop_rate)
-        lines += [f'    {text(item.id)}: {{"name": {text(item.name)}, "type": {text(item.type)}, "drop_rate": {rate},',
+        default_price = CARD_SELL_PRICE if item.id.endswith("_card") else 0   # the default is left out
+        price = f', "sell_price": {item.sell_price}' if item.sell_price != default_price else ""
+        lines += [f'    {text(item.id)}: {{"name": {text(item.name)}, "type": {text(item.type)}, "drop_rate": {rate}{price},',
                   f'        "description": {text(item.description)}}},']
     return "\n".join(lines + ["}"])
 
@@ -142,7 +147,7 @@ async def maps_table(db: AsyncSession) -> str:
         lines.append('        "npcs": [')
         for npc in (n for n in npcs if n.map_id == game_map.id):
             lines.append(f'            ({text(npc.name)}, {text(npc.image)}, {text(place_names.get(npc.place_id, ""))}, '
-                         f'{text(npc.greeting)}),')
+                         f'{text(npc.greeting)}' + (f', {text(npc.role)}' if npc.role else '') + '),')
         lines.append("        ],")
         monsters = ", ".join(f"({text(monster_names[s.monster_id])}, {number(s.spawn_rate)})"
                              for s in spawns if s.map_id == game_map.id)

@@ -204,7 +204,7 @@ async def admin_update_job(name: str, update: AdminJobUpdate, db: AsyncSession =
 # ---------- items ----------
 def item_response(item: ItemModel, dropped_by: list[dict]) -> dict:
     return {"id": item.id, "name": item.name, "type": item.type, "description": item.description,
-            "drop_rate": item.drop_rate, "icon": item.icon, "collection": item.collection,
+            "drop_rate": item.drop_rate, "sell_price": item.sell_price, "icon": item.icon, "collection": item.collection,
             "dropped_by": dropped_by}
 
 

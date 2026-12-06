@@ -1,0 +1,4 @@
+# Flet web frontend (Render service "rcs-game")
+flet==0.86.2
+flet-web==0.86.2
+httpx==0.28.1
