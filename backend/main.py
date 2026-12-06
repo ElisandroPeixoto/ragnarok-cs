@@ -1,6 +1,7 @@
 from pathlib import Path
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from api.v1.api import api_router
 from core.config import settings
@@ -37,6 +38,11 @@ class SinglePageApp(StaticFiles):
 # by `npm run build` and served from the same address as the API, so there is no CORS and no second service
 MANAGEMENT_DIST = ROOT / "management" / "dist"
 if MANAGEMENT_DIST.is_dir():
+    # "/manage" (no slash) would otherwise fall through to the game mounted at "/", which answers with the game's page
+    @app.get("/manage", include_in_schema=False)
+    async def manage_redirect():
+        return RedirectResponse("/manage/")
+
     app.mount("/manage", SinglePageApp(directory=MANAGEMENT_DIST, html=True), name="management")
 GAME_DIST = ROOT / "frontend" / "dist"
 if GAME_DIST.is_dir():
