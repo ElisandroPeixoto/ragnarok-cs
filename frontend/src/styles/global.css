@@ -213,6 +213,9 @@ input[type="text"], .creation input, .quantity-card input {
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .cards.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .area-body { display: flex; flex-direction: column; gap: 14px; }
+.npc-sprite { display: block; }
+/* the Trainer's picture is drawn larger than the other NPCs' (its figure is ~102 px tall against ~90): shrink it to match */
+.npc-sprite[data-npc="trainer"] { height: 97px; width: auto; }
 .area-card { display: flex; align-items: center; gap: 12px; min-height: 127px; padding: 9.6px; border-radius: 4px; background: var(--inner-card); border: 1.2px solid var(--border); }
 .area-picture { width: 70px; flex: none; display: flex; justify-content: center; align-items: center; }
 .area-picture img { max-height: 106px; width: 55px; object-fit: contain; }

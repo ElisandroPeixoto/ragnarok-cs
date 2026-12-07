@@ -72,7 +72,7 @@ function NpcCard({ npc, onSell, onTalk }: { npc: Npc; onSell: (npc: Npc) => void
     actions = <Button kind="bevel" disabled title="Coming soon">Talk</Button>;
   }
   return (
-    <AreaCard picture={<img src={assetUrl(npc.image)} alt={npc.name} />} title={npc.name}
+    <AreaCard picture={<img className="npc-sprite" data-npc={npc.name.toLowerCase().replace(/\s+/g, "-")} src={assetUrl(npc.image)} alt={npc.name} />} title={npc.name}
               subtitle={<p className="greeting">{npc.greeting}</p>} actions={actions} />
   );
 }
