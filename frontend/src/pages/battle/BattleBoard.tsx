@@ -205,7 +205,7 @@ function BattleBoardView(props: Props) {
   return (
     <canvas ref={canvas} className="board-canvas" width={board.width} height={board.height}
             style={{ aspectRatio: `${board.width} / ${board.height}` }}
-            onPointerMove={onMove} onPointerLeave={() => { hover.current = null; }} onClick={onClick} />
+            onPointerMove={onMove} onPointerLeave={(event) => { if (event.pointerType !== "touch") hover.current = null; }} onClick={onClick} />
   );
 }
 
