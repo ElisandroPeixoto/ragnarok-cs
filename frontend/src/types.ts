@@ -16,6 +16,7 @@ export interface Character {
   avatar: string | null;
   exp_progress: number;
   exp_needed: number;
+  exp_next_level: number;
 }
 
 export interface Item {

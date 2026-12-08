@@ -1,5 +1,5 @@
 from pydantic import BaseModel, computed_field
-from core.level_progression import exp_progress, exp_to_next
+from core.level_progression import exp_progress, exp_to_next, total_exp_for_level
 
 
 class CharacterSchemaBase(BaseModel):
@@ -33,11 +33,17 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     @computed_field
     @property
     def exp_progress(self) -> int:
-        """EXP accumulated inside the current level (the EXP bar's value)"""
+        """EXP accumulated inside the current level (how full the EXP bar is)"""
         return exp_progress(self.level, self.exp)
 
     @computed_field
     @property
     def exp_needed(self) -> int:
-        """EXP the current level asks for to go up (the EXP bar's maximum); 0 at the maximum level"""
+        """EXP the current level asks for to go up (the size of the EXP bar); 0 at the maximum level"""
         return exp_to_next(self.level) or 0
+
+    @computed_field
+    @property
+    def exp_next_level(self) -> int:
+        """TOTAL EXP at which the next level is reached (shown next to `exp`); 0 at the maximum level"""
+        return total_exp_for_level(self.level + 1) if exp_to_next(self.level) else 0

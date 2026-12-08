@@ -36,7 +36,7 @@ Só o nome é enviado. Todo o resto vem dos `default` de `CharacterModel`: job `
 Resposta (`CharacterSchemaResponse`):
 ```json
 {
-  "id": 1, "name": "Midrway", "job": "Novice", "level": 1, "exp": 0, "exp_progress": 0, "exp_needed": 100,
+  "id": 1, "name": "Midrway", "job": "Novice", "level": 1, "exp": 0, "exp_progress": 0, "exp_needed": 100, "exp_next_level": 100,
   "hp": 50, "max_hp": 50, "max_sp": 10, "zeny": 0,
   "current_map": "Academy Port", "current_map_id": "academy_port"
 }

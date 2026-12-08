@@ -5,6 +5,7 @@ import backpack from "@material-design-icons/svg/outlined/backpack.svg?raw";
 import castle from "@material-design-icons/svg/outlined/castle.svg?raw";
 import darkMode from "@material-design-icons/svg/outlined/dark_mode.svg?raw";
 import lightMode from "@material-design-icons/svg/outlined/light_mode.svg?raw";
+import locationOn from "@material-design-icons/svg/outlined/location_on.svg?raw";
 import map from "@material-design-icons/svg/outlined/map.svg?raw";
 import menu from "@material-design-icons/svg/outlined/menu.svg?raw";
 import menuBook from "@material-design-icons/svg/outlined/menu_book.svg?raw";
@@ -12,7 +13,7 @@ import menuOpen from "@material-design-icons/svg/outlined/menu_open.svg?raw";
 import person from "@material-design-icons/svg/outlined/person.svg?raw";
 import switchAccount from "@material-design-icons/svg/outlined/switch_account.svg?raw";
 
-const ICONS = { assignment, backpack, castle, darkMode, lightMode, map, menu, menuBook, menuOpen, person, switchAccount };
+const ICONS = { assignment, backpack, castle, darkMode, lightMode, locationOn, map, menu, menuBook, menuOpen, person, switchAccount };
 
 export type MenuIconName = keyof typeof ICONS;
 

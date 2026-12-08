@@ -75,7 +75,7 @@ O conteúdo (saldo de zeny, card do personagem, lugar atual, atributos/status e 
 **Blocos da tela**
 - `sidebar(...)` (`components/sidebar.py`), recolhida por padrão.
 - `zeny_badge(character["zeny"])` no topo, com ponto como separador de milhar (`format_zeny`: `1.234.567z`).
-- `character_card(character)`: sprite grande (`job_sprite(..., height=190)`), nome, job, level e as barras de HP e EXP (`components/status_bars.status_bar`). A barra mostra `exp_progress`/`exp_needed`, a EXP dentro do nível atual (valores calculados pelo backend, ver [Progressão de level](progressao-de-level.md)), e `MAX` no nível 99.
+- `character_card(character)`: sprite grande (`job_sprite(..., height=190)`), nome, job, level e as barras de HP e EXP (`components/status_bars.status_bar`). A barra de EXP, amarelo dourado, mostra a EXP cumulativa (`exp`/`exp_next_level`) e enche conforme o avanço no nível atual (valores calculados pelo backend, ver [Progressão de level](progressao-de-level.md)), e `MAX` no nível 99.
 - `current_place_card(character, thumbnail)`: imagem e nome do mapa atual e o botão **Enter**, que chama `navigate_to_map(character["current_map_id"])`. A miniatura vem de `map_thumbnail_selector`, que faz `GET /maps/{id}` só para pegar a `town_image`.
 - `info_panel("ATTRIBUTES")`, `info_panel("STATUS")` e `skills_panel()`: **placeholders**, só exibem o título.
 
@@ -84,6 +84,7 @@ O conteúdo (saldo de zeny, card do personagem, lugar atual, atributos/status e 
 Aparece no perfil, no inventário, nos mapas e na batalha: barra lateral de 232 px (64 px recolhida) com o card do personagem, os grupos **Character**, **World** e **Game**, o botão de tema claro/escuro e o de recolher. Abaixo de 760 px vira uma barra inferior com rolagem lateral. Itens com ação:
 - **Profile** → `/profile`
 - **Inventory** → `/inventory`
+- **Current Map** → `/map/<mapa atual do personagem>`
 - **Change Character** → `/characters`
 
 Os itens Quests, World Map, Instances e Wiki ainda **não fazem nada**.

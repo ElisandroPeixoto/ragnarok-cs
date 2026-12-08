@@ -37,7 +37,8 @@ function ProfileContent() {
             </div>
             <StatusBar label="HP" value={character.hp} max={character.max_hp} color="var(--hp)" />
             {character.exp_needed
-              ? <StatusBar label="EXP" value={character.exp_progress} max={character.exp_needed} color="var(--exp)" />
+              ? <StatusBar label="EXP" value={character.exp_progress} max={character.exp_needed} color="var(--exp)"
+                           text={`${character.exp}/${character.exp_next_level}`} />
               : <StatusBar label="EXP" value={1} max={1} color="var(--exp)" text="MAX" />}
           </Window>
           <div className="profile-right">

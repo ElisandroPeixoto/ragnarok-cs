@@ -7,6 +7,9 @@ import { MenuIcon, type MenuIconName } from "./MenuIcon";
 
 interface Item { icon: MenuIconName; label: string; short?: string; to?: string }
 
+// stands for the page of the map the character is on, filled in when the menu is drawn
+const CURRENT_MAP = "/map";
+
 const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "Character", items: [
     { icon: "person", label: "Profile", to: "/profile" },
@@ -14,6 +17,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { icon: "assignment", label: "Quests" },
   ] },
   { title: "World", items: [
+    { icon: "locationOn", label: "Current Map", to: CURRENT_MAP },
     { icon: "map", label: "World Map" },
     { icon: "castle", label: "Instances" },
   ] },
@@ -47,6 +51,8 @@ function ThemeButton({ className, short = false }: { className: string; short?: 
 
 function Sidebar() {
   const { character } = useSession();
+  const resolve = (item: Item): Item => item.to !== CURRENT_MAP ? item
+    : { ...item, to: character ? `/map/${character.current_map_id}` : undefined };
   // open on wide screens until the player chooses otherwise; the choice is remembered
   const [collapsed, setCollapsed] = useState(() => {
     const stored = localStorage.getItem(SIDEBAR_KEY);
@@ -71,7 +77,7 @@ function Sidebar() {
         {SECTIONS.map((section) => (
           <div key={section.title} className="side-section">
             <h2 className="side-heading">{section.title}</h2>
-            {section.items.map((item) => <MenuEntry key={item.label} item={item} className="side-item" label={item.label} />)}
+            {section.items.map(resolve).map((item) => <MenuEntry key={item.label} item={item} className="side-item" label={item.label} />)}
           </div>
         ))}
         <div className="side-section side-footer">
@@ -84,7 +90,7 @@ function Sidebar() {
       </nav>
       {/* phones: the same menu as a bar at the bottom of the screen */}
       <nav className="tabbar" aria-label="Main">
-        {SECTIONS.flatMap((section) => section.items).map((item) => (
+        {SECTIONS.flatMap((section) => section.items).map(resolve).map((item) => (
           <MenuEntry key={item.label} item={item} className="tab-item" label={item.short ?? item.label} />
         ))}
         <ThemeButton className="tab-item" short />

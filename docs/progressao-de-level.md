@@ -39,7 +39,9 @@ O último nível (99) não tem custo: é o máximo. A EXP total do nível 99 é 
 
 ## Barra de EXP
 
-A barra do perfil mostra a EXP **dentro do nível atual** sobre o que o nível pede (por exemplo, `50/100` no nível 3 com 250 de EXP total). No nível 99 a barra fica cheia com o texto `MAX`. O backend calcula os dois valores e os manda no personagem (`exp_progress` e `exp_needed`, ver [Endpoints](endpoints-backend.md)).
+A EXP aparece **cumulativa**: a barra do perfil mostra a EXP total sobre a EXP total em que o próximo nível é atingido, e os números nunca voltam a zero. No nível 1 vai de `0/100` até o nível 2; no nível 2, de `100/200` até o nível 3; no nível 3 com 250 de EXP total, `250/300`.
+
+O **preenchimento** da barra (amarelo dourado) é o avanço dentro do nível atual: começa vazia a cada nível (100 de 100 → 200) e enche até o próximo. No nível 99 a barra fica cheia com o texto `MAX`. O backend calcula tudo e manda no personagem (`exp`, `exp_next_level`, `exp_progress` e `exp_needed`, ver [Endpoints](endpoints-backend.md)).
 
 ## Quando o nível sobe
 
