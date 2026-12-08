@@ -56,9 +56,18 @@ Detalhes:
 
 `seed_data.py` regrava, a cada execução, os monstros, as classes, os itens, os drops, os mapas e as rotas com os valores do próprio script. Rodar o seed depois de editar algo no painel **volta** esses dados ao que está no seed. Os personagens não são afetados, a não ser pelos ajustes de sempre (nível pela EXP, nome do mapa).
 
+## Senha
+
+O painel abre numa tela de login. A senha vem da variável de ambiente `ADMIN_PASSWORD` do backend:
+
+- **Desenvolvimento**: no arquivo `backend/.env` (ignorado pelo git; o modelo é `backend/.env.example`). Depois de mudar, reinicie o backend.
+- **Produção**: variável `ADMIN_PASSWORD` no Environment do serviço no Render (ver [Deploy](deploy.md)).
+
+Sem a variável, a API de administração recusa tudo (503) e o painel não abre. O navegador guarda a senha só na aba aberta (`sessionStorage`); **Sign out** a apaga. Cada tentativa errada demora 1 segundo, mas não há bloqueio por tentativas: use uma senha longa.
+
 ## API de administração
 
-Rotas em `backend/api/v1/endpoints/admin.py`, com o prefixo `/api/v1/admin`. **Não há login**: a API é pensada para a máquina do próprio jogo.
+Rotas em `backend/api/v1/endpoints/admin.py`, com o prefixo `/api/v1/admin`. Todas exigem a **senha** do painel (ver [Senha](#senha)).
 
 | Método | Rota | O que faz |
 |---|---|---|

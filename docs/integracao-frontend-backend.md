@@ -71,6 +71,6 @@ Cada evento é `move`, `attack`, `turn` ou `end` e carrega as linhas de log corr
 
 ## Pontos de atenção
 
-- **Sem autenticação** no jogo: qualquer cliente pode listar e criar personagens. O painel `/api/v1/admin` usa `ADMIN_TOKEN` em produção.
+- **Sem autenticação** no jogo: qualquer cliente pode listar e criar personagens. O painel `/api/v1/admin` exige a senha `ADMIN_PASSWORD`.
 - **Batalhas em memória**: ficam no processo (TTL 2 h, máximo 500). Reiniciar o servidor encerra as batalhas em andamento; rode com um único worker.
 - **Erros**: `ApiError` é mostrado na tela (diálogo ou mensagem), não só no console.

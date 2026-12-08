@@ -1,3 +1,4 @@
+from pathlib import Path
 from pydantic_settings import BaseSettings
 from sqlalchemy.orm import DeclarativeBase
 
@@ -9,8 +10,9 @@ class Settings(BaseSettings):
     DB_URL_PROD: str = ""
     # Hosted databases (Render, Supabase) hand out one DATABASE_URL; it wins over DEBUG/DB_URL_*
     DATABASE_URL: str = ""
-    # management API token; empty = no authentication (local development)
-    ADMIN_TOKEN: str = ""
+    # password of the management panel: an environment variable on the host, backend/.env in development.
+    # Empty = the management API refuses every request
+    ADMIN_PASSWORD: str = ""
     algorith: str = "HS256"
     acess_token_expire_minutes: int = 60
     API_V1_STR: str = "/api/v1"
@@ -31,7 +33,7 @@ class Settings(BaseSettings):
         return chosen
 
     class Config:
-        env_file = ".env"
+        env_file = Path(__file__).resolve().parents[1] / ".env"   # backend/.env, from any working directory
         env_file_encoding = "utf-8"
         extra = "ignore"
 

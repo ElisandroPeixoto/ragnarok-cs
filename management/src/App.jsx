@@ -20,7 +20,7 @@ const PAGES = [
   { id: "export", label: "Export seed", Icon: ExportIcon },
 ];
 
-export default function App() {
+export default function App({ onSignOut }) {
   const [page, setPage] = useState(() => localStorageGet("rcs-page") ?? "characters");
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -83,6 +83,7 @@ export default function App() {
         <button type="button" className="button ghost topbar-reload" onClick={load} title="Reload everything from the backend">
           <ReloadIcon size={15} /> Reload
         </button>
+        <button type="button" className="button ghost" onClick={onSignOut}>Sign out</button>
       </header>
 
       <div className="layout">

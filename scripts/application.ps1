@@ -8,7 +8,7 @@ $root = Split-Path $PSScriptRoot -Parent
 
 # The local game always uses the local SQLite database and backend: clear the hosted settings that a shell used for
 # the Render/Supabase deploy may still hold (e.g. DATABASE_URL set to run the production seed).
-foreach ($name in "DATABASE_URL", "ADMIN_TOKEN") {
+foreach ($name in "DATABASE_URL", "ADMIN_PASSWORD") {
     Remove-Item "Env:$name" -ErrorAction SilentlyContinue
 }
 $backendPort = 8001

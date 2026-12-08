@@ -6,3 +6,4 @@ art_source/
 .claude/
 docs/.obsidian
 node_modules/
+.env

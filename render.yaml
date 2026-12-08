@@ -30,5 +30,5 @@ services:
         value: "false"
       - key: DATABASE_URL        # Supabase "Session pooler" connection string
         sync: false
-      - key: ADMIN_TOKEN         # asked once by the management panel
-        generateValue: true
+      - key: ADMIN_PASSWORD      # password of the management panel (/manage): choose it in the Render dashboard
+        sync: false

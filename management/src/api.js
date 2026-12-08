@@ -1,28 +1,39 @@
 // Thin wrapper over the backend's management API (backend/api/v1/endpoints/admin.py).
 const BASE = "/api/v1/admin";
 
-// The hosted backend asks for an admin token (ADMIN_TOKEN); it is kept in this browser after the first prompt.
-// A local backend has none configured and never answers 401.
-const TOKEN_KEY = "rcs_admin_token";
+// The panel is protected by a password (ADMIN_PASSWORD on the backend). It is kept only for this browser tab
+// and sent with every request; when the backend refuses it, the login screen comes back.
+const PASSWORD_KEY = "rcs_admin_password";
+let unauthorized = () => {};
+
+export const session = {
+  hasPassword: () => Boolean(sessionStorage.getItem(PASSWORD_KEY)),
+  signOut: () => sessionStorage.removeItem(PASSWORD_KEY),
+  onUnauthorized: (callback) => { unauthorized = callback; },
+  // checks the password with the backend and keeps it; throws with the backend's reason when refused
+  async signIn(password) {
+    const response = await fetch(`${BASE}/session`, { headers: passwordHeader(password) });
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new Error(errorMessage(data) || `${response.status} ${response.statusText}`);
+    }
+    sessionStorage.setItem(PASSWORD_KEY, password);
+  },
+};
+
+const passwordHeader = (password) => ({ "X-Admin-Password": encodeURIComponent(password) });
 
 async function authorizedFetch(url, options = {}) {
-  const send = () => fetch(url, {
+  const response = await fetch(url, {
     ...options,
-    headers: { ...options.headers, "X-Admin-Token": localStorage.getItem(TOKEN_KEY) || "" },
+    headers: { ...options.headers, ...passwordHeader(sessionStorage.getItem(PASSWORD_KEY) || "") },
   });
-  let response = await send();
   if (response.status === 401) {
-    // the panel loads several lists at once: they all wait for one prompt
-    tokenPrompt ??= Promise.resolve().then(() => window.prompt("Admin token")).finally(() => { tokenPrompt = null; });
-    const token = await tokenPrompt;
-    if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
-      response = await send();
-    }
+    session.signOut();
+    unauthorized();
   }
   return response;
 }
-let tokenPrompt = null;
 
 async function request(method, path, body) {
   const response = await authorizedFetch(`${BASE}${path}`, {

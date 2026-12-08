@@ -1,5 +1,5 @@
 """Management API used by the admin panel in management/ (docs/gerenciamento.md).
-It has no login: it is meant for the game's own machine. Everything here edits the database directly; running
+Every route asks for the management password (core/deps.require_admin). Everything here edits the database directly; running
 seed_data.py again puts back the seed's values for monsters, classes, items and drops."""
 import base64
 import binascii
@@ -49,6 +49,11 @@ ITEM_TYPES = ["Item", "Misc", "Card"]   # one inventory tab each (later also the
 ZONES = ["safe", "hostile_passive", "hostile_aggressive"]
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 SHEET_NAME = re.compile(r"^[a-z0-9_]+$")
+
+
+@router.get("/session", status_code=status.HTTP_204_NO_CONTENT)
+async def check_session():
+    """Lets the panel's login screen test a password (the router's dependency already did the checking)"""
 
 
 def not_found(what: str):
