@@ -93,7 +93,8 @@ Observações:
 - **TypeScript estrito**; tipos da API em `src/types.ts`. Rode `npx tsc --noEmit` antes de commitar.
 - **Páginas** em `src/pages/` (carregadas com `React.lazy`), componentes reutilizáveis em `src/components/`. A batalha é um canvas 2D (1100×700 lógicos, escalado por `devicePixelRatio`, 30 fps); o desenho está em `pages/battle/model.ts` e a lógica de chamadas em `useBattle.ts`.
 - **Sprites no DOM** usam `SheetSprite` (CSS background + Web Animations API com `steps()`); o JSON do sheet vem de `GET /api/v1/sprites/{name}`.
-- **Tema**: claro, inspirado nas janelas do Ragnarok Online (moldura azul-marinho, barra de título azul, dourado `#C8942A`), todo em `src/styles/global.css` com variáveis CSS.
+- **Tema**: visual plano e minimalista (cards com borda fina e um destaque amarelo), com **modo claro e escuro**, todo em `src/styles/global.css` com variáveis CSS. O tema vem de `<html data-theme>`: começa pela preferência do sistema, é trocado pelo botão no menu (ou no canto das telas iniciais) e fica salvo em `localStorage` (`rcs_theme`).
+- **Menu**: barra lateral com o card do personagem, itens agrupados e ícones [Material Icons](https://fonts.google.com/icons) (`components/MenuIcon.tsx`, pacote `@material-design-icons/svg`). Aberta a partir de 1000 px; a escolha de recolher fica salva (`rcs_sidebar`).
 - **Responsivo**: breakpoints em 1100, 900 e 760 px; abaixo de 760 px a barra lateral vira barra de abas inferior. Na batalha, em toque, o primeiro toque mostra o caminho e o segundo anda.
 - **Atalhos da batalha**: Q/W/E/R/T escolhem a skill, Espaço encerra o turno.
 
@@ -108,6 +109,6 @@ Observações:
 | `sprites/characters/<nome>/`, `sprites/monsters/<nome>/` | sprite sheets de personagens e de monstros, geradas por `tools/ro_to_sheet.py` (`<nome>_sheet.png` + `<nome>.json`) |
 | `skills/` | ícones das skills |
 | `battle_boards/` | fundo do tabuleiro de batalha |
-| `icons/` | ícones da barra lateral |
+| `icons/` | ícone do zeny (os demais eram do menu antigo) |
 | `fonts/` | fonte Cinzel |
 | raiz | `Logo_bg.png`, `background.png`, `Icon.png` |

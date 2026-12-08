@@ -88,8 +88,7 @@ function BattleBoardView(props: Props) {
         context.drawImage(backgroundImage, 0, 0, board.width, board.height);
         context.imageSmoothingEnabled = scale < 1;
       } else {
-        context.fillStyle = "#E8EFF9";
-        context.fillRect(0, 0, board.width, board.height);
+        context.clearRect(0, 0, board.width, board.height); // the board's themed background shows through
       }
 
       const shapes = grid.current;

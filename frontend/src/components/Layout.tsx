@@ -1,46 +1,93 @@
 import { useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { Menu, PanelLeftClose } from "lucide-react";
+import { NavLink } from "react-router-dom";
 import { assetUrl } from "../lib/format";
+import { useTheme } from "../lib/theme";
+import { useSession } from "../state/session";
+import { MenuIcon, type MenuIconName } from "./MenuIcon";
 
-const ITEMS: { icon: string; label: string; to?: string; mobile?: boolean }[] = [
-  { icon: "profile", label: "Profile", to: "/profile" },
-  { icon: "quests", label: "Quests" },
-  { icon: "inventory", label: "Inventory", to: "/inventory" },
-  { icon: "map", label: "World Map" },
-  { icon: "instances", label: "Instances" },
-  { icon: "wiki", label: "Wiki" },
-  { icon: "change_char", label: "Change Character", to: "/characters" },
+interface Item { icon: MenuIconName; label: string; short?: string; to?: string }
+
+const SECTIONS: { title: string; items: Item[] }[] = [
+  { title: "Character", items: [
+    { icon: "person", label: "Profile", to: "/profile" },
+    { icon: "backpack", label: "Inventory", to: "/inventory" },
+    { icon: "assignment", label: "Quests" },
+  ] },
+  { title: "World", items: [
+    { icon: "map", label: "World Map" },
+    { icon: "castle", label: "Instances" },
+  ] },
+  { title: "Game", items: [
+    { icon: "menuBook", label: "Wiki" },
+    { icon: "switchAccount", label: "Change Character", short: "Characters", to: "/characters" },
+  ] },
 ];
 
-function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const navigate = useNavigate();
+const SIDEBAR_KEY = "rcs_sidebar";
+
+function MenuEntry({ item, className, label }: { item: Item; className: string; label: string }) {
+  const content = (<><MenuIcon name={item.icon} /><span className="menu-label">{label}</span></>);
+  return item.to ? (
+    <NavLink to={item.to} end className={className} title={item.label}>{content}</NavLink>
+  ) : (
+    <button className={`${className} disabled`} title={`${item.label} (coming soon)`} disabled>{content}</button>
+  );
+}
+
+function ThemeButton({ className, short = false }: { className: string; short?: boolean }) {
+  const [theme, toggle] = useTheme();
+  const label = theme === "dark" ? "Light mode" : "Dark mode";
+  return (
+    <button className={className} onClick={toggle} title={label} aria-label={label}>
+      <MenuIcon name={theme === "dark" ? "lightMode" : "darkMode"} />
+      <span className="menu-label">{short ? (theme === "dark" ? "Light" : "Dark") : label}</span>
+    </button>
+  );
+}
+
+function Sidebar() {
+  const { character } = useSession();
+  // open on wide screens until the player chooses otherwise; the choice is remembered
+  const [collapsed, setCollapsed] = useState(() => {
+    const stored = localStorage.getItem(SIDEBAR_KEY);
+    return stored ? stored === "collapsed" : window.innerWidth < 1000;
+  });
+  const toggle = () => {
+    localStorage.setItem(SIDEBAR_KEY, collapsed ? "open" : "collapsed");
+    setCollapsed(!collapsed);
+  };
   return (
     <>
       <nav className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Main">
-        <button className="sidebar-toggle" onClick={onToggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}>
-          {collapsed ? <Menu size={22} /> : <PanelLeftClose size={22} />}
-        </button>
-        <img className="sidebar-logo" src={assetUrl("Icon.png")} alt="Ragnarok Chaos Saga" />
-        {ITEMS.map((item) => {
-          const content = (<><img src={assetUrl(`icons/${item.icon}.png`)} width={23} height={26} alt="" />
-            {!collapsed && <span>{item.label}</span>}</>);
-          return item.to ? (
-            <NavLink key={item.label} to={item.to} className="side-item" title={item.label}>{content}</NavLink>
-          ) : (
-            <button key={item.label} className="side-item disabled" title={`${item.label} (coming soon)`} disabled>{content}</button>
-          );
-        })}
+        {character && (
+          <div className="side-character" title={character.name}>
+            <div className="side-avatar" style={character.avatar ? { backgroundImage: `url(${assetUrl(character.avatar)})` } : undefined} />
+            <div className="side-who">
+              <strong>{character.name}</strong>
+              <small>Lv. {character.level} · {character.job}</small>
+            </div>
+          </div>
+        )}
+        {SECTIONS.map((section) => (
+          <div key={section.title} className="side-section">
+            <h2 className="side-heading">{section.title}</h2>
+            {section.items.map((item) => <MenuEntry key={item.label} item={item} className="side-item" label={item.label} />)}
+          </div>
+        ))}
+        <div className="side-section side-footer">
+          <ThemeButton className="side-item" />
+          <button className="side-item" onClick={toggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}>
+            <MenuIcon name={collapsed ? "menu" : "menuOpen"} />
+            <span className="menu-label">Collapse menu</span>
+          </button>
+        </div>
       </nav>
       {/* phones: the same menu as a bar at the bottom of the screen */}
       <nav className="tabbar" aria-label="Main">
-        {ITEMS.map((item) => (
-          <button key={item.label} className={`tab-item ${item.to ? "" : "disabled"}`} disabled={!item.to}
-                  title={item.to ? item.label : `${item.label} (coming soon)`} onClick={() => item.to && navigate(item.to)}>
-            <img src={assetUrl(`icons/${item.icon}.png`)} width={23} height={26} alt="" />
-            <span>{item.label === "Change Character" ? "Characters" : item.label}</span>
-          </button>
+        {SECTIONS.flatMap((section) => section.items).map((item) => (
+          <MenuEntry key={item.label} item={item} className="tab-item" label={item.short ?? item.label} />
         ))}
+        <ThemeButton className="tab-item" short />
       </nav>
     </>
   );
@@ -50,11 +97,10 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
 export function GameLayout({ children, background, bare = false, className = "" }: {
   children: ReactNode; background?: string | null; bare?: boolean; className?: string;
 }) {
-  const [collapsed, setCollapsed] = useState(true);
   return (
     <div className={`game-layout ${className}`}>
       {background && <div className="faded-bg" style={{ backgroundImage: `url(${assetUrl(background)})` }} />}
-      {!bare && <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />}
+      {!bare && <Sidebar />}
       <main className="game-main">{children}</main>
     </div>
   );
@@ -65,6 +111,7 @@ export function CenterLayout({ children }: { children: ReactNode }) {
   return (
     <div className="center-layout">
       <div className="faded-bg" style={{ backgroundImage: `url(${assetUrl("background.png")})` }} />
+      <ThemeButton className="theme-corner" />
       <div className="center-content">{children}</div>
     </div>
   );

@@ -2,7 +2,7 @@ import { useEffect, type CSSProperties, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { assetUrl, formatZeny } from "../lib/format";
 
-/** Ragnarok window: navy frame, glossy title bar and a pale blue body. */
+/** A card with an optional header strip. */
 export function Window({ title, icon: Icon, action, subtitle, children, className = "", bodyClassName = "", style }: {
   title?: ReactNode; icon?: LucideIcon; action?: ReactNode; subtitle?: ReactNode; children?: ReactNode;
   className?: string; bodyClassName?: string; style?: CSSProperties;

@@ -79,13 +79,14 @@ O conteúdo (saldo de zeny, card do personagem, lugar atual, atributos/status e 
 - `current_place_card(character, thumbnail)`: imagem e nome do mapa atual e o botão **Enter**, que chama `navigate_to_map(character["current_map_id"])`. A miniatura vem de `map_thumbnail_selector`, que faz `GET /maps/{id}` só para pegar a `town_image`.
 - `info_panel("ATTRIBUTES")`, `info_panel("STATUS")` e `skills_panel()`: **placeholders**, só exibem o título.
 
-## Barra lateral: `components/sidebar.py`
+## Menu: `frontend/src/components/Layout.tsx`
 
-`sidebar(collapsed, on_toggle)` aparece no perfil, nos mapas e na batalha. Largura de 72 px recolhida e 240 px aberta, com animação. Itens com ação:
-- **Profile** → `/profile_page`
-- **Change Character** → `/char_selection`
+Aparece no perfil, no inventário, nos mapas e na batalha: barra lateral de 232 px (64 px recolhida) com o card do personagem, os grupos **Character**, **World** e **Game**, o botão de tema claro/escuro e o de recolher. Abaixo de 760 px vira uma barra inferior com rolagem lateral. Itens com ação:
+- **Profile** → `/profile`
+- **Inventory** → `/inventory`
+- **Change Character** → `/characters`
 
-Os itens Quests, Inventory, World Map, Instances e Wiki ainda **não fazem nada**.
+Os itens Quests, World Map, Instances e Wiki ainda **não fazem nada**.
 
 ## Aparência do personagem
 

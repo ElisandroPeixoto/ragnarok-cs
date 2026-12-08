@@ -36,4 +36,4 @@ Um mapa com `parent` (prédio, como a Novice Academy) não mostra o mapa da cida
 
 Mapas sem nenhuma área (como o Academy Square) também listam todos os seus NPCs direto em "In the area", sem chips.
 
-O cabeçalho do personagem (avatar, zeny, job/level, HP e a zona) fica num card branco (`MAP_SECTION_BG`) para ler bem sobre a imagem de fundo. Os itens da sidebar têm borda fina e, ao passar o mouse, borda azul e fundo `HOVER_BG`.
+O cabeçalho do personagem (avatar, zeny, job/level, HP e a zona) fica num card próprio, na cor de superfície do tema, para ler bem sobre a imagem de fundo.
