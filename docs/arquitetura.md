@@ -109,6 +109,6 @@ Observações:
 | `sprites/characters/<nome>/`, `sprites/monsters/<nome>/` | sprite sheets de personagens e de monstros, geradas por `tools/ro_to_sheet.py` (`<nome>_sheet.png` + `<nome>.json`) |
 | `skills/` | ícones das skills |
 | `battle_boards/` | fundo do tabuleiro de batalha |
-| `icons/` | ícone do zeny (os demais eram do menu antigo) |
+| `icons/` | ícone do zeny |
 | `fonts/` | fonte Cinzel |
 | raiz | `Logo_bg.png`, `background.png`, `Icon.png` |
