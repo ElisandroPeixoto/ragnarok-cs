@@ -4,8 +4,8 @@ import { useSession } from "../state/session";
 import { Button } from "./ui";
 
 /** Sits the character down to recover HP, or stands them up. */
-export function SitButton({ disabled = false, kind = "bevel", onError }: {
-  disabled?: boolean; kind?: "bevel" | "secondary"; onError?: (message: string) => void;
+export function SitButton({ disabled = false, onError }: {
+  disabled?: boolean; onError?: (message: string) => void;
 }) {
   const { character, update } = useSession();
   const [busy, setBusy] = useState(false);
@@ -20,5 +20,5 @@ export function SitButton({ disabled = false, kind = "bevel", onError }: {
       setBusy(false);
     }
   };
-  return <Button kind={kind} disabled={disabled || busy} onClick={toggle}>{character.sitting ? "Stand" : "Sit"}</Button>;
+  return <Button kind="bevel"disabled={disabled || busy} onClick={toggle}>{character.sitting ? "Stand" : "Sit"}</Button>;
 }

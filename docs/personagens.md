@@ -18,7 +18,7 @@ As telas ficam em `frontend/src/pages/`. O personagem escolhido é guardado por 
 
 ## Criação: `pages/CharCreation.tsx`
 
-- Prévia animada do personagem (`stand_s`).
+- Prévia do personagem com botões para **girar** para a esquerda e a direita: frente (`stand_s`, animada) e os quatro ângulos diagonais (primeiro quadro de `walk_se`, `walk_ne`, `walk_nw`, `walk_sw`).
 - **Male / Female**.
 - **Cabeça**: as setas passam pelas cabeças do sexo escolhido (32 de cada), com o rosto no meio. A lista vem de `GET /api/v1/game/appearance`, e as cabeças vizinhas são montadas antes, para a troca ser imediata.
 - Nome e **Create** → `POST /api/v1/characters/` com `{"name", "gender", "hair"}`. Uma cabeça que não existe é recusada com 422.
@@ -31,14 +31,14 @@ Grade de personagens com o sprite de cada um, HP do selecionado e os botões Cre
 
 ## Perfil: `pages/Profile.tsx`
 
-Saldo de zeny, card do personagem (sprite, botão **Sit/Stand**, nome, classe, level, barras de HP e de EXP), lugar atual com o botão **Enter** e os blocos de atributos, status e skills, ainda vazios.
+Saldo de zeny, card do personagem (sprite, sentado quando o personagem está descansando, nome, classe, level, barras de HP e de EXP), lugar atual com o botão **Enter** e os blocos de atributos, status e skills, ainda vazios.
 
 A barra de EXP, amarelo dourado, mostra a EXP cumulativa (`exp`/`exp_next_level`) e enche conforme o avanço no nível atual (ver [Progressão de level](progressao-de-level.md)), e `MAX` no nível 99.
 
 ## HP e descanso (`backend/core/rest.py`)
 
 - O HP é **persistente**: o personagem sai do combate com o HP que ficou, inclusive quando usa Leave. Com 0 HP não é possível caçar (409).
-- **Sit** (no card do personagem no mapa e no perfil) senta o personagem, que recupera **5 de HP a cada 2 segundos**, até o máximo. **Stand** levanta.
+- **Sit** (no card do personagem, na tela do mapa) senta o personagem, que recupera **5 de HP a cada 2 segundos**, até o máximo. **Stand** levanta.
 - Viajar, navegar ou começar uma caçada levanta o personagem. Não dá para sentar enquanto ele anda, e sentar abandona uma caçada que tenha ficado aberta.
 - O servidor não roda um relógio: guarda o HP e o instante em que o personagem sentou (`sitting_since`) e calcula o HP atual a cada leitura. Por isso a recuperação continua com o jogo fechado. Enquanto o personagem sentado não está com o HP cheio, o cliente o consulta a cada 2 s.
 

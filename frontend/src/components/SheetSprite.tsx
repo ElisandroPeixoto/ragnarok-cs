@@ -11,11 +11,13 @@ interface Props {
   className?: string;
   /** size the sprite as if it were showing this clip, so a seated or walking character is not blown up to `height` */
   scaleBy?: string;
+  /** hold the clip's first frame instead of playing it */
+  still?: boolean;
 }
 
 /** Loops one clip of a sprite sheet, cropped to the clip's box. The frames are stepped by the browser (Web Animations),
  *  so a card costs no JavaScript per frame. */
-export function SheetSprite({ sheet: name, clip: clipName, height, width, className, scaleBy }: Props) {
+export function SheetSprite({ sheet: name, clip: clipName, height, width, className, scaleBy, still }: Props) {
   const sheet = useSheet(name);
   const inner = useRef<HTMLDivElement>(null);
   const clip = sheet?.clips[clipName] ?? (sheet ? Object.values(sheet.clips)[0] : undefined);
@@ -26,7 +28,7 @@ export function SheetSprite({ sheet: name, clip: clipName, height, width, classN
 
   useEffect(() => {
     const element = inner.current;
-    if (!element || !sheet || !clip || typeof element.animate !== "function") return;
+    if (!element || !sheet || !clip || still || typeof element.animate !== "function") return;
     const start = -box[0] * scale;
     const end = -(clip.frames * sheet.frame_w + box[0]) * scale;
     const animation = element.animate(
@@ -34,7 +36,7 @@ export function SheetSprite({ sheet: name, clip: clipName, height, width, classN
       { duration: (clip.frames / clip.fps) * 1000, iterations: Infinity, easing: `steps(${clip.frames}, end)` },
     );
     return () => animation.cancel();
-  }, [sheet, clip, box[0], scale]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sheet, clip, box[0], scale, still]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!sheet || !clip) {
     return <div className={className} style={{ width: width ?? height * 0.6, height }} />;
@@ -83,7 +85,9 @@ export function MonsterSprite({ sheet, width, height }: { sheet: string; width: 
 }
 
 /** The character standing and facing front (selection, creation, profile, inventory). */
-export function JobSprite({ sheet, height, clip = STAND_CLIP }: { sheet: string | null; height: number; clip?: string }) {
+export function JobSprite({ sheet, height, clip = STAND_CLIP, still }: {
+  sheet: string | null; height: number; clip?: string; still?: boolean;
+}) {
   if (!sheet) return <div style={{ height, width: height * 0.5 }} />;
-  return <SheetSprite sheet={sheet} clip={clip} height={height} scaleBy={STAND_CLIP} />;
+  return <SheetSprite sheet={sheet} clip={clip} height={height} scaleBy={STAND_CLIP} still={still} />;
 }

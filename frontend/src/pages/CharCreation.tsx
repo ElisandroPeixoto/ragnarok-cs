@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, RotateCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { characters, game } from "../api/endpoints";
 import { ApiError } from "../api/client";
@@ -11,12 +11,17 @@ import type { Appearance, Gender } from "../types";
 
 const GENDER_LABELS: Record<Gender, string> = { male: "Male", female: "Female" };
 
+// The angles the sheets have, going around the character. Only the front has a standing pose; the others show the
+// first frame of the walk, which is the character at rest seen from that side.
+const ANGLES = ["stand_s", "walk_se", "walk_ne", "walk_nw", "walk_sw"];
+
 export default function CharCreation() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [appearance, setAppearance] = useState<Appearance | null>(null);
   const [gender, setGender] = useState<Gender>("male");
   const [index, setIndex] = useState(0);
+  const [angle, setAngle] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -27,6 +32,8 @@ export default function CharCreation() {
   const hairs = appearance?.genders.find((entry) => entry.id === gender)?.hairs ?? [];
   const current = hairs[Math.min(index, hairs.length - 1)];
   const step = (delta: number) => setIndex((value) => (value + delta + hairs.length) % hairs.length);
+
+  const turn = (delta: number) => setAngle((value) => (value + delta + ANGLES.length) % ANGLES.length);
 
   // the neighbours are made ready ahead, so the arrows change the picture at once
   useEffect(() => {
@@ -56,7 +63,17 @@ export default function CharCreation() {
     <CenterLayout>
       <h1 className="page-title">Character Creation</h1>
       <form className="creation" onSubmit={create}>
-        <div className="preview">{current ? <JobSprite sheet={current.sheet} height={140} /> : <Spinner />}</div>
+        <div className="turntable">
+          <button type="button" aria-label="Rotate left" title="Rotate left" disabled={!current} onClick={() => turn(-1)}>
+            <RotateCcw size={18} />
+          </button>
+          <div className="preview">
+            {current ? <JobSprite sheet={current.sheet} height={140} clip={ANGLES[angle]} still={angle > 0} /> : <Spinner />}
+          </div>
+          <button type="button" aria-label="Rotate right" title="Rotate right" disabled={!current} onClick={() => turn(1)}>
+            <RotateCw size={18} />
+          </button>
+        </div>
 
         <div className="segmented" role="group" aria-label="Gender">
           {(appearance?.genders ?? []).map((entry) => (
@@ -70,8 +87,6 @@ export default function CharCreation() {
           <HeadAvatar head={current?.head} className="hair-face" />
           <button type="button" aria-label="Next head" disabled={!current} onClick={() => step(1)}><ChevronRight size={20} /></button>
         </div>
-        <small className="muted">{current ? `Head ${Math.min(index, hairs.length - 1) + 1} of ${hairs.length}` : " "}</small>
-
         <label htmlFor="name">Name:</label>
         <input id="name" value={name} maxLength={24} autoFocus autoComplete="off"
                onChange={(e) => setName(e.target.value)} />
