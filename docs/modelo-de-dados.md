@@ -136,7 +136,7 @@ Relação: `skill_links` → `MonsterSkillModel`, ordenado por `slot`.
 | `background_image` | String, opcional | a imagem de fundo da tela do mapa (fica a 15% de opacidade atrás do conteúdo), em `assets/maps/backgrounds/`; `NULL` = só a cor de fundo |
 | `about` | Text | descrição, ainda não exibida |
 | `parent_map_id` | String, opcional (FK `maps.id`) | só em prédios: o mapa em que ele fica (ex.: `academy` → `academy_square`). A tela mostra o nome desse mapa (com ícone de localização) sob o título, mostra só a imagem do mapa como ícone do lugar (tela interna) e a viagem de ida e volta é instantânea |
-| `zone` | String(30) | `"safe"`, `"hostile_passive"` ou `"hostile_aggressive"`; só `"safe"` tem indicação ("Safe Zone" no topo da tela do mapa e nas rotas que levam a ele); as outras zonas não mostram nada |
+| `zone` | String(30) | `"safe"`, `"hostile_passive"` ou `"hostile_aggressive"`; só `"safe"` tem indicação ("Safe Zone" no card de título do mapa e nas rotas que levam a ele); as outras zonas não mostram nada |
 
 Relações (todas `lazy="selectin"`): `npcs`, `places` (ordenados por `slot`), `monster_spawns`, `connections`.
 

@@ -4,7 +4,7 @@ import { ArrowUpRight, Compass, Building2, PawPrint, Route as RouteIcon, ShieldC
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
-import { HeadAvatar, MonsterSprite, SheetSprite, SIT_CLIP, STAND_CLIP, WALK_CLIP } from "../components/SheetSprite";
+import { MonsterSprite, SheetSprite, SIT_CLIP, STAND_CLIP, WALK_CLIP } from "../components/SheetSprite";
 import { SitButton } from "../components/SitButton";
 import { TownMap } from "../components/TownMap";
 import { Button, Centered, Spinner, StatusBar, Window } from "../components/ui";
@@ -12,7 +12,7 @@ import { RequireCharacter } from "../components/RequireCharacter";
 import { BattleResultDialog } from "../dialogs/BattleResultDialog";
 import { PortDialog } from "../dialogs/PortDialog";
 import { TradeDialog } from "../dialogs/TradeDialog";
-import { assetUrl, formatZeny } from "../lib/format";
+import { assetUrl } from "../lib/format";
 import { buildRoutes, defaultAreaId, npcsHere, placeIcon, type Route } from "../lib/places";
 import { useSession } from "../state/session";
 import type { BattleResult, Character, GameMap, Npc, Place } from "../types";
@@ -22,27 +22,13 @@ function ZoneTag({ zone }: { zone: string }) {
   return zone === "safe" ? <span className="zone-tag"><ShieldCheck size={14} /> Safe Zone</span> : null;
 }
 
-function MapHeader({ character, zone }: { character: Character; zone: string }) {
-  return (
-    <Window className="map-header" bodyClassName="map-header-body">
-      <div className="identity">
-        <HeadAvatar head={character.head} className="avatar" />
-        <div>
-          <strong className="char-name">{character.name}</strong>
-          <div className="muted gold"><img src={assetUrl("icons/zeny.png")} width={11} height={12} alt="" /> {formatZeny(character.zeny)}</div>
-          <div className="stat">{character.job} - Lv: {character.level}</div>
-          <div className="stat">HP: {character.hp}/{character.max_hp}</div>
-        </div>
-      </div>
-      {zone === "safe" && <div className="zone-pill"><ZoneTag zone={zone} /></div>}
-    </Window>
-  );
-}
-
 function TitleCard({ map }: { map: GameMap }) {
   return (
     <header className="title-card">
-      <h1>{map.name}</h1>
+      <div className="title-row">
+        <h1>{map.name}</h1>
+        {map.zone === "safe" && <span className="zone-pill"><ZoneTag zone={map.zone} /></span>}
+      </div>
       {map.level_range && map.level_range !== "-" && <div>Recommended Level: {map.level_range}</div>}
       {map.parent_map && <div className="parent"><Building2 size={14} /> {map.parent_map.name}</div>}
     </header>
@@ -202,7 +188,6 @@ function MapScreen({ map }: { map: GameMap }) {
   return (
     <GameLayout background={map.background_image}>
       <div className="page-content map-page">
-        <MapHeader character={character!} zone={map.zone} />
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className={`map-grid ${indoor ? "indoor" : ""}`}>
           <div className="map-left">

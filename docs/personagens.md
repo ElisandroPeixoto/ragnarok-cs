@@ -31,7 +31,7 @@ Grade de personagens com o sprite de cada um, HP do selecionado e os botões Cre
 
 ## Perfil: `pages/Profile.tsx`
 
-Saldo de zeny, card do personagem (sprite, sentado quando o personagem está descansando, nome, classe, level, barras de HP e de EXP), lugar atual com o botão **Enter** e os blocos de atributos, status e skills, ainda vazios.
+Card do personagem (sprite, sentado quando o personagem está descansando, nome, classe, level, barras de HP e de EXP), lugar atual com o botão **Enter** e os blocos de atributos, status e skills, ainda vazios.
 
 A barra de EXP, amarelo dourado, mostra a EXP cumulativa (`exp`/`exp_next_level`) e enche conforme o avanço no nível atual (ver [Progressão de level](progressao-de-level.md)), e `MAX` no nível 99.
 
@@ -44,7 +44,7 @@ A barra de EXP, amarelo dourado, mostra a EXP cumulativa (`exp`/`exp_next_level`
 
 ## Menu: `frontend/src/components/Layout.tsx`
 
-Aparece no perfil, no inventário, nos mapas e na batalha: barra lateral de 232 px (64 px recolhida) com o card do personagem, os grupos **Character**, **World** e **Game**, o botão de tema claro/escuro e o de recolher. Abaixo de 760 px vira uma barra inferior com rolagem lateral. Itens com ação:
+Aparece no perfil, no inventário, nos mapas e na batalha: barra lateral de 232 px (64 px recolhida) com o card do personagem (rosto, nome, level, classe e zeny; no celular o zeny aparece no inventário, no comércio e no porto), os grupos **Character**, **World** e **Game**, o botão de tema claro/escuro e o de recolher. Abaixo de 760 px vira uma barra inferior com rolagem lateral. Itens com ação:
 - **Profile** → `/profile`
 - **Inventory** → `/inventory`
 - **Current Map** → `/map/<mapa atual do personagem>`
@@ -54,7 +54,7 @@ Os itens Quests, World Map, Instances e Wiki ainda **não fazem nada**.
 
 ## Aparência do personagem
 
-Um personagem é desenhado com duas sheets, **corpo** (classe + sexo, com a arma) e **cabeça** (número + sexo). A API manda `sheet` no formato `"<corpo>+<cabeça>"` (ex.: `novice_female+7_female`) e `head`, usada para o rosto no menu, no topo do mapa e no card da batalha. A montagem é descrita em [Sprites e animação](sprites-e-animacao.md).
+Um personagem é desenhado com duas sheets, **corpo** (classe + sexo, com a arma) e **cabeça** (número + sexo). A API manda `sheet` no formato `"<corpo>+<cabeça>"` (ex.: `novice_female+7_female`) e `head`, usada para o rosto no menu e no card da batalha. A montagem é descrita em [Sprites e animação](sprites-e-animacao.md).
 
 ## O que ainda não existe
 

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { assetUrl } from "../lib/format";
+import { assetUrl, formatZeny } from "../lib/format";
 import { useTheme } from "../lib/theme";
 import { useSession } from "../state/session";
 import { MenuIcon, type MenuIconName } from "./MenuIcon";
@@ -67,11 +67,14 @@ function Sidebar() {
     <>
       <nav className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Main">
         {character && (
-          <div className="side-character" title={character.name}>
+          <div className="side-character" title={`${character.name} · ${formatZeny(character.zeny)}`}>
             <HeadAvatar head={character.head} className="side-avatar" />
             <div className="side-who">
               <strong>{character.name}</strong>
               <small>Lv. {character.level} · {character.job}</small>
+              <small className="side-zeny">
+                <img src={assetUrl("icons/zeny.png")} width={11} height={12} alt="" />{formatZeny(character.zeny)}
+              </small>
             </div>
           </div>
         )}

@@ -4,7 +4,7 @@ import { Info, MapPin, User, Zap } from "lucide-react";
 import { maps } from "../api/endpoints";
 import { GameLayout } from "../components/Layout";
 import { JobSprite, SIT_CLIP, STAND_CLIP } from "../components/SheetSprite";
-import { Button, StatusBar, Window, ZenyAmount } from "../components/ui";
+import { Button, StatusBar, Window } from "../components/ui";
 import { assetUrl } from "../lib/format";
 import { useSession } from "../state/session";
 import { RequireCharacter } from "../components/RequireCharacter";
@@ -25,7 +25,6 @@ function ProfileContent() {
   return (
     <GameLayout>
       <div className="page-content">
-        <div className="top-bar"><span className="zeny-badge"><ZenyAmount zeny={character.zeny} /></span></div>
         <div className="profile-grid">
           <Window title="Character" icon={User} className="profile-character" bodyClassName="center-col">
             <JobSprite sheet={character.sheet} height={190} clip={character.sitting ? SIT_CLIP : STAND_CLIP} />
