@@ -60,7 +60,7 @@ Detalhes:
 
 O painel abre numa tela de login. A senha vem da variável de ambiente `ADMIN_PASSWORD` do backend:
 
-- **Desenvolvimento**: no arquivo `backend/.env` (ignorado pelo git; o modelo é `backend/.env.example`). Depois de mudar, reinicie o backend.
+- **Desenvolvimento**: no arquivo `backend/.env` (ignorado pelo git; crie-o com a linha `ADMIN_PASSWORD=sua-senha`). Depois de mudar, reinicie o backend.
 - **Produção**: variável `ADMIN_PASSWORD` no Environment do serviço no Render (ver [Deploy](deploy.md)).
 
 Sem a variável, a API de administração recusa tudo (503) e o painel não abre. O navegador guarda a senha só na aba aberta (`sessionStorage`); **Sign out** a apaga. Cada tentativa errada demora 1 segundo, mas não há bloqueio por tentativas: use uma senha longa.
