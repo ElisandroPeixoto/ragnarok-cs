@@ -1,24 +1,47 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { characters } from "../api/endpoints";
+import { characters, game } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { CenterLayout } from "../components/Layout";
-import { JobSprite } from "../components/SheetSprite";
-import { Button } from "../components/ui";
+import { HeadAvatar, JobSprite } from "../components/SheetSprite";
+import { Button, Spinner } from "../components/ui";
+import { loadSheet } from "../lib/sheets";
+import type { Appearance, Gender } from "../types";
+
+const GENDER_LABELS: Record<Gender, string> = { male: "Male", female: "Female" };
 
 export default function CharCreation() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  const [appearance, setAppearance] = useState<Appearance | null>(null);
+  const [gender, setGender] = useState<Gender>("male");
+  const [index, setIndex] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    game.appearance().then(setAppearance).catch(() => setError("Could not reach the server. Wait a moment and reload."));
+  }, []);
+
+  const hairs = appearance?.genders.find((entry) => entry.id === gender)?.hairs ?? [];
+  const current = hairs[Math.min(index, hairs.length - 1)];
+  const step = (delta: number) => setIndex((value) => (value + delta + hairs.length) % hairs.length);
+
+  // the neighbours are made ready ahead, so the arrows change the picture at once
+  useEffect(() => {
+    if (!hairs.length) return;
+    for (const delta of [1, -1]) loadSheet(hairs[(index + delta + hairs.length) % hairs.length].sheet);
+  }, [appearance, gender, index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return setError("Type a name for your character.");
+    if (!current) return;
     setError("");
     setBusy(true);
     try {
-      await characters.create(name.trim());
+      await characters.create(name.trim(), gender, current.hair);
       navigate("/characters");
     } catch (e) {
       setError(e instanceof ApiError && e.status > 0
@@ -33,13 +56,28 @@ export default function CharCreation() {
     <CenterLayout>
       <h1 className="page-title">Character Creation</h1>
       <form className="creation" onSubmit={create}>
-        <div className="preview"><JobSprite sheet="novice" height={133} /></div>
+        <div className="preview">{current ? <JobSprite sheet={current.sheet} height={140} /> : <Spinner />}</div>
+
+        <div className="segmented" role="group" aria-label="Gender">
+          {(appearance?.genders ?? []).map((entry) => (
+            <button key={entry.id} type="button" aria-pressed={gender === entry.id}
+                    onClick={() => setGender(entry.id)}>{GENDER_LABELS[entry.id]}</button>
+          ))}
+        </div>
+
+        <div className="hair-picker" role="group" aria-label="Head">
+          <button type="button" aria-label="Previous head" disabled={!current} onClick={() => step(-1)}><ChevronLeft size={20} /></button>
+          <HeadAvatar head={current?.head} className="hair-face" />
+          <button type="button" aria-label="Next head" disabled={!current} onClick={() => step(1)}><ChevronRight size={20} /></button>
+        </div>
+        <small className="muted">{current ? `Head ${Math.min(index, hairs.length - 1) + 1} of ${hairs.length}` : " "}</small>
+
         <label htmlFor="name">Name:</label>
         <input id="name" value={name} maxLength={24} autoFocus autoComplete="off"
                onChange={(e) => setName(e.target.value)} />
         <p className="error-text" role="alert">{error}</p>
         <div className="row">
-          <Button kind="secondary" type="submit" disabled={busy} style={{ width: 140, height: 44 }}>
+          <Button kind="secondary" type="submit" disabled={busy || !current} style={{ width: 140, height: 44 }}>
             {busy ? "..." : "Create"}
           </Button>
           <Button onClick={() => navigate("/characters")} style={{ width: 140, height: 44 }}>Back</Button>

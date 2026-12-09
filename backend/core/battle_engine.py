@@ -149,6 +149,13 @@ def new_battle(character_id: int, map_id: str, hero: dict, skills: dict, monster
     return battle
 
 
+def discard_for(character_id: int) -> None:
+    """Drops the character's unfinished hunts, so that an old one can no longer touch their HP"""
+    for battle_id, battle in list(BATTLES.items()):
+        if battle.character_id == character_id and battle.winner is None:
+            del BATTLES[battle_id]
+
+
 # ---------- movement ----------
 def find_path(battle: Battle, unit_id: str, col: int, row: int) -> list[tuple[int, int]] | None:
     """Shortest path (BFS) to the tile, avoiding obstacles and living units.

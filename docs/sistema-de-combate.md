@@ -23,6 +23,7 @@ sequenceDiagram
 ## Regras (servidor)
 
 - **Unidades**: dicts com `name`, `team`, `level`, `sheet`, `avatar`, `ai`, `hp`/`max_hp`, `ap`/`max_ap`, `skills`, `col`, `row`, `facing`. O herói é `hero`; os monstros, `monster_1`, `monster_2`…
+- **HP do herói**: começa com o HP atual do personagem (0 impede a caçada) e é gravado no banco sempre que ele leva dano. Para recuperar, o personagem senta ([Personagens](personagens.md#hp-e-descanso-backendcorerestpy)).
 - **Posições iniciais**: herói na coluna 0; monstros nas colunas 7–9; linha sorteada, sem repetir tile.
 - **Ordem**: o herói joga primeiro em cada rodada, depois os monstros vivos; `begin_round` remove os mortos.
 - **Movimento** (`find_path`, `reachable_tiles`, `can_move`, `perform_move`): 1 AP por tile do menor caminho em 4 direções (BFS), contornando tiles bloqueados e unidades vivas.
@@ -43,5 +44,5 @@ sequenceDiagram
 ## Fim da batalha
 
 - Com `winner`, depois de a animação final terminar, o cliente chama `POST /battles/{id}/finish` e volta ao mapa com o resultado (`dialogs/BattleResultDialog.tsx`): **"Victory!"** (dourado) ou **"Defeat"** (vermelho), dano causado a cada monstro, dano recebido, EXP, novo nível e itens dropados.
-- **Vitória** paga a EXP de todos os monstros mortos e sorteia os drops (`core/settlement.py`); **derrota** tira 20% da EXP do nível atual (sem perder nível); **Leave** (`DELETE`) não paga nem cobra nada.
-- HP e zeny do personagem não mudam; só EXP, nível e itens.
+- **Vitória** paga a EXP de todos os monstros mortos e sorteia os drops (`core/settlement.py`); **derrota** tira 20% da EXP do nível atual (sem perder nível); **Leave** (`DELETE`) não paga nem cobra EXP.
+- O HP fica como terminou o combate (derrota = 0); o zeny não muda.

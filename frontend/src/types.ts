@@ -1,5 +1,11 @@
 // Shapes of what the backend sends (docs/endpoints-backend.md). The client has no game rules: it only shows these.
 
+export type Gender = "male" | "female";
+
+export interface Appearance {
+  genders: { id: Gender; hairs: { hair: number; head: string; sheet: string }[] }[];
+}
+
 export interface Character {
   id: number;
   name: string;
@@ -12,8 +18,13 @@ export interface Character {
   zeny: number;
   current_map: string;
   current_map_id: string;
+  /** "<body sheet>+<head sheet>" */
   sheet: string | null;
   avatar: string | null;
+  head: string | null;
+  gender: Gender;
+  hair: number;
+  sitting: boolean;
   exp_progress: number;
   exp_needed: number;
   exp_next_level: number;
@@ -107,6 +118,8 @@ export interface Clip {
   loop: boolean;
   hold_last?: boolean;
   box?: [number, number, number, number] | null; // x, y, w, h of the drawn area inside the frame
+  /** body sheets: per frame, how far the head moves from where the head sheet draws it */
+  head_offset?: [number, number][];
 }
 
 export interface SheetData {
@@ -134,6 +147,8 @@ export interface BattleUnit {
   team: "player" | "enemy";
   sheet: string;
   avatar?: string | null;
+  /** the hero's head sheet */
+  head?: string | null;
   ai?: string | null;
   level: number;
   offset_x: number;

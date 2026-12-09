@@ -1,0 +1,279 @@
+{
+  "src": "sprites/characters/31_male/31_male_sheet.png",
+  "frame_w": 86,
+  "frame_h": 104,
+  "cols": 9,
+  "rows": 22,
+  "anchor_x": 43,
+  "anchor_y": 82,
+  "clips": {
+    "idle_se": {
+      "row": 0,
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "box": [
+        33,
+        2,
+        29,
+        40
+      ]
+    },
+    "idle_sw": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "box": [
+        26,
+        2,
+        29,
+        40
+      ]
+    },
+    "idle_nw": {
+      "row": 2,
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "box": [
+        35,
+        2,
+        24,
+        41
+      ]
+    },
+    "idle_ne": {
+      "row": 3,
+      "frames": 6,
+      "fps": 10.0,
+      "loop": true,
+      "box": [
+        27,
+        2,
+        24,
+        41
+      ]
+    },
+    "walk_se": {
+      "row": 4,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        30,
+        1,
+        29,
+        37
+      ]
+    },
+    "walk_sw": {
+      "row": 5,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        29,
+        1,
+        29,
+        37
+      ]
+    },
+    "walk_nw": {
+      "row": 6,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        30,
+        3,
+        24,
+        38
+      ]
+    },
+    "walk_ne": {
+      "row": 7,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        32,
+        3,
+        24,
+        38
+      ]
+    },
+    "attack_se": {
+      "row": 8,
+      "frames": 9,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        30,
+        11,
+        42,
+        41
+      ]
+    },
+    "attack_sw": {
+      "row": 9,
+      "frames": 9,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        16,
+        11,
+        42,
+        41
+      ]
+    },
+    "attack_nw": {
+      "row": 10,
+      "frames": 9,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        25,
+        9,
+        38,
+        41
+      ]
+    },
+    "attack_ne": {
+      "row": 11,
+      "frames": 9,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        23,
+        9,
+        38,
+        41
+      ]
+    },
+    "hurt_se": {
+      "row": 12,
+      "frames": 3,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        32,
+        15,
+        35,
+        30
+      ]
+    },
+    "hurt_sw": {
+      "row": 13,
+      "frames": 3,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        19,
+        15,
+        37,
+        30
+      ]
+    },
+    "hurt_nw": {
+      "row": 14,
+      "frames": 3,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        26,
+        10,
+        35,
+        35
+      ]
+    },
+    "hurt_ne": {
+      "row": 15,
+      "frames": 3,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        25,
+        10,
+        35,
+        35
+      ]
+    },
+    "dead_se": {
+      "row": 16,
+      "frames": 1,
+      "fps": 10.0,
+      "loop": false,
+      "hold_last": true,
+      "box": [
+        10,
+        47,
+        24,
+        18
+      ]
+    },
+    "dead_sw": {
+      "row": 17,
+      "frames": 1,
+      "fps": 10.0,
+      "loop": false,
+      "hold_last": true,
+      "box": [
+        52,
+        47,
+        24,
+        18
+      ]
+    },
+    "dead_nw": {
+      "row": 18,
+      "frames": 1,
+      "fps": 10.0,
+      "loop": false,
+      "hold_last": true,
+      "box": [
+        63,
+        79,
+        22,
+        24
+      ]
+    },
+    "dead_ne": {
+      "row": 19,
+      "frames": 1,
+      "fps": 10.0,
+      "loop": false,
+      "hold_last": true,
+      "box": [
+        1,
+        79,
+        22,
+        24
+      ]
+    },
+    "stand_s": {
+      "row": 20,
+      "frames": 3,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        30,
+        1,
+        30,
+        34
+      ]
+    },
+    "sit_s": {
+      "row": 21,
+      "frames": 3,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        30,
+        20,
+        30,
+        34
+      ]
+    }
+  }
+}

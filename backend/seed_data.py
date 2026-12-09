@@ -21,6 +21,7 @@ from models.monster_drop_model import MonsterDropModel
 from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from core.inventory_rules import can_hold, free_bag_slot
 from core.level_progression import MAX_EXP, level_for_exp
+from core.migrations import add_missing_columns
 
 
 """
@@ -285,6 +286,7 @@ async def seed() -> None:
             await conn.exec_driver_sql("DELETE FROM character_items")
             await conn.exec_driver_sql("DROP TABLE items")
         await conn.run_sync(DBBaseModel.metadata.create_all)
+        await conn.run_sync(add_missing_columns)
         if sqlite:   # older SQLite files are migrated in place; Postgres is created fresh by create_all above
             # monsters used to store a GIF in "image"; drop it from older databases (keeps characters)
             columns = [row[1] for row in (await conn.exec_driver_sql("PRAGMA table_info(monsters)")).fetchall()]

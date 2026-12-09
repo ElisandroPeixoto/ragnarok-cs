@@ -23,7 +23,7 @@ export default function ClassesPage({ jobs, setJobs, characters, options, sheets
             <button key={job.name} type="button" className={`card ${job.name === selectedName ? "selected" : ""}`}
                     onClick={() => { setSelectedName(job.name); scrollToDetails(); }}>
               <div className="card-sprite tall">
-                <SpritePreview sheet={sheets[`characters/${job.sheet}`]} clip="stand_s" />
+                <SpritePreview sheet={sheets[`characters/${job.sheet}_male`]} head={sheets["characters/1_male"]} clip="stand_s" />
               </div>
               <strong>{job.name}</strong>
               <span className="muted">{characters.filter((c) => c.job === job.name).length} characters</span>
@@ -53,7 +53,7 @@ function ClassDetails({ job, options, sheets, notify, onSaved }) {
   const changes = changedFields(saved, draft);
   const dirty = Object.keys(changes).length > 0;
   const set = (key) => (value) => setDraft((current) => ({ ...current, [key]: value }));
-  const sheet = sheets[`characters/${draft.sheet}`];
+  const sheet = sheets[`characters/${draft.sheet}_male`];
   const shownClip = clip && sheet?.clips?.[clip] ? clip : defaultClip(sheet);
 
   async function save() {
@@ -74,7 +74,7 @@ function ClassDetails({ job, options, sheets, notify, onSaved }) {
             footer={<><span>Class {job.name}</span><span>RAGNAROK CHAOS SAGA</span></>}>
       <div className="details-hero">
         <div className="portrait large">
-          <SpritePreview sheet={sheet} clip={shownClip} scale={1.4} />
+          <SpritePreview sheet={sheet} head={sheets["characters/1_male"]} clip={shownClip} scale={1.4} />
         </div>
         <div className="hero-stats">
           <SelectField label="Sprite sheet" value={draft.sheet} onChange={(value) => { set("sheet")(value); setClip(null); }}

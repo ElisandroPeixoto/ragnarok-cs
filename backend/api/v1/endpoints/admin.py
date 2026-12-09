@@ -29,6 +29,7 @@ from core.seed_export import build_seed
 
 
 from core import sprites
+from core.rest import stand_up, sit_down
 
 router = APIRouter()
 
@@ -65,10 +66,20 @@ def invalid(detail: str):
 
 
 def list_sheets(group: str) -> list[str]:
+    """What a monster or a class can pick: monster sheet names, or body names without the gender"""
+    if group == "characters":
+        return sprites.list_job_sheets()
     folder = ASSETS_DIR / "sprites" / group
     if not folder.is_dir():
         return []
     return sorted(path.name for path in folder.iterdir() if (path / f"{path.name}.json").is_file())
+
+
+def character_sheet_names() -> list[str]:
+    """Every body and head sheet on disk"""
+    bodies = [sprites.body_name(job, gender) for job in sprites.list_job_sheets() for gender in sprites.GENDERS]
+    heads = [sprites.head_name(hair, gender) for gender in sprites.GENDERS for hair in sprites.list_heads(gender)]
+    return [name for name in (*bodies, *heads) if sprites.find_sheet_file(name)]
 
 
 def list_images(folder: str) -> list[str]:
@@ -128,13 +139,17 @@ async def admin_update_character(character_id: int, update: AdminCharacterUpdate
     if "exp" in values:
         values["exp"] = min(values["exp"], MAX_EXP)
         character.level = level_for_exp(values["exp"])
+    # an HP edit replaces what a seated character had recovered, and they keep sitting from there
+    was_sitting = character.sitting
+    stand_up(character)
     for field, value in values.items():
         setattr(character, field, value)
     if character.hp > character.max_hp:
         character.hp = character.max_hp
+    if was_sitting:
+        sit_down(character)
     await db.commit()
-    await db.refresh(character)
-    return character
+    return await db.get(CharacterModel, character_id, populate_existing=True)
 
 
 # ---------- monsters ----------
@@ -252,9 +267,8 @@ async def admin_sprites():
     """Every sheet on disk with its JSON (frame size, anchor, clips), for the previews"""
     sheets = []
     for group in SPRITE_GROUPS:
-        for name in list_sheets(group):
-            data = json.loads((ASSETS_DIR / "sprites" / group / name / f"{name}.json").read_text(encoding="utf-8"))
-            sheets.append({"group": group, "name": name, "json": data})
+        for name in (character_sheet_names() if group == "characters" else list_sheets(group)):
+            sheets.append({"group": group, "name": name, "json": sprites.get_sheet(name)})
     return sheets
 
 
@@ -275,8 +289,16 @@ async def admin_upload_sprite(group: str, name: str, upload: SpriteUpload):
     missing = [key for key in ("frame_w", "frame_h", "anchor_x", "anchor_y", "clips") if key not in data]
     if missing:
         raise invalid(f"The JSON is missing: {', '.join(missing)}")
-    data["src"] = f"sprites/{group}/{name}/{name}_sheet.png"
     folder = ASSETS_DIR / "sprites" / group / name
+    if group == "characters":
+        # <hair number>_<gender> is a head, anything else a body; an existing sheet is replaced where it is
+        gender = name.rsplit("_", 1)[-1]
+        if gender not in sprites.GENDERS:
+            raise invalid("A character sheet name ends with _male or _female (e.g. novice_male, 5_female)")
+        existing = sprites.find_sheet_file(name)
+        kind = "heads" if re.fullmatch(rf"\d+_{gender}", name) else "jobs"
+        folder = existing.parent if existing else sprites.character_dir(gender, kind) / name
+    data["src"] = (folder / f"{name}_sheet.png").relative_to(ASSETS_DIR).as_posix()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}_sheet.png").write_bytes(png)
     (folder / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")

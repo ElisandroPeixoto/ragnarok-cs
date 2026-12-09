@@ -4,6 +4,7 @@ import { assetUrl } from "../lib/format";
 import { useTheme } from "../lib/theme";
 import { useSession } from "../state/session";
 import { MenuIcon, type MenuIconName } from "./MenuIcon";
+import { HeadAvatar } from "./SheetSprite";
 
 interface Item { icon: MenuIconName; label: string; short?: string; to?: string }
 
@@ -67,7 +68,7 @@ function Sidebar() {
       <nav className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Main">
         {character && (
           <div className="side-character" title={character.name}>
-            <div className="side-avatar" style={character.avatar ? { backgroundImage: `url(${assetUrl(character.avatar)})` } : undefined} />
+            <HeadAvatar head={character.head} className="side-avatar" />
             <div className="side-who">
               <strong>{character.name}</strong>
               <small>Lv. {character.level} · {character.job}</small>

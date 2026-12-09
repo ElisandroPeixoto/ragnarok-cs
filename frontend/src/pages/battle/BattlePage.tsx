@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { battles } from "../../api/endpoints";
+import { battles, characters } from "../../api/endpoints";
 import { GameLayout } from "../../components/Layout";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { Button, Centered, Spinner } from "../../components/ui";
@@ -12,9 +12,15 @@ import { useBattle } from "./useBattle";
 
 function BattleScreen({ battleId, initial }: { battleId: string; initial: BattleReply | null }) {
   const navigate = useNavigate();
-  const { update, setResult } = useSession();
+  const { character, update, setResult } = useSession();
   const [selected, setSelected] = useState<string | null>(null);
   const [mapId, setMapId] = useState(initial?.state.map_id ?? null);
+
+  // however the player leaves (Leave, the menu, Back), the character comes out with the HP the hunt left them
+  const characterId = character?.id;
+  useEffect(() => () => {
+    if (characterId !== undefined) characters.get(characterId).then(update).catch(() => {});
+  }, [characterId, update]);
 
   const leaveTo = useCallback((id: string | null) => navigate(id ? `/map/${id}` : "/profile", { replace: true }), [navigate]);
 

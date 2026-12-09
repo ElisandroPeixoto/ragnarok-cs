@@ -36,6 +36,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .finally(() => setReady(true));
   }, []);
 
+  // a seated character recovers HP on the server: ask for it while there is something to recover
+  const resting = character && character.sitting && character.hp < character.max_hp ? character.id : null;
+  useEffect(() => {
+    if (resting === null) return;
+    const timer = window.setInterval(() => {
+      characters.get(resting)
+        // ignored if, meanwhile, the character stood up or another one was chosen
+        .then((next) => setCharacter((current) => (current && current.id === next.id && current.sitting ? next : current)))
+        .catch(() => {});
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [resting]);
+
   const select = useCallback((next: Character | null) => {
     if (next) localStorage.setItem(KEY, String(next.id));
     else localStorage.removeItem(KEY);

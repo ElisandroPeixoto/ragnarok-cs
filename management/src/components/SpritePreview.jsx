@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { assetUrl } from "../api.js";
 
-// Plays one clip of a sprite sheet made by tools/ro_to_sheet.py: the sheet is a grid of frame_w x frame_h cells,
-// one row per clip; the frames advance at the clip's fps (looping clips restart, the others hold the last frame).
-export default function SpritePreview({ sheet, clip, scale = 1, className = "" }) {
+// Plays one clip of a sprite sheet: the sheet is a grid of frame_w x frame_h cells, one row per clip; the frames
+// advance at the clip's fps (looping clips restart, the others hold the last frame). A character is a body sheet with a
+// `head` sheet on top: same clips, both laid out around the feet (anchor_x, anchor_y).
+export default function SpritePreview({ sheet, head, clip, scale = 1, className = "" }) {
   const clipData = sheet?.clips?.[clip] ?? Object.values(sheet?.clips ?? {})[0];
   const [frame, setFrame] = useState(0);
 
@@ -22,19 +23,31 @@ export default function SpritePreview({ sheet, clip, scale = 1, className = "" }
   if (!sheet || !clipData) {
     return <div className={`sprite-missing ${className}`}>no sheet</div>;
   }
-  const width = sheet.frame_w * scale;
-  const height = sheet.frame_h * scale;
+  const style = (layer, data, column) => {
+    const width = layer.frame_w * scale;
+    const height = layer.frame_h * scale;
+    return {
+      width,
+      height,
+      backgroundImage: `url(${assetUrl(layer.src)})`,
+      backgroundSize: `${layer.cols * width}px ${layer.rows * height}px`,
+      backgroundPosition: `-${column * width}px -${data.row * height}px`,
+    };
+  };
+  const headClip = head?.clips?.[clip] ?? head?.clips?.stand_s;
+  if (!headClip) {
+    return <div className={`sprite ${className}`} style={style(sheet, clipData, frame)} />;
+  }
+  const [dx, dy] = clipData.head_offset?.[frame] ?? [0, 0];
   return (
-    <div
-      className={`sprite ${className}`}
-      style={{
-        width,
-        height,
-        backgroundImage: `url(${assetUrl(sheet.src)})`,
-        backgroundSize: `${sheet.cols * width}px ${sheet.rows * height}px`,
-        backgroundPosition: `-${frame * width}px -${clipData.row * height}px`,
-      }}
-    />
+    <div className={`sprite ${className}`} style={{ ...style(sheet, clipData, frame), position: "relative" }}>
+      <div className="sprite" style={{
+        ...style(head, headClip, Math.min(frame, headClip.frames - 1)),
+        position: "absolute",
+        left: (sheet.anchor_x - head.anchor_x + dx) * scale,
+        top: (sheet.anchor_y - head.anchor_y + dy) * scale,
+      }} />
+    </div>
   );
 }
 

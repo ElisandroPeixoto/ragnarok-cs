@@ -16,7 +16,7 @@ export default function SpritesPage({ spriteList, onUploaded, monsters, jobs, no
 
   const usedBy = (entry) => (entry.group === "monsters"
     ? monsters.filter((monster) => monster.sheet === entry.name).map((monster) => monster.name)
-    : jobs.filter((job) => job.sheet === entry.name).map((job) => job.name));
+    : jobs.filter((job) => entry.name === `${job.sheet}_male` || entry.name === `${job.sheet}_female`).map((job) => job.name));
 
   return (
     <div className="page-grid">
@@ -130,7 +130,8 @@ function UploadForm({ notify, onUploaded }) {
   return (
     <form className="upload" onSubmit={upload}>
       <h3 className="section-title">Upload a sheet</h3>
-      <p className="note">Files made by tools/ro_to_sheet.py. Using an existing name replaces that sheet.</p>
+      <p className="note">The sheet PNG and its JSON. Using an existing name replaces that sheet. Character names end with _male or
+        _female: <code>5_female</code> is a head, <code>novice_male</code> a body.</p>
       <SelectField label="Group" value={group} onChange={setGroup}
                    options={[{ value: "monsters", label: "Monsters" }, { value: "characters", label: "Classes" }]} />
       <FieldRow label="Name" hint="lowercase, digits and _">

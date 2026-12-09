@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Info, MapPin, User, Zap } from "lucide-react";
 import { maps } from "../api/endpoints";
 import { GameLayout } from "../components/Layout";
-import { JobSprite } from "../components/SheetSprite";
+import { JobSprite, SIT_CLIP, STAND_CLIP } from "../components/SheetSprite";
+import { SitButton } from "../components/SitButton";
 import { Button, StatusBar, Window, ZenyAmount } from "../components/ui";
 import { assetUrl } from "../lib/format";
 import { useSession } from "../state/session";
@@ -28,7 +29,8 @@ function ProfileContent() {
         <div className="top-bar"><span className="zeny-badge"><ZenyAmount zeny={character.zeny} /></span></div>
         <div className="profile-grid">
           <Window title="Character" icon={User} className="profile-character" bodyClassName="center-col">
-            <JobSprite sheet={character.sheet} height={190} />
+            <JobSprite sheet={character.sheet} height={190} clip={character.sitting ? SIT_CLIP : STAND_CLIP} />
+            <SitButton kind="secondary" />
             <h3 className="char-name">{character.name}</h3>
             <div>{character.job}</div>
             <div className="muted-block">

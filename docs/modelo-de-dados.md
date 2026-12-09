@@ -35,7 +35,10 @@ erDiagram
 | `job` | String(255), FK `jobs.name` | `"Novice"` | |
 | `level` | Integer | 1 | |
 | `exp` | Integer | 0 | EXP **total** acumulada; o nível sai dela (ver [Progressão de level](progressao-de-level.md)) |
-| `hp` / `max_hp` | Integer | 50 / 50 | HP do herói na batalha |
+| `hp` / `max_hp` | Integer | 50 / 50 | HP persistente: o que sobra de um combate fica |
+| `sitting_since` | Float | nulo | quando sentou (epoch); o HP atual é calculado a partir daí |
+| `gender` | String(10) | `"male"` | `male` ou `female` |
+| `hair` | Integer | 1 | número da cabeça escolhida |
 | `max_sp` | Integer | 10 | ainda não usado no jogo |
 | `zeny` | Integer | 0 | inteiro, sem casas decimais; bancos antigos (`Numeric(10, 2)`) são arredondados pelo seed |
 | `current_map` | String | `"Academy Port"` | nome do mapa (texto duplicado) |
@@ -79,7 +82,7 @@ Dados de batalha comuns a todos os personagens de um job.
 | Coluna | Tipo | Observação |
 |---|---|---|
 | `name` | String PK | ex.: `"Novice"`; é o valor de `characters.job` |
-| `sheet` | String | pasta em `assets/sprites/characters/<sheet>/` |
+| `sheet` | String | nome do corpo sem o sexo (`novice` → `novice_male`, `novice_female`) |
 | `avatar` | String | imagem do card da unidade na batalha |
 | `max_ap` | Integer | pontos de ação por turno |
 | `offset_x`, `offset_y` | Integer | ajuste fino da posição do sprite no tile |

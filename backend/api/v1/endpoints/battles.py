@@ -3,6 +3,7 @@ sends the hero's actions and plays back the `events` each answer carries. The re
 in the battle, never from what the client reports."""
 import random
 from fastapi import APIRouter, status, Depends, HTTPException
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from models.character_model import CharacterModel
@@ -18,6 +19,7 @@ from core.exp_rule import exp_gain
 from core.settlement import settle_hunt
 from core import battle_engine as engine
 from core.sprites import sheets_for
+from core.rest import stand_up
 
 router = APIRouter()
 
@@ -29,7 +31,7 @@ def skill_to_dict(skill) -> dict:
 def hero_unit(character: CharacterModel, job: JobModel) -> dict:
     return {
         "name": character.name, "job": job.name, "team": "player", "level": character.level,
-        "sheet": job.sheet, "avatar": job.avatar,
+        "sheet": character.sheet, "head": character.head,
         "offset_x": job.offset_x, "offset_y": job.offset_y,
         "hp": character.hp, "max_hp": character.max_hp,
         "ap": job.max_ap, "max_ap": job.max_ap,
@@ -82,6 +84,11 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
     if not spawns:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No monsters to hunt on this map")
 
+    stand_up(character)   # hunting ends the rest
+    if character.hp <= 0:
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="No HP left: sit down to recover first")
+
     rolled = random.choices(spawns, weights=[spawn.spawn_rate for spawn in spawns],
                             k=random.randint(MIN_MONSTERS, MAX_MONSTERS))
     skills = {link.skill.name: skill_to_dict(link.skill)
@@ -89,7 +96,9 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
     live = engine.new_battle(character.id, game_map.id, hero_unit(character, job), skills,
                              [monster_unit(spawn.monster, character.level) for spawn in rolled])
     live.background_image = game_map.background_image
+    engine.discard_for(character.id)
     engine.register(live)
+    await db.commit()
     sheets = sheets_for({unit["sheet"] for unit in live.units.values()})
     return {"events": [], "state": engine.snapshot(live, sheets)}
 
@@ -101,41 +110,45 @@ async def get_battle(battle_id: str):
     return engine.snapshot(battle, sheets_for({unit["sheet"] for unit in battle.units.values()}))
 
 
-def hero_action(battle_id: str, action: str, **params) -> dict:
+async def play(db: AsyncSession, battle_id: str, action) -> dict:
+    """Runs the hero's action. Damage taken is saved at once, so the HP stays as it is however the hunt ends
+    (victory, defeat, Leave or a closed page)"""
     battle = find_battle(battle_id)
+    damage_before = battle.damage_taken
     try:
-        return reply(battle, engine.hero_action(battle, action, **params))
+        events = action(battle)
     except engine.BattleError as error:
         raise HTTPException(status_code=error.status, detail=error.reason)
+    if battle.damage_taken != damage_before:
+        await db.execute(update(CharacterModel).where(CharacterModel.id == battle.character_id)
+                         .values(hp=battle.units["hero"]["hp"]))
+        await db.commit()
+    return reply(battle, events)
 
 
 """The hero walks to a tile (1 AP per tile of the shortest path)"""
 @router.post("/{battle_id}/move")
-async def move(battle_id: str, body: BattleMove):
-    return hero_action(battle_id, "move", col=body.col, row=body.row)
+async def move(battle_id: str, body: BattleMove, db: AsyncSession = Depends(get_session)):
+    return await play(db, battle_id, lambda battle: engine.hero_action(battle, "move", col=body.col, row=body.row))
 
 
 """The hero uses a skill on a monster"""
 @router.post("/{battle_id}/attack")
-async def attack(battle_id: str, body: BattleAttack):
-    return hero_action(battle_id, "attack", target_id=body.target_id, skill=body.skill)
+async def attack(battle_id: str, body: BattleAttack, db: AsyncSession = Depends(get_session)):
+    return await play(db, battle_id, lambda battle: engine.hero_action(
+        battle, "attack", target_id=body.target_id, skill=body.skill))
 
 
 """Turn End: the monsters play (their events come back in order) and the hero's next turn starts"""
 @router.post("/{battle_id}/end-turn")
-async def end_turn(battle_id: str):
-    battle = find_battle(battle_id)
-    return reply(battle, engine.end_hero_turn(battle))
+async def end_turn(battle_id: str, db: AsyncSession = Depends(get_session)):
+    return await play(db, battle_id, engine.end_hero_turn)
 
 
 """The client's turn clock reached zero: ends the turn if the server's clock agrees"""
 @router.post("/{battle_id}/timeout")
-async def timeout(battle_id: str):
-    battle = find_battle(battle_id)
-    try:
-        return reply(battle, engine.timeout_hero_turn(battle))
-    except engine.BattleError as error:
-        raise HTTPException(status_code=error.status, detail=error.reason)
+async def timeout(battle_id: str, db: AsyncSession = Depends(get_session)):
+    return await play(db, battle_id, engine.timeout_hero_turn)
 
 
 """Settles a finished hunt (victory: every monster killed; defeat: the hero died): EXP, level, drops, penalty.
@@ -169,7 +182,7 @@ async def finish(battle_id: str, db: AsyncSession = Depends(get_session)):
     }
 
 
-"""Leave: ends the hunt with no result (costs and pays nothing)"""
+"""Leave: ends the hunt with no result (pays nothing; the damage taken stays)"""
 @router.delete("/{battle_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def leave(battle_id: str):
     engine.BATTLES.pop(battle_id, None)

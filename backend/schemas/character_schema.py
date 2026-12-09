@@ -1,4 +1,5 @@
-from pydantic import BaseModel, computed_field
+from typing import Literal
+from pydantic import AliasChoices, BaseModel, Field, computed_field
 from core.level_progression import exp_progress, exp_to_next, total_exp_for_level
 
 
@@ -7,7 +8,8 @@ class CharacterSchemaBase(BaseModel):
 
 
 class CharacterSchemaCreate(CharacterSchemaBase):
-    pass
+    gender: Literal["male", "female"] = "male"
+    hair: int = 1
 
 class CharacterSchemaPlaceUpdate(BaseModel):
     map_id: str
@@ -18,13 +20,18 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     job: str
     level: int
     exp: int
-    hp: int
+    # the model's `hp_now`: includes what sitting has recovered
+    hp: int = Field(validation_alias=AliasChoices("hp_now", "hp"))
     current_map: str
     current_map_id: str
     zeny: int
     max_hp: int
     max_sp: int
-    sheet: str | None = None    # the class's sprite sheet (assets/sprites/characters/<sheet>/)
+    sheet: str | None = None    # "<body sheet>+<head sheet>" (core/sprites.py)
+    head: str | None = None     # the head sheet alone, for the face pictures
+    gender: str = "male"
+    hair: int = 1
+    sitting: bool = False
     avatar: str | None = None   # the class's badge image
 
     class Config:

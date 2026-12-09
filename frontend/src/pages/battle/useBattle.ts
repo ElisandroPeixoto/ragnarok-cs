@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { battles } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
-import { rememberSheets } from "../../lib/sheets";
+import { loadSheet, rememberSheets } from "../../lib/sheets";
 import type { BattleEvent, BattleReply, BattleState, BattleUnit, LogEntry } from "../../types";
 import { headHeight, play, startWalk, visualUnit, walkSeconds, POPUP_DELAY, type BattleModel } from "./model";
 
@@ -48,6 +48,11 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
     }
     for (const id of Object.keys(units)) if (!state.units[id]) delete units[id];
     model.current.sheets = { ...model.current.sheets, ...state.sheets };
+    // the state only brings plain sheets: the hero's (body + head) is put together here
+    for (const unit of Object.values(state.units)) {
+      if (model.current.sheets[unit.sheet]) continue;
+      loadSheet(unit.sheet).then((sheet) => { if (sheet) model.current.sheets[unit.sheet] = sheet; });
+    }
   }, []);
 
   const begin = useCallback((state: BattleState) => {

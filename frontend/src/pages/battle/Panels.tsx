@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LogOut, Play, ScrollText, Timer, Zap } from "lucide-react";
-import { MonsterSprite } from "../../components/SheetSprite";
+import { HeadAvatar, MonsterSprite } from "../../components/SheetSprite";
 import { Button } from "../../components/ui";
 import { assetUrl } from "../../lib/format";
 import type { BattleUnit, LogEntry, Skill } from "../../types";
@@ -18,8 +18,8 @@ function UnitCard({ unit, active }: { unit: BattleUnit; active: boolean }) {
   return (
     <div className={`unit-card ${active ? "active" : ""} ${unit.hp > 0 ? "" : "dead"}`}>
       <div className="unit-top">
-        <div className="unit-avatar" style={unit.avatar ? { backgroundImage: `url(${assetUrl(unit.avatar)})` } : undefined}>
-          {!unit.avatar && <MonsterSprite sheet={unit.sheet} width={46} height={46} />}
+        <div className="unit-avatar">
+          {unit.head ? <HeadAvatar head={unit.head} className="unit-face" /> : <MonsterSprite sheet={unit.sheet} width={46} height={46} />}
         </div>
         <div>
           <div className="unit-name">{unit.name}</div>

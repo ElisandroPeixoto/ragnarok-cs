@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { sprites } from "../api/endpoints";
 import type { SheetData } from "../types";
+import { composeCharacter } from "./characterSheet";
 
 // Sprite sheet descriptions (frame size, anchor, clips) come from the backend; each one is fetched once.
+// A name like "novice_male+1_male" is a character: body and head, put together here (lib/characterSheet.ts).
 const cache = new Map<string, SheetData>();
 const pending = new Map<string, Promise<SheetData | null>>();
 
@@ -15,7 +17,13 @@ export function loadSheet(name: string): Promise<SheetData | null> {
   if (known) return Promise.resolve(known);
   let request = pending.get(name);
   if (!request) {
-    request = sprites.get(name)
+    const [body, head] = name.split("+");
+    request = (head
+      ? Promise.all([loadSheet(body), loadSheet(head)]).then(([b, h]) => {
+          if (!b || !h) throw new Error(`Missing sheet for ${name}`);
+          return composeCharacter(b, h);
+        })
+      : sprites.get(encodeURIComponent(name)))
       .then((sheet) => {
         cache.set(name, sheet);
         return sheet;
@@ -37,7 +45,10 @@ export function useSheet(name: string | null | undefined): SheetData | null {
     }
     const known = cache.get(name);
     if (known) setSheet(known);
-    else loadSheet(name).then((loaded) => active && setSheet(loaded));
+    else {
+      setSheet(null);
+      loadSheet(name).then((loaded) => active && setSheet(loaded));
+    }
     return () => {
       active = false;
     };

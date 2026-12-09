@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -5,10 +6,19 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from api.v1.api import api_router
 from core.config import settings
+from core.database import engine
+from core.migrations import add_missing_columns
 import models.__all_models
 
 
-app = FastAPI(title="Ragnarok Chaos Saga API", version="1.0.0")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    async with engine.begin() as connection:
+        await connection.run_sync(add_missing_columns)
+    yield
+
+
+app = FastAPI(title="Ragnarok Chaos Saga API", version="1.0.0", lifespan=lifespan)
 app.include_router(api_router, prefix=settings.API_V1_STR)
 # the game's images, for the management panel (management/): /assets/<path as stored in the database>
 app.mount("/assets", StaticFiles(directory=Path(__file__).resolve().parent.parent / "assets"), name="assets")

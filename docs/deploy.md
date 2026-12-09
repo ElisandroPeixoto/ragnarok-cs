@@ -40,6 +40,6 @@ O jogo roda em **um único serviço web** do Render (`rcs-api`, descrito em `ren
 - Plano free: o serviço dorme após ~15 min sem uso e a primeira visita demora cerca de 1 minuto.
 - Batalhas e viagens em andamento ficam em memória: use um único worker (o `startCommand` já usa um) e lembre que um deploy as encerra.
 - O build do painel usa `assetsDir: "panel"` e o do jogo `assetsDir: "game"`, porque `/assets` já é das imagens.
-- As migrações `ALTER TABLE` do seed só rodam em SQLite; no Postgres o `create_all` cria as tabelas já completas. Uma mudança de schema depois do deploy exige migração manual (SQL no Supabase).
+- As migrações `ALTER TABLE` do seed só rodam em SQLite; no Postgres o `create_all` cria as tabelas já completas. Uma mudança de schema depois do deploy exige migração manual (SQL no Supabase). Exceção: as colunas `gender`, `hair` e `sitting_since` de `characters` são criadas sozinhas quando o backend sobe (`core/migrations.py`).
 - Os scripts de `scripts/` limpam `DATABASE_URL` e `ADMIN_PASSWORD` do terminal ao iniciar: o jogo local sempre usa o SQLite local e a senha do `backend/.env`.
 - Desenvolvimento local: `.\scripts\application.ps1` (backend + jogo em `http://localhost:5174`) ou `.\scripts\game.ps1` (também sobe o painel em 5173). Para testar o build de produção: `npm run build` em `frontend/` e `management/` e abrir `http://localhost:8001/`.

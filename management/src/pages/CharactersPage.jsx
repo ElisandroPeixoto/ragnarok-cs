@@ -70,7 +70,7 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
   const dirty = Object.keys(changes).length > 0;
   const set = (key) => (value) => setDraft((current) => ({ ...current, [key]: value }));
   const job = jobs.find((entry) => entry.name === draft.job);
-  const sheet = job ? sheets[`characters/${job.sheet}`] : null;
+  const sheet = job ? sheets[`characters/${job.sheet}_${character.gender}`] : null;
 
   async function save() {
     setSaving(true);
@@ -90,7 +90,7 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
             footer={<><span>Total EXP {character.exp.toLocaleString()}</span><span>RAGNAROK CHAOS SAGA</span></>}>
       <div className="details-hero">
         <div className="portrait">
-          <SpritePreview sheet={sheet} clip={defaultClip(sheet)} scale={1.4} />
+          <SpritePreview sheet={sheet} head={sheets[`characters/${character.head}`]} clip={defaultClip(sheet)} scale={1.4} />
         </div>
         <div className="hero-stats">
           <StatRow label="Level" value={character.level} />

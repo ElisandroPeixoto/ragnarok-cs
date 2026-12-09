@@ -28,19 +28,26 @@ Função: `post_character`. Status de sucesso: **201**.
 
 Corpo (`CharacterSchemaCreate`):
 ```json
-{ "name": "Midrway" }
+{ "name": "Midrway", "gender": "male", "hair": 1 }
 ```
 
-Só o nome é enviado. Todo o resto vem dos `default` de `CharacterModel`: job `Novice`, level 1, exp 0, hp/max_hp 50, max_sp 10, zeny 0, mapa atual `Academy Port` (`academy_port`). A bolsa começa vazia.
+`gender` (`male`/`female`) e `hair` (número da cabeça; **422** se não existir) são opcionais. Todo o resto vem dos `default` de `CharacterModel`: job `Novice`, level 1, exp 0, hp/max_hp 50, max_sp 10, zeny 0, mapa atual `Academy Port` (`academy_port`). A bolsa começa vazia.
 
 Resposta (`CharacterSchemaResponse`):
 ```json
 {
   "id": 1, "name": "Midrway", "job": "Novice", "level": 1, "exp": 0, "exp_progress": 0, "exp_needed": 100, "exp_next_level": 100,
   "hp": 50, "max_hp": 50, "max_sp": 10, "zeny": 0,
-  "current_map": "Academy Port", "current_map_id": "academy_port"
+  "current_map": "Academy Port", "current_map_id": "academy_port",
+  "gender": "male", "hair": 1, "sheet": "novice_male+1_male", "head": "1_male", "sitting": false
 }
 ```
+
+`hp` é o HP **atual**, já contando o que foi recuperado sentado.
+
+### `POST` e `DELETE /api/v1/characters/{character_id}/sit`: sentar e levantar
+
+Devolvem o personagem. Sentado, ele recupera 5 de HP a cada 2 s (`core/rest.py`). Sentar descarta uma caçada aberta; **409** enquanto o personagem está viajando.
 
 > `zeny` é um número inteiro (`Integer` no banco, `int` no schema), sem casas decimais. Nas telas aparece com ponto como separador de milhar (`1.234.567z`).
 
@@ -168,7 +175,7 @@ A batalha vive **na memória do servidor** (`core/battle_engine.py`, registro `B
 
 ### `POST /api/v1/battles/`: iniciar uma caçada
 
-Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_field_1" }`. Erros: **404** (personagem, job ou mapa), **422** (o personagem não está nesse mapa), **400** `No monsters to hunt on this map`. O servidor sorteia de 1 a 6 monstros (`core/battle_rules.py`, ponderados por `spawn_rate`), posiciona as unidades e devolve `{ "events": [], "state" }`.
+Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_field_1" }`. Erros: **404** (personagem, job ou mapa), **409** `No HP left: sit down to recover first`, **422** (o personagem não está nesse mapa), **400** `No monsters to hunt on this map`. O servidor sorteia de 1 a 6 monstros (`core/battle_rules.py`, ponderados por `spawn_rate`), levanta o personagem, posiciona as unidades (o herói com o HP que tem) e devolve `{ "events": [], "state" }`.
 
 `state` traz: `id`, `map_id`, `board` (geometria 10×10, tile 96×48, palco 1100×700), `units` (herói e monstros com `col`, `row`, `facing`, HP, AP, skills, `sheet`), `turn_order`, `current_unit`, `round`, `winner`, `turn_duration`, `time_left`, `skills`, `sheets` (JSON dos sprite sheets, só na resposta inicial), `log`, `background_image`, e, no turno do herói, `reachable` (tile → caminho) e `attack_tiles` (skill → tiles). Por isso o cliente não precisa de regra nenhuma para saber onde se pode andar ou atacar.
 
@@ -181,7 +188,7 @@ Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_field_1" }`. Er
 | `POST /battles/{id}/attack` | `{target_id, skill}` | ataca (mesma linha/coluna, dentro do alcance) |
 | `POST /battles/{id}/end-turn` | — | encerra o turno; os monstros jogam |
 | `POST /battles/{id}/timeout` | — | o relógio acabou (**409** se ainda não passou do prazo + 1,5 s de tolerância) |
-| `DELETE /battles/{id}` | — | Leave: encerra sem resultado (204) |
+| `DELETE /battles/{id}` | — | Leave: encerra sem resultado (204); o dano recebido continua |
 
 Eventos (`events[]`): `move`, `attack`, `turn`, `end`; cada um leva `log` com as linhas de log geradas. O prazo do turno é `agora + 30 s + duração da animação dos eventos`. Ações fora de hora ou inválidas devolvem **409/422** com o motivo em `detail`.
 
@@ -206,6 +213,7 @@ Veja [Regra de experiência](regra-de-experiencia.md) e [Progressão de level](p
 - `POST /api/v1/ports/sail` → cobra a passagem e devolve `{ "character" }` (erros se faltar zeny ou o destino não existir).
 - `GET /api/v1/sprites/{name}` → JSON do sprite sheet (`core/sprites.py`, em cache; um upload no painel limpa o cache).
 - `GET /api/v1/game/config` → `{ "inventory": { rows, columns, tab_size, ... } }` com o layout da bolsa.
+- `GET /api/v1/game/appearance` → `{ "genders": [{ "id", "hairs": [{ "hair", "head", "sheet" }] }] }`, as aparências da tela de criação.
 
 ---
 
@@ -226,13 +234,14 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op�
 | POST | `/api/v1/characters/{character_id}/travel` | `post_travel` | 200 | 404, 422 |
 | POST | `/api/v1/characters/{character_id}/travel/arrive` | `post_travel_arrive` | 200 | 404, 409 |
 | DELETE | `/api/v1/characters/{character_id}/travel` | `delete_travel` | 204 | n/a |
+| POST / DELETE | `/api/v1/characters/{character_id}/sit` | sentar / levantar | 200 | 404, 409 |
 | GET | `/api/v1/characters/{character_id}/inventory` | `get_inventory` | 200 | 404 |
 | POST | `/api/v1/characters/{character_id}/inventory/move` | `move_item` | 200 | 404, 422 |
 | POST | `/api/v1/characters/{character_id}/inventory/sell` | `sell_items` | 200 | 404, 422 |
 | DELETE | `/api/v1/characters/{character_id}/inventory/{entry_id}` | `destroy_item` | 200 | 404 |
 | GET | `/api/v1/maps/` | `get_maps` | 200 | n/a |
 | GET | `/api/v1/maps/{map_id}` | `get_map_by_id` | 200 | 404 |
-| POST | `/api/v1/battles/` | `start_battle` | 201 | 400, 404, 422 |
+| POST | `/api/v1/battles/` | `start_battle` | 201 | 400, 404, 409, 422 |
 | GET | `/api/v1/battles/{id}` | `get_battle` | 200 | 404 |
 | POST | `/api/v1/battles/{id}/move`, `/attack`, `/end-turn`, `/timeout` | ações do herói | 200 | 404, 409, 422 |
 | POST | `/api/v1/battles/{id}/finish` | `finish` | 200 | 404, 409 |
@@ -240,6 +249,7 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op�
 | GET | `/api/v1/ports/`, POST `/api/v1/ports/sail` | portos | 200 | 404, 422 |
 | GET | `/api/v1/sprites/{name}` | sprite sheet | 200 | 404 |
 | GET | `/api/v1/game/config` | layout da bolsa | 200 | n/a |
+| GET | `/api/v1/game/appearance` | sexos e cabeças | 200 | n/a |
 
 A EXP muda só em `battles/{id}/finish`; o lugar do personagem só por `travel` (e `ports/sail`); os itens só por `inventory/move`, `inventory/sell` e `DELETE .../inventory/{entry_id}`.
 

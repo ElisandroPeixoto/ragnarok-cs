@@ -4,9 +4,10 @@ import { ArrowUpRight, Compass, Building2, PawPrint, Route as RouteIcon, ShieldC
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
-import { MonsterSprite, SheetSprite, STAND_CLIP, WALK_CLIP } from "../components/SheetSprite";
+import { HeadAvatar, MonsterSprite, SheetSprite, SIT_CLIP, STAND_CLIP, WALK_CLIP } from "../components/SheetSprite";
+import { SitButton } from "../components/SitButton";
 import { TownMap } from "../components/TownMap";
-import { Button, Centered, Spinner, Window } from "../components/ui";
+import { Button, Centered, Spinner, StatusBar, Window } from "../components/ui";
 import { RequireCharacter } from "../components/RequireCharacter";
 import { BattleResultDialog } from "../dialogs/BattleResultDialog";
 import { PortDialog } from "../dialogs/PortDialog";
@@ -25,7 +26,7 @@ function MapHeader({ character, zone }: { character: Character; zone: string }) 
   return (
     <Window className="map-header" bodyClassName="map-header-body">
       <div className="identity">
-        <div className="avatar" style={character.avatar ? { backgroundImage: `url(${assetUrl(character.avatar)})` } : undefined} />
+        <HeadAvatar head={character.head} className="avatar" />
         <div>
           <strong className="char-name">{character.name}</strong>
           <div className="muted gold"><img src={assetUrl("icons/zeny.png")} width={11} height={12} alt="" /> {formatZeny(character.zeny)}</div>
@@ -78,14 +79,21 @@ function NpcCard({ npc, onSell, onTalk }: { npc: Npc; onSell: (npc: Npc) => void
 }
 
 function PlayerCard({ character, trip, onStop }: { character: Character; trip: { name: string } | null; onStop: () => void }) {
+  const clip = trip ? WALK_CLIP : character.sitting ? SIT_CLIP : STAND_CLIP;
   return (
     <AreaCard
       picture={character.sheet
-        ? <SheetSprite key={trip ? "walk" : "stand"} sheet={character.sheet} clip={trip ? WALK_CLIP : STAND_CLIP} height={106} width={70} />
+        ? <SheetSprite key={clip} sheet={character.sheet} clip={clip} height={106} width={70} scaleBy={STAND_CLIP} />
         : null}
       title={character.name}
-      subtitle={<div className="muted-line">{character.job}{trip && <div>Walking to {trip.name}</div>}</div>}
-      actions={<Button kind="bevel" disabled={!trip} onClick={onStop}>Stop</Button>} />
+      subtitle={<>
+        <div className="muted-line">{character.job}{trip && <div>Walking to {trip.name}</div>}</div>
+        <StatusBar label="HP" value={character.hp} max={character.max_hp} color="var(--hp)" />
+      </>}
+      actions={<>
+        <SitButton disabled={!!trip} />
+        <Button kind="bevel" disabled={!trip} onClick={onStop}>Stop</Button>
+      </>} />
   );
 }
 
@@ -154,6 +162,7 @@ function MapScreen({ map }: { map: GameMap }) {
         navigate(`/map/${route.mapId}`);
         return;
       }
+      update(started.character);
       setTrip({ mapId: route.mapId, name: route.name });
       timer.current = window.setTimeout(async () => {
         try {
@@ -175,9 +184,11 @@ function MapScreen({ map }: { map: GameMap }) {
     setError("");
     try {
       const reply = await battles.start(characterId, map.id);
+      update({ ...character!, sitting: false });   // the server stood the character up
       navigate(`/battle/${reply.state.id}`, { state: { reply } });
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Could not start the hunt.");
+      characters.get(characterId).then(update).catch(() => {});
     }
   };
 
