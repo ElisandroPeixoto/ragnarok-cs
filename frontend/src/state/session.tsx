@@ -14,7 +14,8 @@ interface Session {
   update: (character: Character) => void;
   /** the result of the last battle: the map shows it once */
   setResult: (result: BattleResult | null) => void;
-  takeResult: () => BattleResult | null;
+  /** reading does not clear it: React may read twice while mounting (StrictMode), so the map clears it afterwards */
+  pendingResult: () => BattleResult | null;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -63,11 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setResult: (next) => {
       result.current = next;
     },
-    takeResult: () => {
-      const current = result.current;
-      result.current = null;
-      return current;
-    },
+    pendingResult: () => result.current,
   }), [character, ready, select]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

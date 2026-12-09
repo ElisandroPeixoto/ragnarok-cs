@@ -109,14 +109,15 @@ function RouteCard({ route, selected, onSelect, onTravel, disabled }: {
 
 function MapScreen({ map }: { map: GameMap }) {
   const navigate = useNavigate();
-  const { character, update, takeResult } = useSession();
+  const { character, update, pendingResult, setResult: setPendingResult } = useSession();
   const places = map.places;
   const areas = places.filter((place) => place.kind === "area");
   const routes = buildRoutes(map);
   const [areaId, setAreaId] = useState<number | null>(() => defaultAreaId(areas, map));
   const [routeKey, setRouteKey] = useState<string | number | null>(null);
   const [trip, setTrip] = useState<{ mapId: string; name: string } | null>(null);
-  const [result, setResult] = useState<BattleResult | null>(() => takeResult());
+  const [result, setResult] = useState<BattleResult | null>(() => pendingResult());
+  useEffect(() => setPendingResult(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
   const [error, setError] = useState("");
