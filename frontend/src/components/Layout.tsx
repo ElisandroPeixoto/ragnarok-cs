@@ -90,6 +90,7 @@ function Sidebar() {
             <MenuIcon name={collapsed ? "menu" : "menuOpen"} />
             <span className="menu-label">Collapse menu</span>
           </button>
+          <small className="side-version" title="Game version">v{__APP_VERSION__}</small>
         </div>
       </nav>
       {/* phones: the same menu as a bar at the bottom of the screen */}

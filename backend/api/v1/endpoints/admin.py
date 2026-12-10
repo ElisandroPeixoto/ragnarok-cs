@@ -1,9 +1,6 @@
 """Management API used by the admin panel in management/ (docs/gerenciamento.md).
 Every route asks for the management password (core/deps.require_admin). Everything here edits the database directly; running
 seed_data.py again puts back the seed's values for monsters, classes, items and drops."""
-import base64
-import binascii
-import json
 import re
 from pathlib import Path
 from fastapi import APIRouter, status, Depends, HTTPException
@@ -21,13 +18,14 @@ from models.map_place_model import MapPlaceModel
 from models.map_monster_model import MapMonsterModel
 from models.monster_drop_model import MonsterDropModel
 from schemas.admin_schema import (AdminCharacterUpdate, AdminMonsterUpdate, AdminJobUpdate, AdminItemUpdate,
-                                  AdminMapUpdate, AdminPlaceUpdate, SpriteUpload)
+                                  AdminMapUpdate, AdminPlaceUpdate)
 from schemas.character_schema import CharacterSchemaResponse
 from core.level_progression import MAX_EXP, level_for_exp, total_exp_for_level
 from core.deps import get_session
 from core.seed_export import build_seed
 
 
+from core import attributes as attribute_rules
 from core import sprites
 from core.rest import stand_up, sit_down
 
@@ -49,7 +47,6 @@ AI_MODES = [
 ITEM_TYPES = ["Item", "Misc", "Card"]   # one inventory tab each (later also the equipment types: Helmet, Armor, Sword...)
 ZONES = ["safe", "hostile_passive", "hostile_aggressive"]
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
-SHEET_NAME = re.compile(r"^[a-z0-9_]+$")
 
 
 @router.get("/session", status_code=status.HTTP_204_NO_CONTENT)
@@ -144,6 +141,10 @@ async def admin_update_character(character_id: int, update: AdminCharacterUpdate
     stand_up(character)
     for field, value in values.items():
         setattr(character, field, value)
+    # a level lowered below what was spent gives every attribute point back
+    if attribute_rules.spent_points(character.attributes) > attribute_rules.total_points(character.level):
+        for name in attribute_rules.ATTRIBUTES:
+            setattr(character, f"stat_{name}", attribute_rules.MIN_ATTRIBUTE)
     if character.hp > character.max_hp:
         character.hp = character.max_hp
     if was_sitting:
@@ -160,6 +161,7 @@ async def monster_response(db: AsyncSession, monster: MonsterModel) -> dict:
     return {"id": monster.id, "name": monster.name, "sheet": monster.sheet, "ai": monster.ai,
             "level": monster.level, "base_exp": monster.base_exp, "max_hp": monster.max_hp,
             "max_ap": monster.max_ap,
+            **{stat: getattr(monster, stat) for stat in attribute_rules.MONSTER_STATS},
             "drops": [{"item_id": item_id, "drop_rate": rate} for item_id, rate in drops]}
 
 
@@ -270,40 +272,6 @@ async def admin_sprites():
         for name in (character_sheet_names() if group == "characters" else list_sheets(group)):
             sheets.append({"group": group, "name": name, "json": sprites.get_sheet(name)})
     return sheets
-
-
-@router.post("/sprites/{group}/{name}", status_code=status.HTTP_201_CREATED)
-async def admin_upload_sprite(group: str, name: str, upload: SpriteUpload):
-    """Saves (or replaces) assets/sprites/<group>/<name>/<name>_sheet.png and <name>.json"""
-    if group not in SPRITE_GROUPS:
-        raise invalid(f"Group must be one of: {', '.join(SPRITE_GROUPS)}")
-    if not SHEET_NAME.match(name):
-        raise invalid("The sheet name may only have lowercase letters, digits and _")
-    try:
-        png = base64.b64decode(upload.sheet_png_base64, validate=True)
-    except (binascii.Error, ValueError):
-        raise invalid("The PNG is not valid base64")
-    if not png.startswith(b"\x89PNG"):
-        raise invalid("The sheet must be a PNG file")
-    data = dict(upload.sheet_json)
-    missing = [key for key in ("frame_w", "frame_h", "anchor_x", "anchor_y", "clips") if key not in data]
-    if missing:
-        raise invalid(f"The JSON is missing: {', '.join(missing)}")
-    folder = ASSETS_DIR / "sprites" / group / name
-    if group == "characters":
-        # <hair number>_<gender> is a head, anything else a body; an existing sheet is replaced where it is
-        gender = name.rsplit("_", 1)[-1]
-        if gender not in sprites.GENDERS:
-            raise invalid("A character sheet name ends with _male or _female (e.g. novice_male, 5_female)")
-        existing = sprites.find_sheet_file(name)
-        kind = "heads" if re.fullmatch(rf"\d+_{gender}", name) else "jobs"
-        folder = existing.parent if existing else sprites.character_dir(gender, kind) / name
-    data["src"] = (folder / f"{name}_sheet.png").relative_to(ASSETS_DIR).as_posix()
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{name}_sheet.png").write_bytes(png)
-    (folder / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
-    sprites.clear_cache()   # the game reads sheets through core/sprites.py
-    return {"group": group, "name": name, "json": data}
 
 
 # ---------- maps ----------

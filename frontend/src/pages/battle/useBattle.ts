@@ -94,7 +94,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         attacker.facing = event.attacker_facing;
         play(attacker, "attack");
         if (event.dead) play(target, "dead");
-        else {
+        else if (!event.miss) {
           target.facing = event.target_facing;
           play(target, "hurt");
         }
@@ -103,7 +103,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         model.current.popups = model.current.popups.filter((p) => now - p.started < 1100);
         model.current.popups.push({
           id: ++popupId.current, col: target.col, row: target.row, head: sheet ? headHeight(target, sheet) : 60,
-          amount: event.damage, fromPlayer: event.from_player, started: now + POPUP_DELAY,
+          amount: event.damage, miss: event.miss, critical: event.critical, fromPlayer: event.from_player, started: now + POPUP_DELAY,
         });
         patchUnit(event.attacker, { ap: event.attacker_ap, facing: event.attacker_facing });
         patchUnit(event.target, { hp: event.target_hp, facing: event.target_facing });
@@ -117,7 +117,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
           if (!current) return current;
           const remaining = { ...current.units };
           for (const id of event.removed) delete remaining[id];
-          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap };
+          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap, ap_charge: event.ap_charge };
           return { ...current, units: remaining, currentUnit: event.unit, round: event.round,
                    turnOrder: current.turnOrder.filter((id) => !event.removed.includes(id)) };
         });

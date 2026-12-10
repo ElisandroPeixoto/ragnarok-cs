@@ -1,0 +1,34 @@
+# Histórico de versões
+
+A versão do jogo fica em `frontend/package.json` (`version`) e aparece na página inicial e no rodapé do menu lateral.
+
+## Como numerar
+
+`MAIOR.MENOR.CORREÇÃO` ([versionamento semântico](https://semver.org/lang/pt-BR/)). Enquanto o jogo estiver em `0.x`:
+
+- **MENOR** (`0.1.0` → `0.2.0`): funcionalidade nova ou mudança de regra.
+- **CORREÇÃO** (`0.1.0` → `0.1.1`): só correções e ajustes pequenos.
+- `1.0.0` marca a primeira versão considerada completa.
+
+## Como lançar uma versão
+
+1. Em `frontend/`, rode `npm version <nova versão> --no-git-tag-version` (atualiza `package.json` e `package-lock.json`).
+2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
+3. Faça o commit e marque-o com a tag `v<nova versão>`.
+
+## 0.1.0 (2026-12-09)
+
+Primeira versão numerada. Reúne o que o jogo já tem:
+
+### Jogo
+- Criação e seleção de personagens.
+- Mapas com rótulos, zoom, viagem entre mapas, NPCs (venda de itens e navio).
+- Batalha por turnos em tabuleiro isométrico, decidida no servidor, com AP, IA dos monstros, EXP, nível, drops e penalidade de morte.
+- Seis atributos (STR, AGI, VIT, INT, DEX, LUK) com distribuição de pontos no Profile e valores derivados: HP, ataque, defesa, acerto, esquiva, crítico, ASPD etc. ([Atributos](atributos.md)).
+- Skill Basic Attack, com detalhes no Profile.
+- Inventário com abas e equipamentos; descanso sentado para recuperar HP.
+- Temas claro e escuro; layout para celular.
+
+### Gerenciamento
+- Edição de personagens, monstros (incluindo valores de combate e drops), classes, itens e mapas.
+- Exportação do `seed_data.py`.

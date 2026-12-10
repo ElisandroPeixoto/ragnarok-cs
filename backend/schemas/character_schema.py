@@ -1,5 +1,6 @@
 from typing import Literal
 from pydantic import AliasChoices, BaseModel, Field, computed_field
+from core.attributes import MIN_ATTRIBUTE, MAX_ATTRIBUTE
 from core.level_progression import exp_progress, exp_to_next, total_exp_for_level
 
 
@@ -15,6 +16,27 @@ class CharacterSchemaPlaceUpdate(BaseModel):
     map_id: str
 
 
+class CharacterAttributes(BaseModel):
+    str: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    agi: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    vit: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    int_: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE, alias="int")
+    dex: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    luk: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+
+
+class CharacterSkill(BaseModel):
+    name: str
+    description: str
+    ap_cost: int
+    damage: int     # percent of the attack
+    range: int
+    icon: str
+
+    class Config:
+        from_attributes = True
+
+
 class CharacterSchemaResponse(CharacterSchemaBase):
     id: int
     job: str
@@ -27,6 +49,10 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     zeny: int
     max_hp: int
     max_sp: int
+    attributes: dict[str, int]
+    attribute_points: int
+    stats: dict[str, float]     # derived values (core/attributes.py)
+    skills: list[CharacterSkill] = []
     sheet: str | None = None    # "<body sheet>+<head sheet>" (core/sprites.py)
     head: str | None = None     # the head sheet alone, for the face pictures
     gender: str = "male"

@@ -27,7 +27,7 @@ sequenceDiagram
 - **Posições iniciais**: herói na coluna 0; monstros nas colunas 7–9; linha sorteada, sem repetir tile.
 - **Ordem**: o herói joga primeiro em cada rodada, depois os monstros vivos; `begin_round` remove os mortos.
 - **Movimento** (`find_path`, `reachable_tiles`, `can_move`, `perform_move`): 1 AP por tile do menor caminho em 4 direções (BFS), contornando tiles bloqueados e unidades vivas.
-- **Ataque** (`can_attack`, `attack_tiles`, `perform_attack`): alvo na mesma linha ou coluna, dentro do `range` da skill, com AP suficiente. O dano é o da skill; o HP que realmente sai é o que conta nos relatórios.
+- **Ataque** (`can_attack`, `attack_tiles`, `perform_attack`): alvo na mesma linha ou coluna, dentro do `range` da skill, com AP suficiente. O dano da skill é um percentual do Attack; acerto, crítico, defesa e AP extra do ASPD seguem [Atributos](atributos.md). O HP que realmente sai é o que conta nos relatórios.
 - **IA** (`_run_enemies`): `passive`, `attack_every_turn`, `approach_and_attack`, `move_and_attack` (mantenha em sincronia com `AI_MODES` do painel).
 - **Relógio**: 30 s por turno (`TURN_DURATION`) mais a duração da animação; `timeout` só é aceito depois do prazo (+1,5 s de tolerância) e encerra o turno do herói.
 - **Fim**: vitória = todos os monstros mortos; derrota = herói com 0 HP. `winner` fica no estado e o cliente chama `finish`.

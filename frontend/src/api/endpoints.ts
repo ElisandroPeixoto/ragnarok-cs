@@ -1,6 +1,6 @@
 import { http } from "./client";
 import type {
-  Appearance, Gender, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, InventoryEntry, MapSummary, Port, SheetData,
+  Appearance, Attributes, Gender, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, InventoryEntry, MapSummary, Port, SheetData,
 } from "../types";
 
 export const characters = {
@@ -8,6 +8,7 @@ export const characters = {
   get: (id: number) => http.get<Character>(`/characters/${id}`),
   create: (name: string, gender: Gender, hair: number) =>
     http.post<Character>("/characters/", { name, gender, hair }),
+  setAttributes: (id: number, attributes: Attributes) => http.put<Character>(`/characters/${id}/attributes`, attributes),
   sit: (id: number) => http.post<Character>(`/characters/${id}/sit`),
   stand: (id: number) => http.del<Character>(`/characters/${id}/sit`),
   remove: (id: number) => http.del(`/characters/${id}`),

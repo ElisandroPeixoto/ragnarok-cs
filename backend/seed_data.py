@@ -30,7 +30,9 @@ THIS FILE IS ONLY TO INSERT NEW DATA ON THE DATABASE, STILL THERE IS NO ADMIN IN
 
 
 SKILLS = {
-    "Basic Attack": {"ap_cost": 1, "damage": 10, "range": 1, "icon": "skills/Basic Attack.png"},
+    # "damage" is a percent of the attacker's attack (docs/atributos.md)
+    "Basic Attack": {"ap_cost": 2, "damage": 100, "range": 1, "icon": "skills/Basic Attack.png",
+        "description": "A plain strike with whatever the adventurer holds. Hits one enemy on the next tile."},
 }
 
 JOBS = {
@@ -103,37 +105,49 @@ for _item_id, _item in ITEMS.items():
 # "sheet" is the folder in assets/sprites/monsters: used in battle and as the monster's picture on maps
 MONSTERS = {
     "Poring": {
-        "sheet": "poring", "level": 1, "base_exp": 6, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
+        "sheet": "poring", "level": 1, "base_exp": 6, "max_hp": 50, "max_ap": 3, "ai": "move_and_attack",
+        "attack": 4, "magic_attack": 2, "long_range_attack": 2, "defense": 1, "magic_defense": 2,
+        "hit": 2, "flee": 2, "critical": 1.3, "aspd": 1, "cast_reduction": 0, "hp_regen": 2,
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
         "drops": ["jellopy", "empty_bottle", ("apple", 10), "poring_card"],
     },
     "Lunatic": {
-        "sheet": "lunatic", "level": 1, "base_exp": 8, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
+        "sheet": "lunatic", "level": 1, "base_exp": 8, "max_hp": 45, "max_ap": 3, "ai": "move_and_attack",
+        "attack": 4, "magic_attack": 2, "long_range_attack": 2, "defense": 1, "magic_defense": 1,
+        "hit": 3, "flee": 6, "critical": 2, "aspd": 6, "cast_reduction": 0, "hp_regen": 2,
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
         "drops": [("apple", 20), "clover", "feather", "fly_wing", "lunatic_card"],
     },
     "Wilow": {
-        "sheet": "wilow", "level": 1, "base_exp": 10, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
+        "sheet": "wilow", "level": 1, "base_exp": 10, "max_hp": 55, "max_ap": 3, "ai": "move_and_attack",
+        "attack": 5, "magic_attack": 6, "long_range_attack": 4, "defense": 5, "magic_defense": 4,
+        "hit": 3, "flee": 1, "critical": 1, "aspd": 0, "cast_reduction": 0, "hp_regen": 2,
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
         "drops": [("trunk", 35), "tree_root", "resin", "potato", "wilow_card"],
     },
     "Fabre": {
-        "sheet": "fabre", "level": 2, "base_exp": 12, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
+        "sheet": "fabre", "level": 2, "base_exp": 12, "max_hp": 65, "max_ap": 3, "ai": "move_and_attack",
+        "attack": 6, "magic_attack": 3, "long_range_attack": 4, "defense": 3, "magic_defense": 2,
+        "hit": 4, "flee": 3, "critical": 1.3, "aspd": 2, "cast_reduction": 0, "hp_regen": 3,
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
         "drops": ["fluff", ("feather", 20), ("clover", 10), "fabre_card"],
     },
     "Pupa": {
-        "sheet": "pupa", "level": 2, "base_exp": 11, "max_hp": 50, "max_ap": 2, "ai": "passive",
+        "sheet": "pupa", "level": 2, "base_exp": 11, "max_hp": 80, "max_ap": 3, "ai": "passive",
+        "attack": 1, "magic_attack": 1, "long_range_attack": 1, "defense": 10, "magic_defense": 6,
+        "hit": 2, "flee": 0, "critical": 0, "aspd": 0, "cast_reduction": 0, "hp_regen": 4,
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
         "drops": [("sticky_mucus", 6), "shell", "iron_ore", "chrysalis", "pupa_card"],
     },
     "Picky": {
-        "sheet": "picky", "level": 2, "base_exp": 13, "max_hp": 50, "max_ap": 2, "ai": "move_and_attack",
+        "sheet": "picky", "level": 2, "base_exp": 13, "max_hp": 60, "max_ap": 3, "ai": "move_and_attack",
+        "attack": 6, "magic_attack": 2, "long_range_attack": 4, "defense": 2, "magic_defense": 2,
+        "hit": 4, "flee": 6, "critical": 2, "aspd": 5, "cast_reduction": 0, "hp_regen": 3,
         "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
         "drops": ["feather_of_birds", ("feather", 20), "red_herb", "picky_card"],

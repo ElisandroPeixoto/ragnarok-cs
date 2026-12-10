@@ -76,11 +76,6 @@ def character_sheet(job_sheet: str, gender: str, hair: int) -> str:
     return f"{body_name(job_sheet, gender)}+{head_name(hair, gender)}"
 
 
-def clear_cache() -> None:
-    """The management panel uploads new sheets: forget what was read."""
-    get_sheet.cache_clear()
-
-
 def sheets_for(names) -> dict:
     """The descriptions of the plain sheets among the names (a character's "body+head" is put together by the client)"""
     return {name: sheet for name in names if name and (sheet := get_sheet(name)) is not None}

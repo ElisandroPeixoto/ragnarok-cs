@@ -36,7 +36,7 @@ As páginas são carregadas sob demanda (`React.lazy`). Abaixo de 760 px a barra
 | Resultado | `POST /battles/{id}/finish` | EXP, level, penalidade de morte, drops (a partir das mortes registradas no servidor) |
 | Viagem | `POST /characters/{id}/travel`, `/travel/arrive`, `DELETE /travel` | rota existente, duração (`travel_seconds`, padrão 5 s), local só muda ao chegar |
 | Porto | `GET /ports`, `POST /ports/sail` | destinos e tarifas |
-| Sprites | `GET /sprites/{name}` | JSON do sprite sheet (cacheado; upload no painel limpa o cache) |
+| Sprites | `GET /sprites/{name}` | JSON do sprite sheet (cacheado até o backend reiniciar) |
 | Layout da bolsa | `GET /game/config` | colunas, linhas e abas do inventário |
 
 O personagem devolvido já traz `sheet` e `avatar` (vindos do job), então o cliente não precisa conhecer essa relação.

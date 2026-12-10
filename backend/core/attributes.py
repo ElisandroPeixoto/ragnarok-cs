@@ -1,0 +1,59 @@
+"""Base attributes and everything derived from them (docs/atributos.md). Pure functions: no database."""
+
+ATTRIBUTES = ("str", "agi", "vit", "int", "dex", "luk")
+MIN_ATTRIBUTE = 1
+MAX_ATTRIBUTE = 99
+POINTS_PER_LEVEL = 3
+
+BASE_HIT_CHANCE = 85               # percent, when HIT equals FLEE
+MIN_HIT_CHANCE, MAX_HIT_CHANCE = 5, 95
+CRITICAL_MULTIPLIER = 1.5
+DAMAGE_VARIANCE = 0.05             # +-5%
+ASPD_PER_AP = 50                   # every ASPD point charges 1/50 of an extra AP per turn
+
+
+# combat values a monster has of its own, besides max HP (edited in the management panel). The character's are derived
+MONSTER_STATS = ("attack", "magic_attack", "long_range_attack", "defense", "magic_defense", "hit", "flee", "critical",
+                 "aspd", "cast_reduction", "hp_regen")
+
+
+def total_points(level: int) -> int:
+    return POINTS_PER_LEVEL * (level - 1)
+
+
+def spent_points(attributes: dict) -> int:
+    return sum(attributes[name] - MIN_ATTRIBUTE for name in ATTRIBUTES)
+
+
+def max_hp(level: int, vit: int) -> int:
+    return (40 + 10 * level) * (100 + vit) // 100
+
+
+def derived(level: int, attributes: dict) -> dict:
+    """The 12 derived values. Equipment and weapons add nothing yet."""
+    strength, agi, vit, intelligence, dex, luk = (attributes[name] for name in ATTRIBUTES)
+    hp = max_hp(level, vit)
+    base = 9 + level // 4
+    return {
+        "max_hp": hp,
+        "hp_regen": 2 + vit // 5 + hp // 200,       # per rest tick (core/rest.py)
+        "aspd": agi + dex // 4,
+        "defense": vit + agi // 5 + level // 4,
+        "magic_defense": intelligence + vit // 5 + dex // 5 + level // 4,
+        "attack": base + strength + (strength // 10) ** 2 + dex // 5 + luk // 5,
+        "magic_attack": base + intelligence + (intelligence // 7) ** 2 + dex // 5 + luk // 5,
+        "long_range_attack": base + dex + (dex // 10) ** 2 + strength // 5 + luk // 5,
+        "cast_reduction": min(100, (2 * dex + intelligence) * 100 // 300),   # percent
+        "critical": round(1 + luk * 0.3, 1),        # percent, before the target's LUK
+        "hit": level + dex + luk // 5,
+        "flee": level + agi + luk // 5,
+    }
+
+
+def hit_chance(hit: int, flee: int) -> int:
+    return max(MIN_HIT_CHANCE, min(MAX_HIT_CHANCE, BASE_HIT_CHANCE + hit - flee))
+
+
+def damage_after_defense(attack: float, defense: int) -> int:
+    """Rounded to the nearest whole number, never below 1"""
+    return max(1, int(attack * 100 / (100 + defense) + 0.5))

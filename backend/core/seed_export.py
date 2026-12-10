@@ -9,6 +9,7 @@ from sqlalchemy import literal_column
 from core.database import engine
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from core.attributes import MONSTER_STATS
 from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from models.items_model import ItemModel
 from models.job_skill_model import JobSkillModel
@@ -50,7 +51,8 @@ async def skills_table(db: AsyncSession) -> str:
     lines = ["SKILLS = {"]
     for skill in (await db.execute(inserted(SkillModel))).scalars():
         lines.append(f'    {text(skill.name)}: {{"ap_cost": {number(skill.ap_cost)}, "damage": {number(skill.damage)}, '
-                     f'"range": {number(skill.range)}, "icon": {text(skill.icon)}}},')
+                     f'"range": {number(skill.range)}, "icon": {text(skill.icon)},\n'
+                     f'        "description": {text(skill.description)}}},')
     return "\n".join(lines + ["}"])
 
 
@@ -94,6 +96,7 @@ async def monsters_table(db: AsyncSession) -> str:
                   f'        "sheet": {text(monster.sheet)}, "level": {number(monster.level)}, '
                   f'"base_exp": {number(monster.base_exp)}, "max_hp": {number(monster.max_hp)}, '
                   f'"max_ap": {number(monster.max_ap)}, "ai": {text(monster.ai)},',
+                  "        " + " ".join(f'"{stat}": {number(getattr(monster, stat))},' for stat in MONSTER_STATS),
                   f'        "offset_x": {number(monster.offset_x)}, "offset_y": {number(monster.offset_y)},',
                   f'        "skills": [{", ".join(text(name) for name in skills)}],']
         entries = []

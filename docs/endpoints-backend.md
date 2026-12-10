@@ -45,6 +45,10 @@ Resposta (`CharacterSchemaResponse`):
 
 `hp` é o HP **atual**, já contando o que foi recuperado sentado.
 
+### `PUT /api/v1/characters/{character_id}/attributes`: distribuir pontos
+
+Corpo com os seis atributos (`{"str","agi","vit","int","dex","luk"}`, 1 a 99). **422** se o total gasto passar de `3 × (nível − 1)`; **404** se o personagem não existir. Devolve o personagem, abandona caçadas em aberto e limita o HP ao novo máximo. Toda resposta de personagem traz `attributes`, `attribute_points`, `stats` (valores derivados) e `skills`. Ver [Atributos](atributos.md).
+
 ### `POST` e `DELETE /api/v1/characters/{character_id}/sit`: sentar e levantar
 
 Devolvem o personagem. Sentado, ele recupera 5 de HP a cada 2 s (`core/rest.py`). Sentar descarta uma caçada aberta; **409** enquanto o personagem está viajando.
@@ -211,7 +215,7 @@ Veja [Regra de experiência](regra-de-experiencia.md) e [Progressão de level](p
 
 - `GET /api/v1/ports/` → `{ "boat_image", "destinations": [{name, fare, map_id}] }` (`core/ports.py`: Izlude 900z, Alberta 1500z; `map_id` nulo = ainda não existe).
 - `POST /api/v1/ports/sail` → cobra a passagem e devolve `{ "character" }` (erros se faltar zeny ou o destino não existir).
-- `GET /api/v1/sprites/{name}` → JSON do sprite sheet (`core/sprites.py`, em cache; um upload no painel limpa o cache).
+- `GET /api/v1/sprites/{name}` → JSON do sprite sheet (`core/sprites.py`, em cache até o backend reiniciar).
 - `GET /api/v1/game/config` → `{ "inventory": { rows, columns, tab_size, ... } }` com o layout da bolsa.
 - `GET /api/v1/game/appearance` → `{ "genders": [{ "id", "hairs": [{ "hair", "head", "sheet" }] }] }`, as aparências da tela de criação.
 

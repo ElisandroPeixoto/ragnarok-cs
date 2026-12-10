@@ -6,6 +6,24 @@ export interface Appearance {
   genders: { id: Gender; hairs: { hair: number; head: string; sheet: string }[] }[];
 }
 
+export type AttributeId = "str" | "agi" | "vit" | "int" | "dex" | "luk";
+export type Attributes = Record<AttributeId, number>;
+
+export interface CharacterStats {
+  max_hp: number;
+  hp_regen: number;
+  aspd: number;
+  defense: number;
+  magic_defense: number;
+  attack: number;
+  magic_attack: number;
+  long_range_attack: number;
+  cast_reduction: number;
+  critical: number;
+  hit: number;
+  flee: number;
+}
+
 export interface Character {
   id: number;
   name: string;
@@ -15,6 +33,11 @@ export interface Character {
   hp: number;
   max_hp: number;
   max_sp: number;
+  attributes: Attributes;
+  /** points still free to spend */
+  attribute_points: number;
+  stats: CharacterStats;
+  skills: CharacterSkill[];
   zeny: number;
   current_map: string;
   current_map_id: string;
@@ -134,8 +157,14 @@ export interface SheetData {
 }
 
 // ---------- battle ----------
+export interface CharacterSkill extends Skill {
+  name: string;
+  description: string;
+}
+
 export interface Skill {
   ap_cost: number;
+  /** percent of the attacker's attack */
   damage: number;
   range: number;
   icon: string;
@@ -157,6 +186,8 @@ export interface BattleUnit {
   max_hp: number;
   ap: number;
   max_ap: number;
+  /** ASPD charge towards the next extra AP, out of 50 */
+  ap_charge?: number;
   skills: string[];
   col: number;
   row: number;
@@ -183,6 +214,8 @@ export interface LogEntry {
   target?: string;
   skill?: string;
   damage?: number;
+  miss?: boolean;
+  critical?: boolean;
   tiles?: number;
   dest?: [number, number];
   exp?: number;
@@ -216,6 +249,8 @@ export type BattleEvent =
       target: string;
       skill: string;
       damage: number;
+      miss: boolean;
+      critical: boolean;
       from_player: boolean;
       dead: boolean;
       attacker_facing: string;
@@ -224,7 +259,7 @@ export type BattleEvent =
       target_hp: number;
       log: LogEntry[];
     }
-  | { type: "turn"; unit: string; round: number; ap: number; removed: string[] }
+  | { type: "turn"; unit: string; round: number; ap: number; ap_charge: number; removed: string[] }
   | { type: "end"; winner: "victory" | "defeat"; log: LogEntry[] };
 
 export interface BattleReply {

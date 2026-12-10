@@ -5,6 +5,8 @@ import { assetUrl } from "../lib/format";
 import { placeIcon } from "../lib/places";
 import * as zoomLib from "../lib/zoom";
 
+const PLACES_VISIBLE_MS = 5000;
+
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
 export function TownMap({ image, places, isSelected, onPlace }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
@@ -12,7 +14,8 @@ export function TownMap({ image, places, isSelected, onPlace }: {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [view, setView] = useState<zoomLib.View>(zoomLib.DEFAULT_VIEW);
-  const [showPlaces, setShowPlaces] = useState(true);
+  // the labels start hidden and, once asked for, hide again on their own
+  const [showPlaces, setShowPlaces] = useState(false);
   const sizeRef = useRef(size);
   sizeRef.current = size;
 
@@ -24,6 +27,12 @@ export function TownMap({ image, places, isSelected, onPlace }: {
     setSize({ width: element.clientWidth, height: element.clientHeight });
     return () => observer.disconnect();
   }, [image]);
+
+  useEffect(() => {
+    if (!showPlaces) return;
+    const timer = window.setTimeout(() => setShowPlaces(false), PLACES_VISIBLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [showPlaces]);
 
   const zoomBy = useCallback((factor: number, x: number, y: number) =>
     setView((current) => zoomLib.zoomAt(current, factor, x, y, sizeRef.current.width, sizeRef.current.height)), []);

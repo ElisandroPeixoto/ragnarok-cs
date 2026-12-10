@@ -103,7 +103,7 @@ Sheets existentes: o corpo `novice` (masculino e feminino), 32 cabeças de cada 
 
 ## Como o jogo usa as sheets
 
-- **Servidor**: `GET /api/v1/sprites/{name}` devolve o JSON do sheet (`backend/core/sprites.py`, `get_sheet` com `lru_cache`; o upload do painel chama `clear_cache`). O estado da batalha já traz os JSONs dos sprites em uso (`state.sheets`).
+- **Servidor**: `GET /api/v1/sprites/{name}` devolve o JSON do sheet (`backend/core/sprites.py`, `get_sheet` com `lru_cache`). O estado da batalha já traz os JSONs dos sprites em uso (`state.sheets`).
 - **Cliente**: `src/lib/sheets.ts` guarda os JSONs e as imagens em cache (`useSheet`, `loadImage`).
 - **Batalha** (canvas, `pages/battle/model.ts`): o frame é **calculado** pelo clip da unidade e pelo relógio (`performance.now()`): `<anim>_<facing>`, com queda para `idle_<facing>` e depois para o primeiro clip; clipes em loop dão a volta, `hold_last` para no último frame e os demais voltam ao idle. O desenho usa o `box` do clip e a `anchor` (pés) alinhada ao tile, mais `offset_x`/`offset_y`. `imageSmoothingEnabled = false` mantém o pixel art nítido.
 - **Fora da batalha** (DOM, `components/SheetSprite.tsx`): `SheetSprite` recorta o clip por CSS background e anima com a Web Animations API (`steps()`), sem re-render por frame. `MonsterSprite` repete `idle_sw`; `JobSprite` usa `stand_s` (seleção, criação, perfil); o mapa usa também `walk_se` e `sit_s`; `HeadAvatar` mostra o rosto. A escala dos personagens vem sempre de `stand_s`, para quem está sentado não parecer maior.

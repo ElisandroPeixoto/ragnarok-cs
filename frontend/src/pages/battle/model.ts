@@ -32,6 +32,8 @@ export interface Popup {
   row: number;
   head: number; // pixels from the feet up to the top of the sprite
   amount: number;
+  miss: boolean;
+  critical: boolean;
   fromPlayer: boolean;
   started: number;
 }

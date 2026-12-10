@@ -5,7 +5,8 @@ from sqlalchemy import delete
 from models.character_model import CharacterModel
 from models.character_item_model import CharacterItemModel
 from models.maps_model import MapModel
-from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate
+from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes
+from core import attributes as rules
 from core.deps import get_session
 from core.rest import sit_down, stand_up
 from core.sprites import list_heads
@@ -28,6 +29,7 @@ async def post_character(character: CharacterSchemaCreate, db: AsyncSession = De
         name=character.name, gender=character.gender, hair=character.hair
     )
 
+    new_character.hp = rules.max_hp(1, rules.MIN_ATTRIBUTE)
     db.add(new_character)
     await db.commit()
 
@@ -61,6 +63,29 @@ async def get_character_by_id(character_id: int, db: AsyncSession = Depends(get_
             )
 
         return character
+
+
+# PUT Character attributes
+"""Saves the six attributes (all of them, so points can be moved or taken back freely). The total spent cannot pass
+what the level gives. Unfinished hunts are abandoned: they hold the old numbers"""
+@router.put("/{character_id}/attributes", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def put_attributes(character_id: int, body: CharacterAttributes, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    values = body.model_dump(by_alias=True)
+    if rules.spent_points(values) > rules.total_points(character.level):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Not enough attribute points")
+    battle_engine.discard_for(character_id)
+    was_sitting = character.sitting
+    stand_up(character)   # what was recovered used the old HP Regen
+    for name, value in values.items():
+        setattr(character, f"stat_{name}", value)
+    character.hp = min(character.hp, character.max_hp)
+    if was_sitting:
+        sit_down(character)
+    await db.commit()
+    return await db.get(CharacterModel, character_id, populate_existing=True)
 
 
 # DELETE Character

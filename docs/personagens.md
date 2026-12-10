@@ -38,7 +38,7 @@ A barra de EXP, amarelo dourado, mostra a EXP cumulativa (`exp`/`exp_next_level`
 ## HP e descanso (`backend/core/rest.py`)
 
 - O HP é **persistente**: o personagem sai do combate com o HP que ficou, inclusive quando usa Leave. Com 0 HP não é possível caçar (409).
-- **Sit** (no card do personagem, na tela do mapa) senta o personagem, que recupera **5 de HP a cada 2 segundos**, até o máximo. **Stand** levanta.
+- **Sit** (no card do personagem, na tela do mapa) senta o personagem, que recupera o **HP Regen** (base 2 de HP, ver [Atributos](atributos.md)) **a cada 5 segundos**, até o máximo. **Stand** levanta.
 - Viajar, navegar ou começar uma caçada levanta o personagem. Não dá para sentar enquanto ele anda, e sentar abandona uma caçada que tenha ficado aberta.
 - O servidor não roda um relógio: guarda o HP e o instante em que o personagem sentou (`sitting_since`) e calcula o HP atual a cada leitura. Por isso a recuperação continua com o jogo fechado. Enquanto o personagem sentado não está com o HP cheio, o cliente o consulta a cada 2 s.
 

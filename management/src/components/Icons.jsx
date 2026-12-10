@@ -45,15 +45,6 @@ export const BoxIcon = (props) => (
 );
 
 // Sprite sheets: a picture
-export const ImageIcon = (props) => (
-  <Icon {...props}>
-    <rect x="3" y="4" width="18" height="16" rx="2.5" />
-    <circle cx="9" cy="9.5" r="1.8" />
-    <path d="m4 18 5.5-5.5 4 4 2.5-2.5 4 4" />
-  </Icon>
-);
-
-// Management (menu window): a gear
 export const GearIcon = (props) => (
   <Icon {...props}>
     <circle cx="12" cy="12" r="3" />

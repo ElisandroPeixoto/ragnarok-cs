@@ -365,8 +365,6 @@ textarea { resize: vertical; line-height: 1.45; }
 .sheet-image { overflow: auto; max-height: 320px; border: 1px solid var(--slot-border); border-radius: 8px; background: repeating-conic-gradient(#f1f4f8 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; }
 .sheet-image img { display: block; }
 
-.upload { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--divider); }
-.upload-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 
 /* ---------- toasts ---------- */
 .toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 20; }

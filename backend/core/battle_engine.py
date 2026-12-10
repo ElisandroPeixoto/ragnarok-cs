@@ -10,6 +10,7 @@ import time
 import uuid
 from collections import deque
 from dataclasses import dataclass, field
+from core import attributes as rules
 
 # ---------- rules ----------
 TURN_DURATION = 30          # seconds the hero has to play
@@ -145,6 +146,7 @@ def new_battle(character_id: int, map_id: str, hero: dict, skills: dict, monster
         battle.turn_order.append(unit_id)
         battle.monster_names[unit_id] = unit["name"]
         battle.monster_damage[unit_id] = 0
+    _refill_ap(units["hero"])
     battle.turn_deadline = time.monotonic() + TURN_DURATION
     return battle
 
@@ -154,6 +156,13 @@ def discard_for(character_id: int) -> None:
     for battle_id, battle in list(BATTLES.items()):
         if battle.character_id == character_id and battle.winner is None:
             del BATTLES[battle_id]
+
+
+def _refill_ap(unit: dict) -> None:
+    """AP at the start of a turn. ASPD charges a fraction of an extra AP every turn; each whole one is added."""
+    charge = unit.get("ap_charge", 0) + unit.get("aspd", 0)   # in 1/ASPD_PER_AP of an AP (whole numbers)
+    bonus, unit["ap_charge"] = divmod(charge, rules.ASPD_PER_AP)
+    unit["ap"] = unit["max_ap"] + bonus
 
 
 # ---------- movement ----------
@@ -261,6 +270,18 @@ def perform_move(battle: Battle, unit_id: str, col: int, row: int) -> dict:
 
 
 # ---------- attack ----------
+def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, bool]:
+    """(damage, missed, critical). A critical never misses and deals more; the defense still counts."""
+    critical_chance = attacker.get("critical", 0) - target.get("luk", 0) * 0.1
+    critical = random.random() * 100 < critical_chance
+    if not critical and random.random() * 100 >= rules.hit_chance(attacker["hit"], target["flee"]):
+        return 0, True, False
+    power = attacker["attack"] * skill["damage"] / 100
+    power *= random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE)
+    if critical:
+        power *= rules.CRITICAL_MULTIPLIER
+    return rules.damage_after_defense(power, target["defense"]), False, critical
+
 def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str) -> tuple[bool, str]:
     if battle.winner:
         return False, "battle is over"
@@ -289,8 +310,9 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
     attacker, target, skill = battle.units[attacker_id], battle.units[target_id], battle.skills[skill_name]
 
     attacker["ap"] -= skill["ap_cost"]
-    dealt = min(skill["damage"], target["hp"])   # an overkill counts only the HP that was left
-    target["hp"] = max(0, target["hp"] - skill["damage"])
+    damage, miss, critical = roll_attack(attacker, target, skill)
+    dealt = min(damage, target["hp"])   # an overkill counts only the HP that was left
+    target["hp"] -= dealt
     if attacker["team"] == "player" and target["team"] == "enemy":
         battle.monster_damage[target_id] += dealt
     elif target["team"] == "player":
@@ -308,7 +330,7 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
             target["attacked_by"] = attacker_id   # the "move_and_attack" mode hits back at whoever hit it last
 
     entries = [battle.add_log("attack", actor=attacker["name"], target=target["name"], skill=skill_name,
-                              damage=skill["damage"])]
+                              damage=damage, miss=miss, critical=critical)]
     if dead:
         entries.append(battle.add_log("defeat", target=target["name"]))
         if attacker["team"] == "player" and target["team"] == "enemy":
@@ -316,7 +338,7 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
             entries.append(battle.add_log("exp", actor=attacker["name"], exp=target.get("exp_reward", 0)))
     battle.events.append({
         "type": "attack", "attacker": attacker_id, "target": target_id, "skill": skill_name,
-        "damage": skill["damage"], "from_player": attacker["team"] == "player", "dead": dead,
+        "damage": damage, "miss": miss, "critical": critical, "from_player": attacker["team"] == "player", "dead": dead,
         "attacker_facing": attacker["facing"], "target_facing": target["facing"],
         "attacker_ap": attacker["ap"], "target_hp": target["hp"], "log": entries,
     })
@@ -374,9 +396,9 @@ def _end_turn(battle: Battle) -> None:
         if battle.current_unit()["hp"] > 0:
             break
     unit = battle.current_unit()
-    unit["ap"] = unit["max_ap"]
+    _refill_ap(unit)
     battle.events.append({"type": "turn", "unit": battle.current_unit_id, "round": battle.round,
-                          "ap": unit["ap"], "removed": removed})
+                          "ap": unit["ap"], "ap_charge": unit["ap_charge"], "removed": removed})
 
 
 def animation_seconds(events: list[dict]) -> float:

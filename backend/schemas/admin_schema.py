@@ -11,7 +11,6 @@ class AdminCharacterUpdate(BaseModel):
     exp: Optional[int] = Field(default=None, ge=0)
     zeny: Optional[int] = Field(default=None, ge=0)
     hp: Optional[int] = Field(default=None, ge=0)
-    max_hp: Optional[int] = Field(default=None, ge=1)
     max_sp: Optional[int] = Field(default=None, ge=0)
     current_map_id: Optional[str] = None
 
@@ -28,6 +27,17 @@ class AdminMonsterUpdate(BaseModel):
     base_exp: Optional[int] = Field(default=None, ge=0)
     max_hp: Optional[int] = Field(default=None, ge=1)
     max_ap: Optional[int] = Field(default=None, ge=0)
+    attack: Optional[int] = Field(default=None, ge=0)
+    magic_attack: Optional[int] = Field(default=None, ge=0)
+    long_range_attack: Optional[int] = Field(default=None, ge=0)
+    defense: Optional[int] = Field(default=None, ge=0)
+    magic_defense: Optional[int] = Field(default=None, ge=0)
+    hit: Optional[int] = Field(default=None, ge=0)
+    flee: Optional[int] = Field(default=None, ge=0)
+    critical: Optional[float] = Field(default=None, ge=0, le=100)
+    aspd: Optional[int] = Field(default=None, ge=0)
+    cast_reduction: Optional[int] = Field(default=None, ge=0, le=100)
+    hp_regen: Optional[int] = Field(default=None, ge=0)
     drops: Optional[list[AdminDrop]] = None   # replaces the monster's whole drop list
 
 
@@ -60,10 +70,3 @@ class AdminPlaceUpdate(BaseModel):
     travel_seconds: Optional[int] = Field(default=None, ge=0, le=600)   # 0 = the access is instant
     x: Optional[float] = Field(default=None, ge=0, le=1)
     y: Optional[float] = Field(default=None, ge=0, le=1)
-
-
-class SpriteUpload(BaseModel):
-    """A sprite sheet made by tools/ro_to_sheet.py: the PNG (base64) and its JSON. The JSON's "src" is rewritten
-    to the folder the sheet is saved in"""
-    sheet_png_base64: str
-    sheet_json: dict

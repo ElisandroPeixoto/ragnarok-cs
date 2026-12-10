@@ -9,11 +9,13 @@ Ragnarok Chaos Saga é um RPG web (responsivo, roda no celular) com tema de Ragn
 
 | Documento | O que explica |
 |---|---|
+| [Histórico de versões](versoes.md) | O que mudou em cada versão, como numerar e lançar uma nova |
 | [Arquitetura geral](arquitetura.md) | Pastas, responsabilidades de cada parte, como rodar o projeto, assets |
 | [Integração frontend/backend](integracao-frontend-backend.md) | Como o app chama a API, `ApiClient`, services, estado de sessão, fluxo de telas |
 | [Endpoints do backend](endpoints-backend.md) | Cada rota da API, parâmetros, respostas e erros |
 | [Modelo de dados](modelo-de-dados.md) | Tabelas, relacionamentos, `seed_data.py`, como mudar o schema |
 | [Criação e seleção de personagens](personagens.md) | Criar, listar e escolher personagens; perfil; o que ainda falta |
+| [Atributos](atributos.md) | Os seis atributos, pontos por nível, fórmulas, acerto, crítico, dano e AP/ASPD |
 | [Inventário](inventario.md) | Tela Inventory: bolsa 8×5, slots de equipamento, arrastar itens, detalhes do item; itens (tipo, taxa de drop) e drops de monstros |
 | [Painel de gerenciamento](gerenciamento.md) | App React em `management/` para editar personagens, monstros, classes, itens, drops e sprite sheets; `scripts/management.ps1`; API `/api/v1/admin` |
 | [Deploy](deploy.md) | Render (um único serviço `rcs-api`: jogo em `/`, painel em `/manage`) e Supabase: assets, variáveis de ambiente, primeiro deploy |

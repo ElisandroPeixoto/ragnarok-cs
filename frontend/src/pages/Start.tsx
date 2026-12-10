@@ -16,6 +16,7 @@ export default function Start() {
       <img className={`logo ${visible ? "visible" : ""}`} src={assetUrl("Logo_bg.png")} alt="Ragnarok Chaos Saga" />
       <Button onClick={() => navigate("/characters")} style={{ fontSize: 16 }}>Start Adventure</Button>
       <p className="disclaimer">FAN-MADE. NOT AFFILIATED WITH GRAVITY.CO</p>
+      <small className="muted">Version {__APP_VERSION__}</small>
     </CenterLayout>
   );
 }

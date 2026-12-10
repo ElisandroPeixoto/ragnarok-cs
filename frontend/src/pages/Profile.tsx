@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Info, MapPin, User, Zap } from "lucide-react";
+import { MapPin, User } from "lucide-react";
 import { maps } from "../api/endpoints";
 import { GameLayout } from "../components/Layout";
 import { JobSprite, SIT_CLIP, STAND_CLIP } from "../components/SheetSprite";
 import { Button, StatusBar, Window } from "../components/ui";
 import { assetUrl } from "../lib/format";
 import { useSession } from "../state/session";
+import { AttributesPanel, SkillsPanel, StatusPanel } from "../components/ProfilePanels";
 import { RequireCharacter } from "../components/RequireCharacter";
 
 function ProfileContent() {
@@ -47,12 +48,12 @@ function ProfileContent() {
               <Button onClick={() => navigate(`/map/${character.current_map_id}`)} style={{ width: 110 }}>Enter</Button>
             </Window>
             <div className="two-col">
-              <Window title="Attributes" icon={Info} className="grow" />
-              <Window title="Status" icon={Info} className="grow" />
+              <AttributesPanel character={character} />
+              <StatusPanel character={character} />
             </div>
           </div>
         </div>
-        <Window title="Skills" icon={Zap} style={{ minHeight: 160 }} />
+        <SkillsPanel key={character.id} character={character} />
       </div>
     </GameLayout>
   );

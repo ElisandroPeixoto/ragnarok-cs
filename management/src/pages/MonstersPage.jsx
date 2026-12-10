@@ -6,7 +6,21 @@ import SpritePreview, { defaultClip } from "../components/SpritePreview.jsx";
 import { NumberField, SaveBar, SelectField, changedFields } from "../components/Fields.jsx";
 import { api, assetUrl } from "../api.js";
 
-const EDITABLE = ["sheet", "ai", "level", "base_exp", "max_hp", "max_ap", "drops"];
+// combat values of the monster, in the order of the character's Status card in the game
+const STATS = [
+  { key: "hp_regen", label: "HP Regen", hint: "not used in battle yet" },
+  { key: "aspd", label: "ASPD", hint: "every 50 charged = +1 AP" },
+  { key: "attack", label: "Attack", hint: "before the target's defense" },
+  { key: "long_range_attack", label: "Long Range Attack", hint: "not used in battle yet" },
+  { key: "magic_attack", label: "Magic Attack", hint: "not used in battle yet" },
+  { key: "defense", label: "Defense", hint: "100 halves the damage taken" },
+  { key: "magic_defense", label: "Magic Defense", hint: "not used in battle yet" },
+  { key: "cast_reduction", label: "Cast Time reduction", hint: "not used in battle yet", max: 100, unit: "%" },
+  { key: "critical", label: "Critical Chance", max: 100, step: 0.1, unit: "%" },
+  { key: "hit", label: "Hit", hint: "against the target's Flee" },
+  { key: "flee", label: "Flee", hint: "against the attacker's Hit" },
+];
+const EDITABLE = ["sheet", "ai", "level", "base_exp", "max_hp", "max_ap", ...STATS.map((stat) => stat.key), "drops"];
 const draftOf = (monster) => Object.fromEntries(EDITABLE.map((key) => [key, monster[key]]));
 
 // Monsters: a grid of animated slots; the details panel edits the sheet, the combat mode, the stats and the drops
@@ -122,8 +136,11 @@ function MonsterDetails({ monster, items, options, sheets, notify, onSaved }) {
       <Section title="Stats">
         <NumberField label="Level" min={1} value={draft.level} onChange={set("level")} />
         <NumberField label="Base EXP" hint="EXP for a kill at a similar level" value={draft.base_exp} onChange={set("base_exp")} />
-        <NumberField label="Max HP" min={1} value={draft.max_hp} onChange={set("max_hp")} />
+        <NumberField label="Max HP" hint="a monster starts the hunt with all of it" min={1} value={draft.max_hp} onChange={set("max_hp")} />
         <NumberField label="Max AP" value={draft.max_ap} onChange={set("max_ap")} />
+        {STATS.map(({ key, ...field }) => (
+          <NumberField key={key} {...field} value={draft[key]} onChange={set(key)} />
+        ))}
       </Section>
 
       <Section title="Drops">

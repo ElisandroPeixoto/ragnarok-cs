@@ -142,9 +142,10 @@ function BattleBoardView(props: Props) {
         context.strokeStyle = "#000"; context.lineWidth = 4;
         const px = x + pose[0];
         const py = y - popup.head + pose[1];
-        context.strokeText(String(popup.amount), px, py);
+        const label = popup.miss ? "Miss" : popup.critical ? `${popup.amount}!` : String(popup.amount);
+        context.strokeText(label, px, py);
         context.fillStyle = popup.fromPlayer ? COLORS.byPlayer : COLORS.byEnemy;
-        context.fillText(String(popup.amount), px, py);
+        context.fillText(label, px, py);
         context.globalAlpha = 1;
       }
     };

@@ -29,6 +29,11 @@ function UnitCard({ unit, active }: { unit: BattleUnit; active: boolean }) {
       </div>
       <div className="bar thin"><div className="bar-fill" style={{ width: `${unit.max_hp ? Math.max(0, unit.hp) / unit.max_hp * 100 : 0}%`, background: "var(--hp)" }} /></div>
       <div className="unit-stats"><span>HP: {unit.hp}/{unit.max_hp}</span><span className="ap-pill">AP: {unit.ap}/{unit.max_ap}</span></div>
+      {unit.team === "player" && (
+        <div className="bar thin" title="ASPD charge: when it fills, the turn gets one extra AP">
+          <div className="bar-fill" style={{ width: `${(unit.ap_charge ?? 0) * 2}%`, background: "var(--ap)" }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -63,7 +68,7 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
               <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(skill.icon)})` }}>{SKILL_KEYS[index]}</span>
               <span className="skill-info">
                 <span className="skill-name">{name}</span>
-                <span className="skill-meta"><small>Dmg {skill.damage}</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
+                <span className="skill-meta"><small>Dmg {skill.damage}%</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
               </span>
             </button>
           );
@@ -98,7 +103,9 @@ export function LogPanel({ entries }: { entries: LogEntry[] }) {
         {entries.map((entry, index) => (
           <div key={index} className="log-row">
             <small className="muted">R{String(entry.round).padStart(2, "0")}  </small>{logMessage(entry)}{" "}
-            {entry.kind === "attack" && <span style={{ color: "var(--damage)" }}>-{entry.damage} damage</span>}
+            {entry.kind === "attack" && (entry.miss
+              ? <span className="muted">miss</span>
+              : <span style={{ color: "var(--damage)" }}>-{entry.damage} damage{entry.critical ? " (critical)" : ""}</span>)}
           </div>
         ))}
       </div>

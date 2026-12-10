@@ -14,6 +14,7 @@ from models.monsters_model import MonsterModel
 from schemas.battle_schema import BattleSchemaCreate, BattleMove, BattleAttack
 from schemas.character_schema import CharacterSchemaResponse
 from core.deps import get_session
+from core.attributes import MIN_ATTRIBUTE, MONSTER_STATS
 from core.battle_rules import MIN_MONSTERS, MAX_MONSTERS
 from core.exp_rule import exp_gain
 from core.settlement import settle_hunt
@@ -28,8 +29,14 @@ def skill_to_dict(skill) -> dict:
     return {"ap_cost": skill.ap_cost, "damage": skill.damage, "range": skill.range, "icon": skill.icon}
 
 
+def combat_values(stats: dict, luk: int) -> dict:
+    """What the engine needs to resolve attacks and turns"""
+    return {**{key: stats[key] for key in ("attack", "defense", "hit", "flee", "aspd", "critical")}, "luk": luk}
+
+
 def hero_unit(character: CharacterModel, job: JobModel) -> dict:
     return {
+        **combat_values(character.stats, character.attributes["luk"]),
         "name": character.name, "job": job.name, "team": "player", "level": character.level,
         "sheet": character.sheet, "head": character.head,
         "offset_x": job.offset_x, "offset_y": job.offset_y,
@@ -40,7 +47,9 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
 
 
 def monster_unit(monster: MonsterModel, hero_level: int) -> dict:
+    # a monster's combat values are its own (panel / seed); it has no attributes, so its LUK is the minimum
     return {
+        **combat_values({stat: getattr(monster, stat) for stat in MONSTER_STATS}, MIN_ATTRIBUTE),
         "name": monster.name, "team": "enemy",
         "sheet": monster.sheet, "level": monster.level, "ai": monster.ai,
         "exp_reward": exp_gain(hero_level, monster.level, monster.base_exp),   # paid only if the hero wins the hunt

@@ -82,8 +82,6 @@ export const api = {
     return text;
   },
   sprites: () => request("GET", "/sprites"),
-  uploadSprite: (group, name, pngBase64, json) =>
-    request("POST", `/sprites/${group}/${name}`, { sheet_png_base64: pngBase64, sheet_json: json }),
 };
 
 // Whole zeny with a dot as the thousands separator, like the game: 1234567 -> "1.234.567z"

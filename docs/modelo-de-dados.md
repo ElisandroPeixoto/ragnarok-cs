@@ -35,7 +35,8 @@ erDiagram
 | `job` | String(255), FK `jobs.name` | `"Novice"` | |
 | `level` | Integer | 1 | |
 | `exp` | Integer | 0 | EXP **total** acumulada; o nível sai dela (ver [Progressão de level](progressao-de-level.md)) |
-| `hp` / `max_hp` | Integer | 50 / 50 | HP persistente: o que sobra de um combate fica |
+| `hp` | Integer | 50 | HP persistente: o que sobra de um combate fica. O máximo é derivado de nível e VIT (a coluna `max_hp` antiga não é mais usada) |
+| `stat_str` … `stat_luk` | Integer | 1 | os seis atributos base ([Atributos](atributos.md)) |
 | `sitting_since` | Float | nulo | quando sentou (epoch); o HP atual é calculado a partir daí |
 | `gender` | String(10) | `"male"` | `male` ou `female` |
 | `hair` | Integer | 1 | número da cabeça escolhida |
@@ -119,6 +120,7 @@ Ambas têm `skill = relationship("SkillModel", lazy="selectin")`.
 | `level` | Integer | 1 | nível do monstro |
 | `base_exp` | Integer | 0 | EXP base por abate (ver [Regra de experiência](regra-de-experiencia.md)) |
 | `max_hp` | Integer | 50 | |
+| `attack` | Integer | 4 | ataque antes da defesa do alvo |
 | `max_ap` | Integer | 2 | |
 | `ai` | String(50) | `"passive"` | nome de um comportamento em `battle_ai.BEHAVIORS` |
 | `offset_x`, `offset_y` | Integer | 0 | |
