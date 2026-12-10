@@ -16,6 +16,10 @@ A versão do jogo fica em `frontend/package.json` (`version`) e aparece na pági
 2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
 3. Faça o commit e marque-o com a tag `v<nova versão>`.
 
+## 0.1.1 (2026-12-09)
+
+- Correção: o backend não iniciava sobre um banco anterior à 0.1.0 (a atualização gravava em uma coluna antes de criá-la).
+
 ## 0.1.0 (2026-12-09)
 
 Primeira versão numerada. Reúne o que o jogo já tem:

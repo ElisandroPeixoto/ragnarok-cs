@@ -58,14 +58,15 @@ def add_missing_columns(connection) -> None:
         if not inspector.has_table(table):
             continue
         existing = {column["name"] for column in inspector.get_columns(table)}
+        for name, definition in columns.items():
+            if name not in existing:
+                connection.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+        # data changes that come with a new column: after the ALTERs, they write to the columns just added
         if table == "skills" and "description" not in existing:
             # first start with attributes: a skill's damage becomes a percent of the attack, Basic Attack costs 2 AP
             connection.exec_driver_sql("UPDATE skills SET ap_cost = 2, damage = 100, description = "
                                        "'A plain strike with whatever the adventurer holds. Hits one enemy on the next tile.' WHERE name = 'Basic Attack'")
         if table == "monsters" and "attack" not in existing:
             connection.exec_driver_sql("UPDATE monsters SET max_ap = 3 WHERE max_ap = 2")
-        for name, definition in columns.items():
-            if name not in existing:
-                connection.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
         if table == "monsters" and "defense" not in existing:
             _set_monster_values(connection)
