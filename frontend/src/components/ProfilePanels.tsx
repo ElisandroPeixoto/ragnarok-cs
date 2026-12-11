@@ -107,7 +107,7 @@ export function SkillsPanel({ character }: { character: Character }) {
             <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(entry.icon)})` }} />
             <span className="skill-info">
               <span className="skill-name">{entry.name}</span>
-              <span className="skill-meta"><small>Dmg {entry.damage}%</small><span className="ap-badge">{entry.ap_cost} AP</span></span>
+              <span className="skill-meta" style={{ justifyContent: "flex-end" }}><span className="ap-badge">{entry.ap_cost} AP</span></span>
             </span>
           </button>
         ))}
