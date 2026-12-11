@@ -16,7 +16,7 @@ def ap_badge(cost: int):
 
 
 def skill_card(name: str, skill: dict, is_selected: bool, enabled: bool, on_click, hotkey: str | None = None):
-    """Card with the skill's icon, name, AP cost and damage. The selected skill gets a golden border."""
+    """Card with the skill's icon, name and AP cost. The selected skill gets a golden border."""
     icon = ft.Container(
         width=36, height=36, bgcolor="#1A1712", border_radius=4,
         border=ft.Border.all(1, t.CARD_BORDER),
@@ -27,8 +27,7 @@ def skill_card(name: str, skill: dict, is_selected: bool, enabled: bool, on_clic
     )
     info = ft.Column(spacing=2, expand=True, controls=[
         ft.Text(name, size=12, color=t.NORMAL_TEXT, font_family="Cinzel", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-        ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
-            ft.Text(f"Dmg {skill['damage']}", size=10, color=t.MUTED_TEXT, font_family="Cinzel"),
+        ft.Row(alignment=ft.MainAxisAlignment.END, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
             ap_badge(skill["ap_cost"]),
         ]),
     ])
