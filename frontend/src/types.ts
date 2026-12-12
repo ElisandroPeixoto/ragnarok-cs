@@ -62,6 +62,10 @@ export interface Item {
   description: string;
   drop_rate: number;
   sell_price: number;
+  /** only this class may equip it */
+  job: string | null;
+  /** cannot be sold or destroyed (the starting weapon) */
+  permanent: boolean;
   icon: string | null;
   collection: string | null;
 }

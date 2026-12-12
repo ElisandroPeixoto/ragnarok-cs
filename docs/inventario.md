@@ -28,7 +28,7 @@ A descrição do item abre num pop up (`components/item_details_dialog.py`) com 
 
 ## Destruir um item
 
-Ao lado do Details fica o botão **Destroy**: só um ícone de lixeira, sem texto. Ele descarta o item selecionado, na bolsa ou equipado, e destrói a **pilha inteira**.
+Ao lado do Details fica o botão **Destroy**: só um ícone de lixeira, sem texto (desabilitado na Novice Knife, que não pode ser destruída). Ele descarta o item selecionado, na bolsa ou equipado, e destrói a **pilha inteira**.
 
 Antes, abre um pop up de confirmação (`components/destroy_item_dialog.py`) com o ícone e a pergunta "Are you sure you want to destroy Jellopy x8? This cannot be undone.":
 
@@ -89,7 +89,18 @@ Toda carta de monstro usa a taxa de **1%** (`CARD_DROP_RATE`, em `backend/core/d
 
 `character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Item, Misc e Card se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
 
-Personagens começam com a bolsa vazia. Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
+Personagens começam com a bolsa vazia e a **Novice Knife** equipada na mão direita.
+
+### A arma inicial: Novice Knife
+
+Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma adaga (`Dagger`) com arte própria em `assets/items/novice_knife/`.
+
+- **Venda:** 0z. Não pode ser vendida nem destruída (`permanent`), para o personagem nunca ficar sem como caçar.
+- **Exclusiva do Novice:** o item tem `job = "Novice"`; outra classe não consegue equipá-la (**422** `Only a Novice can equip Novice Knife`).
+- **Pode ser desequipada** e guardada na aba Equips.
+- **Caçar exige arma equipada:** sem uma arma utilizável pela classe em `right_hand` ou `left_hand`, o `POST /battles/` responde **409** `Equip a weapon first`.
+- **Personagens antigos:** ao subir, o backend dá a faca a todo Novice que ainda não a tem (equipada se as mãos estiverem sem arma, senão na bolsa) e cria o item no catálogo se o banco não o tiver.
+- Ainda não soma ataque: armas não alteram os valores de combate. Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
 
 ## Drops
 

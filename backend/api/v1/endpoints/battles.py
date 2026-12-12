@@ -22,6 +22,7 @@ from core import battle_engine as engine
 from core.sprites import sheets_for
 from core.rest import stand_up
 from core.battle_history import record_battle
+from core.starter import has_weapon
 
 router = APIRouter()
 
@@ -93,6 +94,9 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
     spawns = [spawn for spawn in result.scalars().all() if spawn.spawn_rate > 0]
     if not spawns:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No monsters to hunt on this map")
+
+    if not await has_weapon(db, character):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Equip a weapon first")
 
     stand_up(character)   # hunting ends the rest
     if character.hp <= 0:

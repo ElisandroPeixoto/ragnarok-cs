@@ -81,6 +81,7 @@ Catálogo de itens do jogo (ver [Inventário](inventario.md)).
 | `description` | String | aparece no pop up de detalhes |
 | `drop_rate` | Float | taxa **padrão** de drop em porcentagem (70 = 70%); cartas usam 1. A chance de cada monstro fica em `monster_drops.drop_rate` |
 | `sell_price` | Integer | valor de venda em zeny de uma unidade (0 por enquanto; opcional em `ITEMS`, no seed) |
+| `job` | String(255), nulo | só essa classe pode equipar o item (a Novice Knife é do `Novice`); nulo = qualquer uma |
 | `icon` | String, nulo | ícone da bolsa, `items/<id>/icon.png` (cartas: `items/cards/icon.png`) |
 | `collection` | String, nulo | imagem dos detalhes, `items/<id>/collection.png` (cartas: `items/cards/collection.png`) |
 

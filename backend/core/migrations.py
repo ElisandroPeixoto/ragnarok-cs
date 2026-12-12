@@ -23,6 +23,10 @@ ADDED_COLUMNS = {
         "cast_reduction": "INTEGER NOT NULL DEFAULT 0",
         "hp_regen": "INTEGER NOT NULL DEFAULT 2",
     },
+    "items": {
+        "sell_price": "INTEGER NOT NULL DEFAULT 0",
+        "job": "VARCHAR(255)",
+    },
     "skills": {
         "description": "VARCHAR NOT NULL DEFAULT ''",
     },

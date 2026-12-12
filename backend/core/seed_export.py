@@ -78,7 +78,8 @@ async def items_table(db: AsyncSession) -> str:
             else number(item.drop_rate)
         default_price = CARD_SELL_PRICE if item.id.endswith("_card") else 0   # the default is left out
         price = f', "sell_price": {item.sell_price}' if item.sell_price != default_price else ""
-        lines += [f'    {text(item.id)}: {{"name": {text(item.name)}, "type": {text(item.type)}, "drop_rate": {rate}{price},',
+        job = f', "job": {text(item.job)}' if item.job else ""
+        lines += [f'    {text(item.id)}: {{"name": {text(item.name)}, "type": {text(item.type)}, "drop_rate": {rate}{price}{job},',
                   f'        "description": {text(item.description)}}},']
     return "\n".join(lines + ["}"])
 

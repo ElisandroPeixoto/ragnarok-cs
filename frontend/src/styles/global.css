@@ -109,6 +109,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .btn-bevel { font-weight: 500; min-height: 30px; padding: 3px 12px; }
 .btn:focus-visible, button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .icon-btn { background: none; border: 0; padding: 6px; cursor: pointer; color: var(--muted); border-radius: var(--radius-sm); font-size: 20px; line-height: 1; }
+.icon-btn:disabled { opacity: 0.35; cursor: default; }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 
 /* ---------- cards ---------- */

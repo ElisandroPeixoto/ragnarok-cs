@@ -143,7 +143,9 @@ function InventoryContent() {
             <div className="bag-footer">
               <div>
                 <button className="icon-btn" title="Details" aria-label="Details" onClick={() => selected && setDetails(selected)}><BookOpen size={22} /></button>
-                <button className="icon-btn" title="Destroy" aria-label="Destroy" onClick={() => selected && setDestroying(selected)}><Trash2 size={22} /></button>
+                <button className="icon-btn" title={selected?.item.permanent ? `${selected.item.name} cannot be destroyed` : "Destroy"}
+                        aria-label="Destroy" disabled={selected?.item.permanent}
+                        onClick={() => selected && setDestroying(selected)}><Trash2 size={22} /></button>
               </div>
               <ZenyAmount zeny={character!.zeny} />
             </div>
