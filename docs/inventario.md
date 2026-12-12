@@ -98,7 +98,7 @@ Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma a
 - **Venda:** 0z. Não pode ser vendida nem destruída (`permanent`), para o personagem nunca ficar sem como caçar.
 - **Exclusiva do Novice:** o item tem `job = "Novice"`; outra classe não consegue equipá-la (**422** `Only a Novice can equip Novice Knife`).
 - **Pode ser desequipada** e guardada na aba Equips.
-- **Caçar exige arma equipada:** sem uma arma utilizável pela classe em `right_hand` ou `left_hand`, o `POST /battles/` responde **409** `Equip a weapon first`.
+- **Caçar exige arma equipada:** sem uma arma utilizável pela classe em `right_hand` ou `left_hand`, o `POST /battles/` responde **409** `Equip a weapon first`. No mapa, o botão **Hunt** fica desabilitado, com o aviso **No weapon equipped** ao lado (campo `armed` do personagem, calculado no backend; o mapa recarrega o personagem ao abrir).
 - **Personagens antigos:** ao subir, o backend dá a faca a todo Novice que ainda não a tem (equipada se as mãos estiverem sem arma, senão na bolsa) e cria o item no catálogo se o banco não o tiver.
 - Ainda não soma ataque: armas não alteram os valores de combate. Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
 

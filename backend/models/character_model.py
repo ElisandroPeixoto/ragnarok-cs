@@ -1,6 +1,7 @@
 from core import attributes as rules
 from core.config import DBBaseModel
 from core.rest import rested_hp
+from core.inventory_rules import is_usable_weapon
 from core.sprites import character_sheet, head_name
 from sqlalchemy import Column, Float, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
@@ -34,6 +35,14 @@ class CharacterModel(DBBaseModel):
     sitting_since: float | None = Column(Float, nullable=True)       # epoch seconds; None = standing (core/rest.py)
 
     job_data = relationship("JobModel", lazy="selectin")   # the class: sprite sheet and badge for the client
+
+    # read only: the inventory rows are written and deleted on their own (endpoints/inventory.py)
+    carried = relationship("CharacterItemModel", lazy="selectin", viewonly=True)
+
+    @property
+    def armed(self) -> bool:
+        """Whether there is a usable weapon in the hands: without one the character cannot hunt"""
+        return any(is_usable_weapon(entry.slot, entry.item.type, entry.item.job, self.job) for entry in self.carried)
 
     @property
     def sheet(self) -> str | None:

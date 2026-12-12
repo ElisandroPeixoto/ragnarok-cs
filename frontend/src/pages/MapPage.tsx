@@ -119,6 +119,10 @@ function MapScreen({ map }: { map: GameMap }) {
   const [trip, setTrip] = useState<{ mapId: string; name: string } | null>(null);
   const [result, setResult] = useState<BattleResult | null>(() => pendingResult());
   useEffect(() => setPendingResult(null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // the weapon may have been taken off or put on in the inventory since the character was loaded
+  useEffect(() => {
+    if (character) characters.get(character.id).then(update).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [monsterDetails, setMonsterDetails] = useState<MapMonster | null>(null);
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
@@ -201,7 +205,11 @@ function MapScreen({ map }: { map: GameMap }) {
               : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={selectPlace} />}
             {map.monsters.length > 0 && (
               <Window title="Monsters nearby" icon={PawPrint} className="monsters"
-                      action={<Button kind="gold" onClick={hunt}>Hunt</Button>} bodyClassName="monster-list">
+                      bodyClassName="monster-list"
+                      action={<div className="hunt-action">
+                        {!character!.armed && <span className="hunt-warning" role="status">No weapon equipped</span>}
+                        <Button kind="gold" onClick={hunt} disabled={!character!.armed}>Hunt</Button>
+                      </div>}>
                 {map.monsters.map((monster) => (
                   <div key={monster.name} className="monster-card">
                     <MonsterSprite sheet={monster.sheet} width={51} height={64} />

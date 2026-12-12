@@ -38,6 +38,11 @@ EQUIP_SLOTS = {
 STACKABLE_TYPES = {MISC, ITEM, CARD}
 
 
+def is_usable_weapon(slot: str, item_type: str, item_job: str | None, job: str) -> bool:
+    """A weapon in one of the hands that a character of this class may use (what a hunt asks for)"""
+    return slot in ("right_hand", "left_hand") and item_type in WEAPON_TYPES and item_job in (None, job)
+
+
 def bag_slot(index: int) -> str:
     return f"bag_{index}"
 

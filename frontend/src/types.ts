@@ -50,6 +50,8 @@ export interface Character {
   gender: Gender;
   hair: number;
   sitting: boolean;
+  /** a usable weapon is equipped: a hunt needs one */
+  armed: boolean;
   exp_progress: number;
   exp_needed: number;
   exp_next_level: number;

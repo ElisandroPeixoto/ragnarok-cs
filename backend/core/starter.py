@@ -6,7 +6,7 @@ from models.character_item_model import CharacterItemModel
 from models.character_model import CharacterModel
 from models.items_model import ItemModel
 from core.inventory import give_item
-from core.inventory_rules import EQUIP_SLOTS, WEAPON_TYPES
+from core.inventory_rules import is_usable_weapon
 
 STARTER_JOB = "Novice"
 STARTER_ITEM_ID = "novice_knife"
@@ -16,7 +16,6 @@ STARTER_ITEM = {
     "description": "A plain knife handed to every adventurer on the first day. Only a Novice can wield it.",
 }
 STARTER_SLOT = "right_hand"
-WEAPON_SLOTS = [slot for slot, types in EQUIP_SLOTS.items() if types & WEAPON_TYPES]
 
 
 def can_equip(item: ItemModel, job: str) -> bool:
@@ -26,9 +25,9 @@ def can_equip(item: ItemModel, job: str) -> bool:
 
 async def has_weapon(db: AsyncSession, character: CharacterModel) -> bool:
     """A weapon the character's class can use, in one of the hands"""
-    entries = (await db.execute(select(CharacterItemModel).where(
-        CharacterItemModel.character_id == character.id, CharacterItemModel.slot.in_(WEAPON_SLOTS)))).scalars().all()
-    return any(entry.item.type in WEAPON_TYPES and can_equip(entry.item, character.job) for entry in entries)
+    entries = (await db.execute(select(CharacterItemModel)
+                                .where(CharacterItemModel.character_id == character.id))).scalars().all()
+    return any(is_usable_weapon(entry.slot, entry.item.type, entry.item.job, character.job) for entry in entries)
 
 
 async def starter_item(db: AsyncSession) -> ItemModel:

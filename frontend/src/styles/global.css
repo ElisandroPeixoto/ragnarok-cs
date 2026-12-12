@@ -465,6 +465,10 @@ input[type="text"], .creation input, .quantity-card input {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+/* the Hunt button and why it is off */
+.hunt-action { display: flex; align-items: center; gap: 10px; }
+.hunt-warning { font-size: 13px; color: var(--defeat); }
+
 /* monster details */
 .monster-card { position: relative; }
 .monster-card .monster-info { flex: 1; }

@@ -59,6 +59,7 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     gender: str = "male"
     hair: int = 1
     sitting: bool = False
+    armed: bool = False         # a usable weapon is equipped (a hunt needs one)
     avatar: str | None = None   # the class's badge image
 
     class Config:
