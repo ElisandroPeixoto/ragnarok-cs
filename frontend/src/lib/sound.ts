@@ -21,6 +21,7 @@ export function playSound(who: string, action: SoundAction, delayMs = 0): void {
   }
   const source = audio;
   const start = () => {
+    if (muted) return;   // muted while this one was waiting its turn
     // a copy for each play, so two hits at once do not cut each other; a missing file or a blocked play is ignored
     (source.cloneNode() as HTMLAudioElement).play().catch(() => {});
   };

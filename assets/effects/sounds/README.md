@@ -11,4 +11,4 @@ Uma pasta por dono do som: `hero/` e uma por monstro (`poring/`, `lunatic/`...).
 
 ## Quando tocam
 
-Na tela de batalha (`frontend/src/lib/sound.ts`, chamado por `useBattle.ts`): `_move` quando a unidade anda, `_attack` quando ela ataca, `_damage` quando é atingida e `_die` quando morre. O personagem usa o prefixo `hero`. Um arquivo que não existe fica mudo. O botão de alto-falante no canto do tabuleiro liga e desliga o som, e a escolha fica salva no navegador (`rcs_sound`).
+Na tela de batalha (`frontend/src/lib/sound.ts`, chamado por `useBattle.ts`): `_move` a cada tile que a unidade anda (3 tiles, 3 vezes), `_attack` quando ela ataca, `_damage` quando é atingida e `_die` quando morre. O personagem usa o prefixo `hero`. Um arquivo que não existe fica mudo. O botão de alto-falante no canto do tabuleiro liga e desliga o som, e a escolha fica salva no navegador (`rcs_sound`).
