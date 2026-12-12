@@ -16,6 +16,20 @@ A versão do jogo fica em `frontend/package.json` (`version`) e aparece na pági
 2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
 3. Faça o commit e marque-o com a tag `v<nova versão>`.
 
+## 0.2.1 (2026-12-11)
+
+### Jogo
+- **Histórico de batalhas**: a opção "Battle History" do menu mostra as últimas 10 caçadas (vitória, derrota ou Leave) com números, dano por monstro, itens e o log ([Histórico de batalhas](historico-de-batalhas.md)).
+- Subir de nível **enche o HP** do personagem.
+- **AP base** no Status do Profile: o AP da classe, mais 1 a cada 10 níveis; é o AP com que o herói começa cada turno ([Atributos](atributos.md)).
+- Botão **Details** nos monstros de "Monsters nearby", com HP, AP base, ataque, defesa, acerto, esquiva etc.
+- Sprites de todos os jobs de primeira classe (masculinos e femininos); as pastas dos jobs femininos ganham o sufixo `_female`.
+- O card de skill do Profile não mostra mais "Dmg".
+
+### Backend
+- Nova tabela `battle_records`, criada sozinha quando o backend sobe (`create_all` no `lifespan`): bancos existentes e o deploy não precisam de migração manual.
+- Novo endpoint `GET /characters/{id}/battles`; os monstros do mapa trazem `details`.
+
 ## 0.1.1 (2026-12-09)
 
 - Correção: o backend não iniciava sobre um banco anterior à 0.1.0 (a atualização gravava em uma coluna antes de criá-la).
