@@ -54,6 +54,8 @@ async def settle_hunt(db: AsyncSession, character: CharacterModel, victory: bool
         lost = progress - exp_after_death(progress)
     character.exp = total - lost
     character.level = level
+    if level > level_before:
+        character.hp = character.max_hp   # a level up fills the HP (max HP follows the new level)
     await db.commit()
     await db.refresh(character)
     return {"gained": gained, "lost": lost, "drops": drops, "drops_lost": drops_lost, "level_before": level_before}

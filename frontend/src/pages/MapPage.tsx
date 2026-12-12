@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowUpRight, Compass, Building2, PawPrint, Route as RouteIcon, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Compass, Building2, Info, PawPrint, Route as RouteIcon, ShieldCheck } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
@@ -10,12 +10,13 @@ import { TownMap } from "../components/TownMap";
 import { Button, Centered, Spinner, StatusBar, Window } from "../components/ui";
 import { RequireCharacter } from "../components/RequireCharacter";
 import { BattleResultDialog } from "../dialogs/BattleResultDialog";
+import { MonsterDetailsDialog } from "../dialogs/MonsterDetailsDialog";
 import { PortDialog } from "../dialogs/PortDialog";
 import { TradeDialog } from "../dialogs/TradeDialog";
 import { assetUrl } from "../lib/format";
 import { buildRoutes, defaultAreaId, npcsHere, placeIcon, type Route } from "../lib/places";
 import { useSession } from "../state/session";
-import type { BattleResult, Character, GameMap, Npc, Place } from "../types";
+import type { BattleResult, Character, GameMap, MapMonster, Npc, Place } from "../types";
 
 function ZoneTag({ zone }: { zone: string }) {
   // only safe zones are labeled: any other zone shows nothing
@@ -118,6 +119,7 @@ function MapScreen({ map }: { map: GameMap }) {
   const [trip, setTrip] = useState<{ mapId: string; name: string } | null>(null);
   const [result, setResult] = useState<BattleResult | null>(() => pendingResult());
   useEffect(() => setPendingResult(null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [monsterDetails, setMonsterDetails] = useState<MapMonster | null>(null);
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
   const [error, setError] = useState("");
@@ -203,7 +205,11 @@ function MapScreen({ map }: { map: GameMap }) {
                 {map.monsters.map((monster) => (
                   <div key={monster.name} className="monster-card">
                     <MonsterSprite sheet={monster.sheet} width={51} height={64} />
-                    <div><strong>{monster.name}</strong><div>{monster.spawn_rate}%</div></div>
+                    <div className="monster-info"><strong>{monster.name}</strong><div>{monster.spawn_rate}%</div></div>
+                    <button type="button" className="icon-btn monster-details" title="Details" aria-label={`Details of ${monster.name}`}
+                            onClick={() => setMonsterDetails(monster)}>
+                      <Info size={18} />
+                    </button>
                   </div>
                 ))}
               </Window>
@@ -239,6 +245,7 @@ function MapScreen({ map }: { map: GameMap }) {
         </div>
       </div>
       {result && <BattleResultDialog result={result} onClose={() => setResult(null)} />}
+      {monsterDetails && <MonsterDetailsDialog monster={monsterDetails} onClose={() => setMonsterDetails(null)} />}
       {vendor && <TradeDialog vendor={vendor} character={character!} onClose={() => setVendor(null)}
                               onSold={(updated) => { update(updated); setVendor(null); }} />}
       {sailor && <PortDialog sailor={sailor} character={character!} onClose={() => setSailor(null)}

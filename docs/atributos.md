@@ -73,7 +73,7 @@ No tabuleiro, um erro mostra **Miss** e um crítico mostra o número com **!**.
 ### AP e ASPD
 
 - **Basic Attack** custa **2 AP**; andar custa **1 AP por tile**.
-- O herói (Novice) tem 5 AP; os monstros, 3.
+- O **AP base** do herói é o AP da classe (Novice: 5) **+1 a cada 10 níveis** (`base_ap` em `core/attributes.py`: nível 10 = 6, nível 20 = 7... nível 99 = 14). Ele aparece no Status do Profile ("Base AP") e é o AP com que o herói começa cada turno da batalha. Os monstros têm o próprio AP base (`max_ap`, 3 por padrão).
 - No começo de cada turno, o ASPD é somado a uma **carga**; a cada 50 de carga o turno ganha **+1 AP**, e o resto fica guardado. Com ASPD 25 é +1 AP a cada dois turnos; com ASPD 100, +2 AP por turno. A barra sob o AP do herói mostra a carga.
 
 ### Monstros

@@ -49,11 +49,13 @@ O **preenchimento** da barra (amarelo dourado) é o avanço dentro do nível atu
 
 1. soma a EXP de todos os monstros da caçada à EXP total (limitada a 63250);
 2. recalcula o nível (`level_for_exp`); **pode subir vários níveis de uma vez**;
-3. grava `exp` e `level` no personagem.
+3. grava `exp` e `level` no personagem;
+4. se o nível subiu, **o HP do personagem é enchido** (`core/settlement.py`): ele fica com o HP máximo do novo nível, que também cresce com o nível.
 
 A subida de nível aparece no pop up de resultado da vitória ("Level up: Level N", em dourado: `LEVEL_UP_TEXT`, `#D4AF37`, o dourado do jogo). O Battle Log não mostra mais essa linha, porque o nível só muda depois que a batalha acabou.
 
 Detalhes:
+- O HP é enchido uma vez por caçada, ao fim dela, mesmo que o personagem suba vários níveis. A cada 10 níveis o AP base também cresce em 1 ([Atributos](atributos.md)).
 - O nível só muda ao fim da vitória, então todos os monstros de uma caçada pagam pelo nível que o personagem tinha ao começar. O pop up de resultado mostra "Level up: Level N" quando ele subiu.
 - Morrer tira 20% da EXP acumulada **no nível atual**, nunca da EXP total, então **morrer não faz perder nível** (ver [Regra de experiência](regra-de-experiencia.md)).
 - O `seed_data.py` recalcula o nível de todos os personagens a partir da EXP total a cada execução. Assim, mudar a tabela ou ter personagens antigos não deixa nível e EXP inconsistentes.

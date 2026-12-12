@@ -4,6 +4,9 @@ from sqlalchemy.future import select
 from sqlalchemy import delete
 from models.character_model import CharacterModel
 from models.character_item_model import CharacterItemModel
+from models.battle_record_model import BattleRecordModel
+from schemas.battle_record_schema import BattleRecordSchema
+from core.battle_history import RECORDS_KEPT
 from models.maps_model import MapModel
 from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes
 from core import attributes as rules
@@ -97,8 +100,20 @@ async def delete_character(character_id: int, db: AsyncSession = Depends(get_ses
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
 
     await db.execute(delete(CharacterItemModel).where(CharacterItemModel.character_id == character_id))
+    await db.execute(delete(BattleRecordModel).where(BattleRecordModel.character_id == character_id))
     await db.delete(character)
     await db.commit()
+
+
+# GET Character battles
+"""The character's last RECORDS_KEPT hunts, newest first, with their numbers and logs"""
+@router.get("/{character_id}/battles", response_model=List[BattleRecordSchema])
+async def get_battles(character_id: int, db: AsyncSession = Depends(get_session)):
+    if await db.get(CharacterModel, character_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    result = await db.execute(select(BattleRecordModel).where(BattleRecordModel.character_id == character_id)
+                              .order_by(BattleRecordModel.id.desc()).limit(RECORDS_KEPT))
+    return result.scalars().all()
 
 
 # POST Character travel

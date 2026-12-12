@@ -5,7 +5,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from api.v1.api import api_router
-from core.config import settings
+from core.config import settings, DBBaseModel
 from core.database import engine
 from core.migrations import add_missing_columns
 import models.__all_models
@@ -14,6 +14,7 @@ import models.__all_models
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     async with engine.begin() as connection:
+        await connection.run_sync(DBBaseModel.metadata.create_all)   # tables added after the first deploy (battle_records)
         await connection.run_sync(add_missing_columns)
     yield
 

@@ -15,6 +15,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "Character", items: [
     { icon: "person", label: "Profile", to: "/profile" },
     { icon: "backpack", label: "Inventory", to: "/inventory" },
+    { icon: "history", label: "Battle History", short: "Battles", to: "/battles" },
     { icon: "assignment", label: "Quests" },
   ] },
   { title: "World", items: [
