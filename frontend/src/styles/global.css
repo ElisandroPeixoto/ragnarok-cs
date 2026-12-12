@@ -109,6 +109,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .btn-bevel { font-weight: 500; min-height: 30px; padding: 3px 12px; }
 .btn:focus-visible, button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .icon-btn { background: none; border: 0; padding: 6px; cursor: pointer; color: var(--muted); border-radius: var(--radius-sm); font-size: 20px; line-height: 1; }
+.icon-btn:disabled { opacity: 0.35; cursor: default; }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 
 /* ---------- cards ---------- */
@@ -463,6 +464,18 @@ input[type="text"], .creation input, .quantity-card input {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* battle sound on/off, over the board's corner */
+.sound-switch { position: absolute; left: 10px; top: 10px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; background: var(--float); border: 1px solid var(--border-strong); color: var(--text); }
+
+/* settings pop up */
+.settings { display: flex; flex-direction: column; gap: 10px; min-width: min(280px, 72vw); }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.setting-row .btn { min-width: 120px; }
+
+/* the Hunt button and why it is off */
+.hunt-action { display: flex; align-items: center; gap: 10px; }
+.hunt-warning { font-size: 13px; color: var(--defeat); }
 
 /* monster details */
 .monster-card { position: relative; }

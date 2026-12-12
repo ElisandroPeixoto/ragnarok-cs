@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Centered, Spinner } from "./components/ui";
+import { Music } from "./lib/music";
 import Start from "./pages/Start";
 
 // the heavier screens load when they are first opened
@@ -15,6 +16,7 @@ const BattlePage = lazy(() => import("./pages/battle/BattlePage"));
 export default function App() {
   return (
     <Suspense fallback={<Centered><Spinner /></Centered>}>
+      <Music />
       <Routes>
         <Route path="/" element={<Start />} />
         <Route path="/characters" element={<CharSelection />} />

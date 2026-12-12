@@ -13,6 +13,7 @@ export function ItemDetailsDialog({ item, amount, onClose }: { item: Item; amoun
         <div className="grow">
           <h3>{item.name}</h3>
           <div className="muted">Type: {item.type}</div>
+          {item.job && <div className="muted">Only for: {item.job}</div>}
           <div className="muted">Sell price: {formatZeny(item.sell_price)}</div>
           {amount > 1 && <div className="muted">Amount: {amount}</div>}
           <hr />

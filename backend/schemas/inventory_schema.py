@@ -9,6 +9,8 @@ class ItemSchema(BaseModel):
     description: str = ""
     drop_rate: float = 0.0
     sell_price: int = 0
+    job: Optional[str] = None       # only this class may equip it
+    permanent: bool = False         # cannot be sold or destroyed (the starting weapon)
     icon: Optional[str] = None
     collection: Optional[str] = None
 

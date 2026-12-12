@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { battles } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { loadSheet, rememberSheets } from "../../lib/sheets";
+import { playSound, playWeaponSound } from "../../lib/sound";
 import type { BattleEvent, BattleReply, BattleState, BattleUnit, LogEntry } from "../../types";
-import { headHeight, play, startWalk, visualUnit, walkSeconds, POPUP_DELAY, type BattleModel } from "./model";
+import { headHeight, play, startWalk, visualUnit, walkSeconds, POPUP_DELAY, WALK_SECONDS_PER_TILE, type BattleModel } from "./model";
 
 const ENEMY_ACTION_DELAY = 700; // ms between the monsters' actions (so the player can follow them); mirrors the backend's turn budget
 const END_DELAY = 2000; // ms between the last hit and going back to the map
@@ -81,6 +82,10 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         const unit = units[event.unit];
         if (!unit) return;
         startWalk(unit, event.path, event.facing);
+        // one step sound for every tile walked, as the unit leaves it (the path starts at its own tile)
+        for (let step = 0; step < event.path.length - 1; step++) {
+          playSound(unit.team === "player" ? "hero" : unit.sheet, "move", step * WALK_SECONDS_PER_TILE * 1000);
+        }
         const [col, row] = event.path[event.path.length - 1];
         patchUnit(event.unit, { col, row, ap: event.ap, facing: event.facing });
         addLog(event.log);
@@ -93,6 +98,15 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         if (!attacker || !target) return;
         attacker.facing = event.attacker_facing;
         play(attacker, "attack");
+        if (attacker.team !== "player") playSound(attacker.sheet, "attack");
+        else if (attacker.weapon) {
+          playWeaponSound(attacker.weapon, "attack");
+          if (!event.miss) playWeaponSound(attacker.weapon, "hit", POPUP_DELAY);
+        }
+        // the target's sound comes with the damage number
+        if (!event.miss || event.dead) {
+          playSound(target.team === "player" ? "hero" : target.sheet, event.dead ? "die" : "damage", POPUP_DELAY);
+        }
         if (event.dead) play(target, "dead");
         else if (!event.miss) {
           target.facing = event.target_facing;

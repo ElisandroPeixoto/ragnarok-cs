@@ -19,7 +19,7 @@ export function TradeDialog({ vendor, character, onClose, onSold }: {
 
   useEffect(() => {
     inventory.list(character.id)
-      .then((entries) => setBag(entries.filter((entry) => entry.slot.startsWith("bag_"))))
+      .then((entries) => setBag(entries.filter((entry) => entry.slot.startsWith("bag_") && !entry.item.permanent)))
       .catch(() => setError("Could not load your items."));
   }, [character.id]);
 

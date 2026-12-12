@@ -6,7 +6,8 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from api.v1.api import api_router
 from core.config import settings, DBBaseModel
-from core.database import engine
+from core.database import engine, Session
+from core.starter import give_starters
 from core.migrations import add_missing_columns
 import models.__all_models
 
@@ -16,6 +17,8 @@ async def lifespan(_: FastAPI):
     async with engine.begin() as connection:
         await connection.run_sync(DBBaseModel.metadata.create_all)   # tables added after the first deploy (battle_records)
         await connection.run_sync(add_missing_columns)
+    async with Session() as db:
+        await give_starters(db)
     yield
 
 

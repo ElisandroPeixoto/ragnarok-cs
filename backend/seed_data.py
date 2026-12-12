@@ -19,6 +19,7 @@ from models.items_model import ItemModel
 from models.character_item_model import CharacterItemModel
 from models.monster_drop_model import MonsterDropModel
 from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
+from core.starter import STARTER_ITEM, STARTER_ITEM_ID
 from core.inventory_rules import can_hold, free_bag_slot
 from core.level_progression import MAX_EXP, level_for_exp
 from core.migrations import add_missing_columns
@@ -48,6 +49,7 @@ JOBS = {
 # uses CARD_DROP_RATE; "sell_price" (optional, zeny) is what a merchant pays for one: new items start at 0 (cards at CARD_SELL_PRICE, 1) and a re-seed keeps the prices set in the management panel. Images live in assets/items/<id>/: icon.png (inventory) and collection.png (details pop up);
 # every card (id ending in "_card") shares the same two images, in assets/items/cards/
 ITEMS = {
+    STARTER_ITEM_ID: dict(STARTER_ITEM),   # the Novice's starting weapon (core/starter.py)
     "jellopy": {"name": "Jellopy", "type": "Misc", "drop_rate": 70, "sell_price": 6,
         "description": "A small, glossy crystal formed inside the bodies of soft monsters. Merchants buy it in bulk."},
     "empty_bottle": {"name": "Empty Bottle", "type": "Misc", "drop_rate": 15, "sell_price": 100,

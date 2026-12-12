@@ -4,7 +4,8 @@ from sqlalchemy.future import select
 from models.character_model import CharacterModel
 from models.character_item_model import CharacterItemModel
 from schemas.inventory_schema import InventoryEntrySchema, InventoryMoveSchema, SellSchema
-from core.inventory_rules import is_valid_slot, can_hold
+from core.inventory_rules import EQUIP_SLOTS, is_valid_slot, can_hold
+from core.starter import can_equip
 from schemas.character_schema import CharacterSchemaResponse
 from core.deps import get_session
 from typing import List
@@ -45,6 +46,11 @@ async def move_item(character_id: int, move: InventoryMoveSchema, db: AsyncSessi
     if not can_hold(move.to_slot, moving.item.type) or \
             (other is not None and not can_hold(move.from_slot, other.item.type)):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Item does not fit that slot")
+    job = (await db.get(CharacterModel, character_id)).job
+    for entry, slot in ((moving, move.to_slot), (other, move.from_slot)):
+        if entry is not None and slot in EQUIP_SLOTS and not can_equip(entry.item, job):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail=f"Only a {entry.item.job} can equip {entry.item.name}")
 
     if other is None:
         moving.slot = move.to_slot
@@ -67,6 +73,9 @@ async def destroy_item(character_id: int, entry_id: int, db: AsyncSession = Depe
     entry = next((entry for entry in entries if entry.id == entry_id), None)
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+    if entry.item.permanent:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=f"{entry.item.name} cannot be destroyed")
     await db.delete(entry)
     await db.commit()
     return await load_inventory(db, character_id)
@@ -91,6 +100,9 @@ async def sell_items(character_id: int, sale: SellSchema, db: AsyncSession = Dep
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
         if not entry.slot.startswith("bag_"):
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unequip the item first")
+        if entry.item.permanent:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail=f"{entry.item.name} cannot be sold")
         if line.amount > entry.amount:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                                 detail=f"You only have {entry.amount} of {entry.item.name}")

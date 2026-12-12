@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { assetUrl, formatZeny } from "../lib/format";
-import { useTheme } from "../lib/theme";
+import { SettingsDialog } from "../dialogs/SettingsDialog";
 import { useSession } from "../state/session";
 import { MenuIcon, type MenuIconName } from "./MenuIcon";
 import { HeadAvatar } from "./SheetSprite";
@@ -40,14 +40,16 @@ function MenuEntry({ item, className, label }: { item: Item; className: string; 
   );
 }
 
-function ThemeButton({ className, short = false }: { className: string; short?: boolean }) {
-  const [theme, toggle] = useTheme();
-  const label = theme === "dark" ? "Light mode" : "Dark mode";
+function SettingsButton({ className }: { className: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <button className={className} onClick={toggle} title={label} aria-label={label}>
-      <MenuIcon name={theme === "dark" ? "lightMode" : "darkMode"} />
-      <span className="menu-label">{short ? (theme === "dark" ? "Light" : "Dark") : label}</span>
-    </button>
+    <>
+      <button className={className} onClick={() => setOpen(true)} title="Settings" aria-label="Settings">
+        <MenuIcon name="settings" />
+        <span className="menu-label">Settings</span>
+      </button>
+      {open && <SettingsDialog onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -86,7 +88,7 @@ function Sidebar() {
           </div>
         ))}
         <div className="side-section side-footer">
-          <ThemeButton className="side-item" />
+          <SettingsButton className="side-item" />
           <button className="side-item" onClick={toggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}>
             <MenuIcon name={collapsed ? "menu" : "menuOpen"} />
             <span className="menu-label">Collapse menu</span>
@@ -99,7 +101,7 @@ function Sidebar() {
         {SECTIONS.flatMap((section) => section.items).map(resolve).map((item) => (
           <MenuEntry key={item.label} item={item} className="tab-item" label={item.short ?? item.label} />
         ))}
-        <ThemeButton className="tab-item" short />
+        <SettingsButton className="tab-item" />
       </nav>
     </>
   );
@@ -123,7 +125,7 @@ export function CenterLayout({ children }: { children: ReactNode }) {
   return (
     <div className="center-layout">
       <div className="faded-bg" style={{ backgroundImage: `url(${assetUrl("background.png")})` }} />
-      <ThemeButton className="theme-corner" />
+      <SettingsButton className="theme-corner" />
       <div className="center-content">{children}</div>
     </div>
   );

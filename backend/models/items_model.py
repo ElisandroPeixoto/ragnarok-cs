@@ -13,5 +13,11 @@ class ItemModel(DBBaseModel):
     description: str = Column(String, nullable=False, default="")
     drop_rate: float = Column(Float, nullable=False, default=0.0)        # default chance in percent for a new drop (each monster's own chance is MonsterDropModel.drop_rate)
     sell_price: int = Column(Integer, nullable=False, default=0)         # zeny a merchant pays for one unit
+    job: str | None = Column(String(255), nullable=True)                 # only this class may equip it; None = anyone
     icon: str | None = Column(String, nullable=True)                     # inventory icon, path under assets/
     collection: str | None = Column(String, nullable=True)               # picture of the details pop up
+
+    @property
+    def permanent(self) -> bool:
+        """The starting weapon: never sold or destroyed, so a character cannot be left unable to hunt"""
+        return self.id == "novice_knife"

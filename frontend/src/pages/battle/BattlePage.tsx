@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Volume2, VolumeX } from "lucide-react";
 import { battles, characters } from "../../api/endpoints";
 import { GameLayout } from "../../components/Layout";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { Button, Centered, Spinner } from "../../components/ui";
 import { useSession } from "../../state/session";
+import { useSoundSwitch } from "../../lib/sound";
 import type { BattleReply } from "../../types";
 import { BattleBoard } from "./BattleBoard";
 import { LogPanel, SKILL_KEYS, SkillsPanel, TurnPanel, UnitsPanel } from "./Panels";
@@ -15,6 +17,7 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
   const { character, update, setResult } = useSession();
   const [selected, setSelected] = useState<string | null>(null);
   const [mapId, setMapId] = useState(initial?.state.map_id ?? null);
+  const [soundOn, toggleSound] = useSoundSwitch();
 
   // however the player leaves (Leave, the menu, Back), the character comes out with the HP the hunt left them
   const characterId = character?.id;
@@ -76,6 +79,10 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
     <GameLayout background={ui.state.background_image} className="battle">
       <div className="battle-grid">
         <div className="battle-board">
+          <button type="button" className="sound-switch" onClick={toggleSound} aria-pressed={soundOn}
+                  title={soundOn ? "Mute sounds" : "Turn sounds on"} aria-label={soundOn ? "Mute sounds" : "Turn sounds on"}>
+            {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
           <BattleBoard board={ui.state.board} background={ui.state.board.background_image} model={model} units={ui.units}
                        currentUnit={ui.currentUnit} reachable={canAct ? ui.state.reachable : {}} attackTiles={attackTiles}
                        canAct={canAct}

@@ -50,6 +50,8 @@ export interface Character {
   gender: Gender;
   hair: number;
   sitting: boolean;
+  /** a usable weapon is equipped: a hunt needs one */
+  armed: boolean;
   exp_progress: number;
   exp_needed: number;
   exp_next_level: number;
@@ -62,6 +64,10 @@ export interface Item {
   description: string;
   drop_rate: number;
   sell_price: number;
+  /** only this class may equip it */
+  job: string | null;
+  /** cannot be sold or destroyed (the starting weapon) */
+  permanent: boolean;
   icon: string | null;
   collection: string | null;
 }
@@ -197,6 +203,8 @@ export interface BattleUnit {
   team: "player" | "enemy";
   sheet: string;
   avatar?: string | null;
+  /** the type of the hero's weapon ("dagger"); picks the attack and hit sounds */
+  weapon?: string | null;
   /** the hero's head sheet */
   head?: string | null;
   ai?: string | null;

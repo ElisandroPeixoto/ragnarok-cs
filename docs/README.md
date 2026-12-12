@@ -16,6 +16,7 @@ Ragnarok Chaos Saga é um RPG web (responsivo, roda no celular) com tema de Ragn
 | [Modelo de dados](modelo-de-dados.md) | Tabelas, relacionamentos, `seed_data.py`, como mudar o schema |
 | [Criação e seleção de personagens](personagens.md) | Criar, listar e escolher personagens; perfil; o que ainda falta |
 | [Histórico de batalhas](historico-de-batalhas.md) | A tela "Battle History" do menu: as últimas 10 caçadas com números e log |
+| [Músicas](musicas.md) | Qual música toca em cada tela e as configurações de som |
 | [Atributos](atributos.md) | Os seis atributos, pontos por nível, fórmulas, acerto, crítico, dano e AP/ASPD |
 | [Inventário](inventario.md) | Tela Inventory: bolsa 8×5, slots de equipamento, arrastar itens, detalhes do item; itens (tipo, taxa de drop) e drops de monstros |
 | [Painel de gerenciamento](gerenciamento.md) | App React em `management/` para editar personagens, monstros, classes, itens, drops e sprite sheets; `scripts/management.ps1`; API `/api/v1/admin` |
