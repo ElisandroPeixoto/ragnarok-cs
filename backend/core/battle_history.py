@@ -35,7 +35,8 @@ async def record_battle(db: AsyncSession, battle: engine.Battle, outcome: str, e
     hero = battle.units["hero"]
     report = engine.damage_report(battle)   # same order as battle.monster_damage (spawn order)
     monsters = [{"name": entry["name"], "damage": entry["damage"],
-                 "killed": battle.units[unit_id]["hp"] <= 0}
+                 # the dead leave battle.units when the next round starts
+                 "killed": unit_id not in battle.units or battle.units[unit_id]["hp"] <= 0}
                 for entry, unit_id in zip(report, battle.monster_damage)]
     game_map = await db.get(MapModel, battle.map_id)
     db.add(BattleRecordModel(
@@ -43,7 +44,8 @@ async def record_battle(db: AsyncSession, battle: engine.Battle, outcome: str, e
         map_name=game_map.name if game_map else battle.map_id, outcome=outcome, rounds=battle.round,
         duration=int(time.monotonic() - battle.created), damage_dealt=sum(m["damage"] for m in monsters),
         damage_taken=battle.damage_taken, exp_gained=exp_gained, exp_lost=exp_lost, level_up=level_up,
-        hp_start=hero["hp"] + battle.damage_taken, hp_end=hero["hp"],   # nothing heals during a hunt monsters=monsters,
+        hp_start=hero["hp"] + battle.damage_taken, hp_end=hero["hp"],   # nothing heals during a hunt
+        monsters=monsters,
         drops=[{"name": d["name"], "icon": d["icon"], "amount": d["amount"]} for d in (drops or [])],
         stats=attack_stats(battle.log, hero["name"]), log=list(battle.log),
     ))
