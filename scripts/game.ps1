@@ -40,7 +40,7 @@ function Wait-Port([int]$port, [string]$name, $process) {
 $venvPython = Join-Path $root ".venv\Scripts\python.exe"
 $python = if (Test-Path $venvPython) { $venvPython } else { "python" }
 $gameDir = Join-Path $root "frontend"
-$panelDir = Join-Path $root "management"
+$panelDir = Join-Path $root "management"    
 
 $backend = $null
 $game = $null
