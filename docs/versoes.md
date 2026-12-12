@@ -16,6 +16,20 @@ A versão do jogo fica em `frontend/package.json` (`version`) e aparece na pági
 2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
 3. Faça o commit e marque-o com a tag `v<nova versão>`.
 
+## 0.2.2 (2026-12-12)
+
+### Jogo
+- O Novice começa com a **Novice Knife** equipada (0z, exclusiva do Novice, não pode ser vendida nem destruída); Novices antigos a recebem quando o backend sobe.
+- Caçar exige uma arma equipada: sem ela o botão **Hunt** fica desabilitado, com o aviso "No weapon equipped".
+- **Efeitos sonoros** na batalha: ataque, dano, morte e passos (um por tile) dos monstros, e o golpe e o acerto da arma do herói.
+- **Música de fundo** nas telas iniciais e nos mapas ([Músicas](musicas.md)).
+- Novo **Settings** no menu lateral: tema, sons e música.
+- Os arquivos de áudio não fazem parte do repositório: sem eles em `assets/`, o jogo fica em silêncio.
+
+### Correções
+- O fim de uma batalha falhava (sem a tela de resultado) quando um monstro morto já tinha saído do tabuleiro.
+- O histórico de batalhas não salvava a lista de monstros.
+
 ## 0.2.1 (2026-12-11)
 
 ### Jogo
