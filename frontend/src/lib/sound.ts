@@ -1,14 +1,12 @@
 /** Sound effects: assets/effects/sounds/<who>/<who>_<what>.wav
  *  (who = "hero" or a monster's sprite folder). A file that
  *  is not there just stays silent. The mute choice is kept in this browser. */
-import { useState } from "react";
+import { isAudioOn, useAudioOn } from "./audioSettings";
 import { assetUrl } from "./format";
 
 export type SoundAction = "attack" | "damage" | "die" | "move";
 
-const KEY = "rcs_sound";
 const loaded = new Map<string, HTMLAudioElement>();
-let muted = localStorage.getItem(KEY) === "off";
 
 export function playSound(who: string, action: SoundAction, delayMs = 0): void {
   playFile(who, `${who}_${action}`, delayMs);
@@ -20,7 +18,7 @@ export function playWeaponSound(weapon: string, moment: "attack" | "hit", delayM
 }
 
 function playFile(folder: string, name: string, delayMs: number): void {
-  if (muted) return;
+  if (!isAudioOn("sounds")) return;
   let audio = loaded.get(name);
   if (!audio) {
     audio = new Audio(assetUrl(`effects/sounds/${folder}/${name}.wav`));
@@ -29,7 +27,7 @@ function playFile(folder: string, name: string, delayMs: number): void {
   }
   const source = audio;
   const start = () => {
-    if (muted) return;   // muted while this one was waiting its turn
+    if (!isAudioOn("sounds")) return;   // muted while this one was waiting its turn
     // a copy for each play, so two hits at once do not cut each other; a missing file or a blocked play is ignored
     (source.cloneNode() as HTMLAudioElement).play().catch(() => {});
   };
@@ -37,12 +35,5 @@ function playFile(folder: string, name: string, delayMs: number): void {
   else start();
 }
 
-export function useSoundSwitch(): [boolean, () => void] {
-  const [on, setOn] = useState(!muted);
-  const toggle = () => {
-    muted = on;
-    localStorage.setItem(KEY, muted ? "off" : "on");
-    setOn(!on);
-  };
-  return [on, toggle];
-}
+/** The speaker button over the battle board (the same switch as the Sounds setting). */
+export const useSoundSwitch = () => useAudioOn("sounds");
