@@ -79,7 +79,7 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
 }
 
 // ---------- log ----------
-function logMessage(entry: LogEntry): string {
+export function logMessage(entry: LogEntry): string {
   switch (entry.kind) {
     case "attack": return `${entry.actor} uses ${entry.skill} in ${entry.target}:`;
     case "move": return `${entry.actor} moves ${entry.tiles} ${entry.tiles === 1 ? "tile" : "tiles"} to (${entry.dest?.[0]}, ${entry.dest?.[1]})`;
@@ -87,6 +87,18 @@ function logMessage(entry: LogEntry): string {
     case "exp": return `${entry.actor} gains ${entry.exp} EXP`;
     case "end": return entry.result === "victory" ? "Victory!" : "Defeat...";
   }
+}
+
+/** One line of the battle log (also used by the battle history). */
+export function LogRow({ entry }: { entry: LogEntry }) {
+  return (
+    <div className="log-row">
+      <small className="muted">R{String(entry.round).padStart(2, "0")}  </small>{logMessage(entry)}{" "}
+      {entry.kind === "attack" && (entry.miss
+        ? <span className="muted">miss</span>
+        : <span style={{ color: "var(--damage)" }}>-{entry.damage} damage{entry.critical ? " (critical)" : ""}</span>)}
+    </div>
+  );
 }
 
 export function LogPanel({ entries }: { entries: LogEntry[] }) {
@@ -100,14 +112,7 @@ export function LogPanel({ entries }: { entries: LogEntry[] }) {
     <div className="panel log-panel">
       <PanelHeader icon={ScrollText} title="Battle Log" note={<small className="muted">Live Feed</small>} />
       <div className="log-feed" ref={feed}>
-        {entries.map((entry, index) => (
-          <div key={index} className="log-row">
-            <small className="muted">R{String(entry.round).padStart(2, "0")}  </small>{logMessage(entry)}{" "}
-            {entry.kind === "attack" && (entry.miss
-              ? <span className="muted">miss</span>
-              : <span style={{ color: "var(--damage)" }}>-{entry.damage} damage{entry.critical ? " (critical)" : ""}</span>)}
-          </div>
-        ))}
+        {entries.map((entry, index) => <LogRow key={index} entry={entry} />)}
       </div>
     </div>
   );

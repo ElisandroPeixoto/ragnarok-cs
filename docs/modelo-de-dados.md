@@ -8,6 +8,7 @@ O banco é um SQLite (`backend/ragnarokcs.db`, ignorado pelo git) acessado com S
 erDiagram
     characters }o--|| jobs : "job → jobs.name"
     characters ||--o{ character_items : ""
+    characters ||--o{ battle_records : ""
     items ||--o{ character_items : ""
     monsters ||--o{ monster_drops : ""
     items ||--o{ monster_drops : ""
@@ -44,6 +45,29 @@ erDiagram
 | `zeny` | Integer | 0 | inteiro, sem casas decimais; bancos antigos (`Numeric(10, 2)`) são arredondados pelo seed |
 | `current_map` | String | `"Academy Port"` | nome do mapa (texto duplicado) |
 | `current_map_id` | String | `"academy_port"` | id do mapa; não é FK |
+
+### `battle_records`: `BattleRecordModel` (`models/battle_record_model.py`)
+
+O histórico de batalhas: uma linha por caçada encerrada (vitória, derrota ou Leave), com os números e o log. Só as **10 mais recentes de cada personagem** ficam (`RECORDS_KEPT` em `core/battle_history.py`; as mais antigas são apagadas ao gravar uma nova). Veja [Histórico de batalhas](historico-de-batalhas.md).
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | Integer PK | |
+| `character_id` | Integer, FK `characters.id` | apagado junto com o personagem |
+| `created_at` | Float | segundos (epoch) em que a caçada acabou |
+| `map_id`, `map_name` | String | o mapa da caçada |
+| `outcome` | String(10) | `victory`, `defeat` ou `left` |
+| `rounds`, `duration` | Integer | rodadas e duração em segundos |
+| `damage_dealt`, `damage_taken` | Integer | |
+| `exp_gained`, `exp_lost` | Integer | |
+| `level_up` | Integer, nulo | o nível alcançado, se subiu |
+| `hp_start`, `hp_end` | Integer | HP do herói no começo e no fim |
+| `monsters` | JSON | `[{name, damage, killed}]` |
+| `drops` | JSON | `[{name, icon, amount}]` |
+| `stats` | JSON | acertos, erros e críticos de cada lado |
+| `log` | JSON | as linhas do log da batalha |
+
+A tabela é criada sozinha quando o backend sobe (`create_all` no `lifespan` de `main.py`), inclusive em bancos que já existem.
 
 ### `items`: `ItemModel` (`models/items_model.py`)
 

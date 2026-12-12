@@ -9,6 +9,7 @@ BASE_HIT_CHANCE = 85               # percent, when HIT equals FLEE
 MIN_HIT_CHANCE, MAX_HIT_CHANCE = 5, 95
 CRITICAL_MULTIPLIER = 1.5
 DAMAGE_VARIANCE = 0.05             # +-5%
+AP_LEVELS = 10                     # every AP_LEVELS levels the character gains 1 base AP
 ASPD_PER_AP = 50                   # every ASPD point charges 1/50 of an extra AP per turn
 
 
@@ -27,6 +28,11 @@ def spent_points(attributes: dict) -> int:
 
 def max_hp(level: int, vit: int) -> int:
     return (40 + 10 * level) * (100 + vit) // 100
+
+
+def base_ap(job_ap: int, level: int) -> int:
+    """AP a character starts every turn with: the class's AP plus 1 for every AP_LEVELS levels"""
+    return job_ap + level // AP_LEVELS
 
 
 def derived(level: int, attributes: dict) -> dict:

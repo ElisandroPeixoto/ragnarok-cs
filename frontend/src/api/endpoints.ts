@@ -1,6 +1,6 @@
 import { http } from "./client";
 import type {
-  Appearance, Attributes, Gender, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, InventoryEntry, MapSummary, Port, SheetData,
+  Appearance, Attributes, Gender, BattleRecord, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, InventoryEntry, MapSummary, Port, SheetData,
 } from "../types";
 
 export const characters = {
@@ -12,6 +12,8 @@ export const characters = {
   sit: (id: number) => http.post<Character>(`/characters/${id}/sit`),
   stand: (id: number) => http.del<Character>(`/characters/${id}/sit`),
   remove: (id: number) => http.del(`/characters/${id}`),
+  /** The last 10 hunts, newest first. */
+  battles: (id: number) => http.get<BattleRecord[]>(`/characters/${id}/battles`),
   /** Starts a trip; a route with no walking (a building) arrives at once. */
   travel: (id: number, mapId: string) =>
     http.post<{ seconds: number; arrived: boolean; character: Character }>(`/characters/${id}/travel`, { map_id: mapId }),

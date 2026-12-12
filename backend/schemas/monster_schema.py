@@ -7,3 +7,4 @@ class MonsterSchema(BaseModel):
     level: int
     base_exp: int
     spawn_rate: int
+    details: dict[str, float | int | str]

@@ -13,7 +13,7 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 - **Card do jogador**: sempre o primeiro de "In the area" (sprite `stand_s`, nome, classe e botão **Stop**).
 - **Viagem**: a seta de uma rota chama `POST /characters/{id}/travel`. O servidor valida a rota e responde com os `seconds`; o card passa ao clip `walk_se`, **Stop** (`DELETE /travel`) fica ativo e, passado o tempo, o cliente chama `/travel/arrive` e abre o mapa novo. Prédios e rotas com `travel_seconds = 0` chegam na hora. Sair da tela cancela a viagem.
 - **NPCs**: `role = "vendor"` mostra **Buy** (apagado) e **Sell** (`dialogs/TradeDialog.tsx`: arraste ou toque nos itens para a venda; o total vem do servidor em `inventory/sell`). `role = "sailor"` abre o `dialogs/PortDialog.tsx` com os destinos e tarifas de `GET /ports`.
-- **Monsters nearby** e **Hunt**: um card por monstro (`MonsterSprite`, `spawn_rate` como subtítulo) e o botão Hunt, que chama `POST /battles/` e navega para `/battle/{id}`. Ao voltar da batalha o mapa abre o pop up de resultado.
+- **Monsters nearby** e **Hunt**: um card por monstro (`MonsterSprite`, `spawn_rate` como subtítulo e um ícone **Details**, que abre o `MonsterDetailsDialog` com nível, EXP base, comportamento, HP, AP base, ataque, defesa, acerto, esquiva etc.) e o botão Hunt, que chama `POST /battles/` e navega para `/battle/{id}`. Ao voltar da batalha o mapa abre o pop up de resultado.
 - **Zonas**: só `safe` mostra rótulo ("Safe Zone"); as outras ficam só no banco.
 
 ## Mapas existentes (seed)

@@ -21,6 +21,7 @@ from core.settlement import settle_hunt
 from core import battle_engine as engine
 from core.sprites import sheets_for
 from core.rest import stand_up
+from core.battle_history import record_battle
 
 router = APIRouter()
 
@@ -41,7 +42,7 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
         "sheet": character.sheet, "head": character.head,
         "offset_x": job.offset_x, "offset_y": job.offset_y,
         "hp": character.hp, "max_hp": character.max_hp,
-        "ap": job.max_ap, "max_ap": job.max_ap,
+        "ap": character.base_ap, "max_ap": character.base_ap,
         "skills": [link.skill.name for link in job.skill_links],
     }
 
@@ -176,6 +177,9 @@ async def finish(battle_id: str, db: AsyncSession = Depends(get_session)):
     victory = battle.winner == "victory"
     outcome = await settle_hunt(db, character, victory, battle.kills if victory else [])
     report = engine.damage_report(battle)
+    level_up = character.level if character.level > outcome["level_before"] else None
+    await record_battle(db, battle, battle.winner, exp_gained=outcome["gained"], exp_lost=outcome["lost"],
+                        level_up=level_up, drops=outcome["drops"])
     engine.BATTLES.pop(battle_id, None)
     return {
         "victory": victory,
@@ -184,14 +188,17 @@ async def finish(battle_id: str, db: AsyncSession = Depends(get_session)):
         "damage_taken": battle.damage_taken,
         "exp_gained": outcome["gained"],
         "exp_lost": outcome["lost"],
-        "level_up": character.level if character.level > outcome["level_before"] else None,
+        "level_up": level_up,
         "drops": outcome["drops"],
         "drops_lost": outcome["drops_lost"],
         "character": CharacterSchemaResponse.model_validate(character),
     }
 
 
-"""Leave: ends the hunt with no result (pays nothing; the damage taken stays)"""
+"""Leave: ends the hunt with no result (pays nothing; the damage taken stays). It still shows in the history"""
 @router.delete("/{battle_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def leave(battle_id: str):
-    engine.BATTLES.pop(battle_id, None)
+async def leave(battle_id: str, db: AsyncSession = Depends(get_session)):
+    battle = engine.BATTLES.pop(battle_id, None)
+    if battle is not None and not battle.settled:
+        battle.settled = True
+        await record_battle(db, battle, "left")

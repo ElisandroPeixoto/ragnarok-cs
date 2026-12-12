@@ -463,3 +463,29 @@ input[type="text"], .creation input, .quantity-card input {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* monster details */
+.monster-card { position: relative; }
+.monster-card .monster-info { flex: 1; }
+.monster-details { flex: none; padding: 4px; }
+.monster-details-body { display: flex; flex-direction: column; gap: 12px; min-width: min(300px, 76vw); }
+.monster-details-head { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+
+/* battle history */
+.history-grid { display: grid; grid-template-columns: 320px 1fr; gap: var(--gap); align-items: start; }
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item { display: grid; grid-template-columns: 62px 1fr; grid-template-areas: "outcome where" "outcome summary"; column-gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+.history-item:hover { background: var(--hover); }
+.history-item.selected { border-color: var(--accent); }
+.history-outcome { grid-area: outcome; font-weight: 700; font-size: 14px; }
+.history-where { grid-area: where; display: flex; flex-direction: column; }
+.history-summary { grid-area: summary; }
+.history-details { display: flex; flex-direction: column; gap: 10px; }
+.history-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px var(--gap); align-items: start; }
+.history-heading { font-size: 14px; font-weight: 650; margin: 6px 0 0; }
+.history-drops { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.history-log { max-height: 320px; flex: none; }
+@media (max-width: 900px) {
+  .history-grid { grid-template-columns: 1fr; }
+  .history-columns { grid-template-columns: 1fr; }
+}

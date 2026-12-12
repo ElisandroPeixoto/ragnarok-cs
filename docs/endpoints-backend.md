@@ -87,6 +87,10 @@ Chamado pelo cliente depois dos `seconds`. **409** se não está viajando ou se 
 
 Montado com o prefixo `/characters`, ao lado das rotas de personagem. Regras dos slots em [Inventário](inventario.md).
 
+### `GET /api/v1/characters/{character_id}/battles`: histórico de batalhas
+
+As **10 últimas** caçadas do personagem, da mais nova para a mais antiga (**404** se o personagem não existe). Cada item traz `outcome` (`victory`/`defeat`/`left`), `map_name`, `rounds`, `duration`, `damage_dealt`, `damage_taken`, `exp_gained`, `exp_lost`, `level_up`, `hp_start`, `hp_end`, `monsters`, `drops`, `stats` e o `log` completo. Veja [Histórico de batalhas](historico-de-batalhas.md).
+
 ### `GET /api/v1/characters/{character_id}/inventory`: itens do personagem
 
 Função: `get_inventory`. Status: **200** ou **404** (`Character not found`).
@@ -167,7 +171,7 @@ A consulta carrega de forma antecipada (`selectinload`) os NPCs, os lugares (com
 }
 ```
 
-`monsters` lista **todos** os monstros do mapa. `MonsterSchema` expõe só `name`, `sheet`, `level`, `base_exp` e `spawn_rate`.
+`monsters` lista **todos** os monstros do mapa. `MonsterSchema` expõe `name`, `sheet`, `level`, `base_exp`, `spawn_rate` e `details`: os valores que o botão Details do card mostra (`max_hp`, `base_ap`, `ai` e os valores de combate de `MONSTER_STATS`: `attack`, `defense`, `hit`, `flee`, `critical`, `aspd`...).
 
 `places` vem de `place_to_dict`: `x`/`y` são o centro do marcador em fração da imagem, e `target` só existe nas saídas (`kind: "exit"`). Os `id` dos lugares mudam a cada seed (eles são regravados); `npcs[].place_id` aponta para eles na mesma resposta.
 
@@ -192,7 +196,7 @@ Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_field_1" }`. Er
 | `POST /battles/{id}/attack` | `{target_id, skill}` | ataca (mesma linha/coluna, dentro do alcance) |
 | `POST /battles/{id}/end-turn` | — | encerra o turno; os monstros jogam |
 | `POST /battles/{id}/timeout` | — | o relógio acabou (**409** se ainda não passou do prazo + 1,5 s de tolerância) |
-| `DELETE /battles/{id}` | — | Leave: encerra sem resultado (204); o dano recebido continua |
+| `DELETE /battles/{id}` | — | Leave: encerra sem resultado (204); o dano recebido continua. A caçada entra no histórico como `left` |
 
 Eventos (`events[]`): `move`, `attack`, `turn`, `end`; cada um leva `log` com as linhas de log geradas. O prazo do turno é `agora + 30 s + duração da animação dos eventos`. Ações fora de hora ou inválidas devolvem **409/422** com o motivo em `detail`.
 
@@ -206,6 +210,8 @@ Só depois que `state.winner` existe (**409** `The battle is not over`) e **uma 
   "drops": [{"item_id": "jellopy", "name": "Jellopy", "icon": "items/jellopy/icon.png", "amount": 2}],
   "drops_lost": [], "character": { "...CharacterSchemaResponse..." } }
 ```
+
+Se o personagem **sobe de nível**, o HP dele é enchido (o `character` da resposta já vem com o HP novo). Ao fechar, a caçada também é gravada no histórico ([Histórico de batalhas](historico-de-batalhas.md)).
 
 Veja [Regra de experiência](regra-de-experiencia.md) e [Progressão de level](progressao-de-level.md).
 
@@ -239,6 +245,7 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op�
 | POST | `/api/v1/characters/{character_id}/travel/arrive` | `post_travel_arrive` | 200 | 404, 409 |
 | DELETE | `/api/v1/characters/{character_id}/travel` | `delete_travel` | 204 | n/a |
 | POST / DELETE | `/api/v1/characters/{character_id}/sit` | sentar / levantar | 200 | 404, 409 |
+| GET | `/api/v1/characters/{character_id}/battles` | `get_battles` | 200 | 404 |
 | GET | `/api/v1/characters/{character_id}/inventory` | `get_inventory` | 200 | 404 |
 | POST | `/api/v1/characters/{character_id}/inventory/move` | `move_item` | 200 | 404, 422 |
 | POST | `/api/v1/characters/{character_id}/inventory/sell` | `sell_items` | 200 | 404, 422 |

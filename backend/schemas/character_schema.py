@@ -49,6 +49,7 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     zeny: int
     max_hp: int
     max_sp: int
+    base_ap: int                # AP at the start of each turn: the class's, +1 every 10 levels
     attributes: dict[str, int]
     attribute_points: int
     stats: dict[str, float]     # derived values (core/attributes.py)

@@ -33,6 +33,8 @@ export interface Character {
   hp: number;
   max_hp: number;
   max_sp: number;
+  /** AP at the start of each turn: the class's, +1 every 10 levels */
+  base_ap: number;
   attributes: Attributes;
   /** points still free to spend */
   attribute_points: number;
@@ -99,12 +101,31 @@ export interface Npc {
   role: string | null;
 }
 
+/** What the monster's Details pop up shows */
+export interface MonsterDetails {
+  max_hp: number;
+  base_ap: number;
+  ai: string;
+  attack: number;
+  magic_attack: number;
+  long_range_attack: number;
+  defense: number;
+  magic_defense: number;
+  hit: number;
+  flee: number;
+  critical: number;
+  aspd: number;
+  cast_reduction: number;
+  hp_regen: number;
+}
+
 export interface MapMonster {
   name: string;
   sheet: string;
   level: number;
   base_exp: number;
   spawn_rate: number;
+  details: MonsterDetails;
 }
 
 export interface Navigation {
@@ -285,6 +306,33 @@ export interface BattleResult {
   drops: Drop[];
   drops_lost: Drop[];
   character: Character;
+}
+
+/** One hunt of the history (the last 10 of a character) */
+export interface BattleRecord {
+  id: number;
+  /** epoch seconds, when the hunt ended */
+  created_at: number;
+  map_id: string;
+  map_name: string;
+  outcome: "victory" | "defeat" | "left";
+  rounds: number;
+  /** seconds */
+  duration: number;
+  damage_dealt: number;
+  damage_taken: number;
+  exp_gained: number;
+  exp_lost: number;
+  level_up: number | null;
+  hp_start: number;
+  hp_end: number;
+  monsters: { name: string; damage: number; killed: boolean }[];
+  drops: { name: string; icon: string | null; amount: number }[];
+  stats: {
+    hero_hits: number; hero_misses: number; hero_criticals: number;
+    monster_hits: number; monster_misses: number; monster_criticals: number;
+  };
+  log: LogEntry[];
 }
 
 export interface PortDestination {

@@ -66,6 +66,11 @@ class CharacterModel(DBBaseModel):
         return rules.max_hp(self.level, self.attributes["vit"])
 
     @property
+    def base_ap(self) -> int:
+        """The class's AP plus 1 for every 10 levels (core/attributes.py)"""
+        return rules.base_ap(self.job_data.max_ap if self.job_data else 0, self.level)
+
+    @property
     def skills(self) -> list:
         return [link.skill for link in self.job_data.skill_links] if self.job_data else []
 

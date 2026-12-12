@@ -80,7 +80,7 @@ export function AttributesPanel({ character }: { character: Character }) {
 export function StatusPanel({ character }: { character: Character }) {
   const s = character.stats;
   const rows: [string, string | number][] = [
-    ["Max HP", s.max_hp], ["HP Regen", `${s.hp_regen} / 5s`], ["ASPD", s.aspd],
+    ["Max HP", s.max_hp], ["Base AP", character.base_ap], ["HP Regen", `${s.hp_regen} / 5s`], ["ASPD", s.aspd],
     ["Attack", s.attack], ["Long Range Attack", s.long_range_attack], ["Magic Attack", s.magic_attack],
     ["Defense", s.defense], ["Magic Defense", s.magic_defense], ["Cast Time", `-${s.cast_reduction}%`],
     ["Critical Chance", `${s.critical}%`], ["Hit", s.hit], ["Flee", s.flee],
@@ -107,7 +107,7 @@ export function SkillsPanel({ character }: { character: Character }) {
             <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(entry.icon)})` }} />
             <span className="skill-info">
               <span className="skill-name">{entry.name}</span>
-              <span className="skill-meta"><small>Dmg {entry.damage}%</small><span className="ap-badge">{entry.ap_cost} AP</span></span>
+              <span className="skill-meta" style={{ justifyContent: "flex-end" }}><span className="ap-badge">{entry.ap_cost} AP</span></span>
             </span>
           </button>
         ))}

@@ -5,6 +5,7 @@ from typing import List, cast
 from models.maps_model import MapModel
 from schemas.map_schema import MapSchemaResponse, MapSchemaSummary
 from core.deps import get_session
+from core.attributes import MONSTER_STATS
 from sqlalchemy.orm import selectinload
 from models.map_monster_model import MapMonsterModel
 from models.map_connection_model import MapConnectionModel
@@ -21,6 +22,12 @@ def place_to_dict(place: MapPlaceModel) -> dict:
         "target": {"map_id": target.id, "name": target.name, "level_range": target.level_range,
                    "zone": target.zone, "is_building": target.parent_map_id is not None} if target else None,
     }
+
+
+def monster_details(monster) -> dict:
+    """What the Details pop up shows: the monster's combat values (AP is its base AP per turn)"""
+    return {"max_hp": monster.max_hp, "base_ap": monster.max_ap, "ai": monster.ai,
+            **{stat: getattr(monster, stat) for stat in MONSTER_STATS}}
 
 
 def to_response(map_model: MapModel) -> dict:
@@ -43,7 +50,8 @@ def to_response(map_model: MapModel) -> dict:
                       "sheet": monster_spawn.monster.sheet,
                       "level": monster_spawn.monster.level,
                       "base_exp": monster_spawn.monster.base_exp,
-                     "spawn_rate": monster_spawn.spawn_rate} for monster_spawn in map_model.monster_spawns],
+                      "spawn_rate": monster_spawn.spawn_rate,
+                      "details": monster_details(monster_spawn.monster)} for monster_spawn in map_model.monster_spawns],
         "navigation":[{"name": connection.to_map.name,
                        "map_id": connection.to_map.id,
                        "level_range": connection.to_map.level_range} for connection in map_model.connections],
