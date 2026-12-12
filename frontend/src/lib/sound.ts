@@ -11,11 +11,19 @@ const loaded = new Map<string, HTMLAudioElement>();
 let muted = localStorage.getItem(KEY) === "off";
 
 export function playSound(who: string, action: SoundAction, delayMs = 0): void {
+  playFile(who, `${who}_${action}`, delayMs);
+}
+
+/** The hero's weapon: hero/_attack_<weapon>.wav when swinging it, hero/_hit_<weapon>.wav when the blow lands. */
+export function playWeaponSound(weapon: string, moment: "attack" | "hit", delayMs = 0): void {
+  playFile("hero", `_${moment}_${weapon}`, delayMs);
+}
+
+function playFile(folder: string, name: string, delayMs: number): void {
   if (muted) return;
-  const name = `${who}_${action}`;
   let audio = loaded.get(name);
   if (!audio) {
-    audio = new Audio(assetUrl(`effects/sounds/${who}/${name}.wav`));
+    audio = new Audio(assetUrl(`effects/sounds/${folder}/${name}.wav`));
     audio.preload = "auto";
     loaded.set(name, audio);
   }

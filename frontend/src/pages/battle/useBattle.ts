@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { battles } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { loadSheet, rememberSheets } from "../../lib/sheets";
-import { playSound } from "../../lib/sound";
+import { playSound, playWeaponSound } from "../../lib/sound";
 import type { BattleEvent, BattleReply, BattleState, BattleUnit, LogEntry } from "../../types";
 import { headHeight, play, startWalk, visualUnit, walkSeconds, POPUP_DELAY, WALK_SECONDS_PER_TILE, type BattleModel } from "./model";
 
@@ -98,7 +98,11 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         if (!attacker || !target) return;
         attacker.facing = event.attacker_facing;
         play(attacker, "attack");
-        playSound(attacker.team === "player" ? "hero" : attacker.sheet, "attack");
+        if (attacker.team !== "player") playSound(attacker.sheet, "attack");
+        else if (attacker.weapon) {
+          playWeaponSound(attacker.weapon, "attack");
+          if (!event.miss) playWeaponSound(attacker.weapon, "hit", POPUP_DELAY);
+        }
         // the target's sound comes with the damage number
         if (!event.miss || event.dead) {
           playSound(target.team === "player" ? "hero" : target.sheet, event.dead ? "die" : "damage", POPUP_DELAY);

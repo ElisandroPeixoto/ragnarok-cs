@@ -203,6 +203,8 @@ export interface BattleUnit {
   team: "player" | "enemy";
   sheet: string;
   avatar?: string | null;
+  /** the type of the hero's weapon ("dagger"); picks the attack and hit sounds */
+  weapon?: string | null;
   /** the hero's head sheet */
   head?: string | null;
   ai?: string | null;

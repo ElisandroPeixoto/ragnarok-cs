@@ -23,6 +23,7 @@ from core.sprites import sheets_for
 from core.rest import stand_up
 from core.battle_history import record_battle
 from core.starter import has_weapon
+from core.inventory_rules import is_usable_weapon
 
 router = APIRouter()
 
@@ -41,6 +42,9 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
         **combat_values(character.stats, character.attributes["luk"]),
         "name": character.name, "job": job.name, "team": "player", "level": character.level,
         "sheet": character.sheet, "head": character.head,
+        # the type of the weapon in hand ("dagger"): the client picks the attack and hit sounds by it
+        "weapon": next((entry.item.type.lower() for entry in sorted(character.carried, key=lambda e: e.slot, reverse=True)
+                        if is_usable_weapon(entry.slot, entry.item.type, entry.item.job, character.job)), None),
         "offset_x": job.offset_x, "offset_y": job.offset_y,
         "hp": character.hp, "max_hp": character.max_hp,
         "ap": character.base_ap, "max_ap": character.base_ap,

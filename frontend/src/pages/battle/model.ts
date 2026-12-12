@@ -16,6 +16,7 @@ export interface VisualUnit {
   id: string;
   team: "player" | "enemy";
   sheet: string;
+  weapon?: string | null;
   offsetX: number;
   offsetY: number;
   col: number;
@@ -46,7 +47,7 @@ export interface BattleModel {
 
 export function visualUnit(id: string, unit: BattleUnit): VisualUnit {
   return {
-    id, team: unit.team, sheet: unit.sheet, offsetX: unit.offset_x, offsetY: unit.offset_y,
+    id, team: unit.team, sheet: unit.sheet, weapon: unit.weapon, offsetX: unit.offset_x, offsetY: unit.offset_y,
     col: unit.col, row: unit.row, facing: unit.facing, anim: unit.hp > 0 ? DEFAULT_ANIM : "dead",
     animStarted: performance.now(), walkPath: null,
   };
