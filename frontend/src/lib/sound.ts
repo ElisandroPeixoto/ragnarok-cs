@@ -1,4 +1,5 @@
-/** Sound effects: assets/effects/sounds/<who>_<what>.wav (who = "hero" or a monster's sprite folder). A file that
+/** Sound effects: assets/effects/sounds/<who>/<who>_<what>.wav
+ *  (who = "hero" or a monster's sprite folder). A file that
  *  is not there just stays silent. The mute choice is kept in this browser. */
 import { useState } from "react";
 import { assetUrl } from "./format";
@@ -14,7 +15,7 @@ export function playSound(who: string, action: SoundAction, delayMs = 0): void {
   const name = `${who}_${action}`;
   let audio = loaded.get(name);
   if (!audio) {
-    audio = new Audio(assetUrl(`effects/sounds/${name}.wav`));
+    audio = new Audio(assetUrl(`effects/sounds/${who}/${name}.wav`));
     audio.preload = "auto";
     loaded.set(name, audio);
   }
