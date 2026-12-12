@@ -465,6 +465,9 @@ input[type="text"], .creation input, .quantity-card input {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+/* battle sound on/off, over the board's corner */
+.sound-switch { position: absolute; left: 10px; top: 10px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; background: var(--float); border: 1px solid var(--border-strong); color: var(--text); }
+
 /* the Hunt button and why it is off */
 .hunt-action { display: flex; align-items: center; gap: 10px; }
 .hunt-warning { font-size: 13px; color: var(--defeat); }
