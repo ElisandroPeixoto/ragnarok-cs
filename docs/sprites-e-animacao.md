@@ -20,7 +20,7 @@ assets/sprites/characters/<male|female>/heads/<n>_<sexo>/<n>_<sexo>.json   (+ <n
 - As duas sheets são posicionadas pelos **pés** (`anchor_x`/`anchor_y`); o `head_offset` de cada clip do corpo (um `[x, y]` por frame) é um ajuste fino da cabeça.
 - O cliente (`frontend/src/lib/characterSheet.ts`) desenha cada frame do corpo com a cabeça por cima **uma única vez**, num canvas, e usa o resultado como uma sheet comum. Telas e batalha animam um sprite só.
 - A criação oferece as pastas de cabeça com o nome `<n>_<sexo>`; outras (ex.: `doram_1_female`, `13_male_alt`) ficam de fora.
-- O `src` escrito no JSON é ignorado: o backend usa o PNG que está ao lado do arquivo.
+- O `src` escrito no JSON é ignorado: o backend usa o PNG que está ao lado do arquivo, com a data dele no endereço (`?v=…`), para o navegador não usar uma imagem antiga com a descrição nova. Como o backend guarda as descrições em memória, reinicie-o depois de mudar uma sheet.
 - O painel mostra a classe com o corpo masculino e a cabeça 1; um personagem, com o sexo e a cabeça dele.
 
 ## Pipeline de conversão

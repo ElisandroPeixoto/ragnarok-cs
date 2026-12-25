@@ -6,5 +6,6 @@ export function formatZeny(zeny: number | null | undefined): string {
 export const assetUrl = (path: string | null | undefined): string | undefined => {
   if (!path) return undefined;
   if (path.startsWith("blob:")) return path;   // a sprite put together in memory
-  return `/assets/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const [file, query] = path.split("?");         // sprite sheets carry their version
+  return `/assets/${file.split("/").map(encodeURIComponent).join("/")}${query ? `?${query}` : ""}`;
 };

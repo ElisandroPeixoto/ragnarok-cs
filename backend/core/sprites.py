@@ -43,8 +43,11 @@ def get_sheet(name: str) -> dict | None:
     if path is None:
         return None
     sheet = json.loads(path.read_text(encoding="utf-8"))
-    # where the image really is, whatever the JSON says
-    sheet["src"] = path.with_name(f"{path.stem}_sheet.png").relative_to(ASSETS_DIR).as_posix()
+    # where the image really is, whatever the JSON says. The version makes a changed image a new address: browsers
+    # keep the old one for days, and it would not match the new description (rows missing, a sprite that vanishes)
+    image = path.with_name(f"{path.stem}_sheet.png")
+    version = f"?v={int(image.stat().st_mtime)}" if image.is_file() else ""
+    sheet["src"] = image.relative_to(ASSETS_DIR).as_posix() + version
     return sheet
 
 
