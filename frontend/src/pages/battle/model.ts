@@ -39,9 +39,19 @@ export interface Popup {
   started: number;
 }
 
+/** A skill's picture over a unit (lib/skillEffects.ts) */
+export interface CastEffect {
+  skill: string;
+  unit: string;
+  col: number; // where the unit was, in case it leaves the board before the picture ends
+  row: number;
+  started: number;
+}
+
 export interface BattleModel {
   units: Record<string, VisualUnit>;
   popups: Popup[];
+  effects: CastEffect[];
   sheets: Record<string, SheetData>;
 }
 

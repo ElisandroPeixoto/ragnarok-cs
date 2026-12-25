@@ -1,0 +1,12 @@
+{
+  "src": "effects/skills/provoke/provoke_sheet.png",
+  "frame_w": 384,
+  "frame_h": 232,
+  "cols": 37,
+  "rows": 1,
+  "anchor_x": 192,
+  "anchor_y": 222,
+  "clips": {
+    "play": { "row": 0, "frames": 37, "fps": 30.0, "loop": false }
+  }
+}

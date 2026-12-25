@@ -1,0 +1,13 @@
+{
+  "src": "effects/skills/endure/endure_sheet.png",
+  "frame_w": 64,
+  "frame_h": 64,
+  "cols": 1,
+  "rows": 1,
+  "anchor_x": 32,
+  "anchor_y": 77,
+  "clips": {
+    "play": { "row": 0, "frames": 1, "fps": 1.0, "loop": false }
+  },
+  "tween": { "duration": 0.9, "scale": [0.8, 2.2], "alpha": [1.0, 0.0] }
+}

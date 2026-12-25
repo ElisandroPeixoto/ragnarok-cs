@@ -16,6 +16,10 @@ Cada classe tem uma lista de skills (`job_skills`, na ordem das teclas Q/W/E/R/T
 
 O Swordman também mantém o Basic Attack. Ele recebe a **Basic Sword** ([Inventário](inventario.md)). Ainda não há espada de duas mãos, então a Two-Handed Sword Mastery não tem efeito por enquanto.
 
+## Efeitos
+
+Sons e animações ficam em `assets/effects/skills/<skill>/` ([formato](../assets/effects/skills/README.md)).
+
 ## Como se usa na batalha
 
 - Ataque e efeito em inimigo: escolha a skill e clique no monstro.

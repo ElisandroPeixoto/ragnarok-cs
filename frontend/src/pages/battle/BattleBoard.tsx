@@ -2,6 +2,7 @@ import { Maximize2, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { assetUrl } from "../../lib/format";
 import { loadImage } from "../../lib/sheets";
+import { drawSkillEffect, skillEffect } from "../../lib/skillEffects";
 import type { BattleUnit, BoardConfig } from "../../types";
 import {
   boardPosition, currentFrame, insideBoard, pixelToTile, popupPose, tileToPixel, type BattleModel,
@@ -129,6 +130,15 @@ function BattleBoardView(props: Props) {
         context.drawImage(image, col * sheet.frame_w, row * sheet.frame_h, sheet.frame_w, sheet.frame_h,
           Math.round(x - sheet.anchor_x + unit.offsetX), Math.round(y - sheet.anchor_y + unit.offsetY),
           sheet.frame_w, sheet.frame_h);
+      }
+
+      // skill effects, over the unit that received the skill
+      for (const cast of p.model.current.effects) {
+        const effect = skillEffect(cast.skill);
+        if (!effect) continue;
+        const unit = p.model.current.units[cast.unit];
+        const [x, y] = tileToPixel(...(unit ? boardPosition(unit, now) : [cast.col, cast.row] as [number, number]), board);
+        drawSkillEffect(context, effect, x, y, (now - cast.started) / 1000);
       }
 
       // floating damage numbers, above every sprite

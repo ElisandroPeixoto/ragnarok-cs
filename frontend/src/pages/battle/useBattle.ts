@@ -3,6 +3,7 @@ import { battles } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { loadSheet, rememberSheets } from "../../lib/sheets";
 import { playSound, playWeaponSound } from "../../lib/sound";
+import { playSkillSound, preloadSkillEffects } from "../../lib/skillEffects";
 import type { BattleEvent, BattleReply, BattleState, BattleUnit, LogEntry } from "../../types";
 import { headHeight, play, startWalk, visualUnit, walkSeconds, POPUP_DELAY, WALK_SECONDS_PER_TILE, type BattleModel } from "./model";
 
@@ -35,7 +36,7 @@ function toUi(state: BattleState, locked: boolean, received: number): Ui {
 /** Owns a battle: shows what the backend sends, sends the hero's actions and plays back the events each answer
  *  carries (walks, hits, the monsters' turns). It has no rules of its own. */
 export function useBattle(battleId: string, initial: BattleReply | null, onFinished: () => void) {
-  const model = useRef<BattleModel>({ units: {}, popups: [], sheets: {} });
+  const model = useRef<BattleModel>({ units: {}, popups: [], effects: [], sheets: {} });
   const [ui, setUi] = useState<Ui | null>(null);
   const [error, setError] = useState("");
   const closed = useRef(false);
@@ -58,6 +59,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
 
   const begin = useCallback((state: BattleState) => {
     rememberSheets(state.sheets);
+    preloadSkillEffects(state.units.hero?.skills ?? []);
     syncModel(state);
     setUi(toUi(state, false, performance.now()));
   }, [syncModel]);
@@ -74,6 +76,14 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
     setUi((current) => current && current.units[id]
       ? { ...current, units: { ...current.units, [id]: { ...current.units[id], ...patch } } } : current);
   const addLog = (entries: LogEntry[]) => entries.length && setUi((c) => (c ? { ...c, log: [...c.log, ...entries] } : c));
+
+  /** The skill's picture over a unit, from the given moment on */
+  const showEffect = (skill: string, id: string, started: number) => {
+    const unit = model.current.units[id];
+    if (!unit) return;
+    model.current.effects = model.current.effects.filter((e) => performance.now() - e.started < 3000);
+    model.current.effects.push({ skill, unit: id, col: unit.col, row: unit.row, started });
+  };
 
   const playEvent = async (event: BattleEvent, paced: boolean) => {
     const units = model.current.units;
@@ -98,6 +108,8 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         if (!attacker || !target) return;
         attacker.facing = event.attacker_facing;
         play(attacker, "attack");
+        playSkillSound(event.skill, POPUP_DELAY);
+        showEffect(event.skill, event.target, performance.now() + POPUP_DELAY);
         if (attacker.team !== "player") playSound(attacker.sheet, "attack");
         else if (attacker.weapon) {
           playWeaponSound(attacker.weapon, "attack");
@@ -129,6 +141,8 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         const caster = units[event.caster];
         if (!caster) return;
         caster.facing = event.facing;
+        playSkillSound(event.skill);
+        showEffect(event.skill, event.target, performance.now());
         patchUnit(event.caster, { ap: event.ap, facing: event.facing });
         patchUnit(event.target, { effects: event.effects });
         addLog(event.log);
