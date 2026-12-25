@@ -107,7 +107,7 @@ export function SkillsPanel({ character }: { character: Character }) {
             <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(entry.icon)})` }} />
             <span className="skill-info">
               <span className="skill-name">{entry.name}</span>
-              <span className="skill-meta" style={{ justifyContent: "flex-end" }}><span className="ap-badge">{entry.ap_cost} AP</span></span>
+              <span className="skill-meta" style={{ justifyContent: "flex-end" }}><span className="ap-badge">{entry.target === "passive" ? "Passive" : `${entry.ap_cost} AP`}</span></span>
             </span>
           </button>
         ))}
@@ -121,10 +121,15 @@ export function SkillsPanel({ character }: { character: Character }) {
                 actions={<Button onClick={() => setDetails(null)}>Close</Button>}>
           <p>{details.description}</p>
           <dl className="stat-list">
-            <div><dt>AP cost</dt><dd>{details.ap_cost}</dd></div>
-            <div><dt>Damage</dt><dd>{details.damage}% of Attack</dd></div>
-            <div><dt>Your Attack</dt><dd>{character.stats.attack} (before the target's Defense)</dd></div>
-            <div><dt>Range</dt><dd>{details.range} {details.range === 1 ? "tile" : "tiles"}, in a straight line</dd></div>
+            {details.target === "passive" ? <div><dt>Type</dt><dd>Passive (always on)</dd></div>
+              : <div><dt>AP cost</dt><dd>{details.ap_cost}</dd></div>}
+            {details.damage > 0 && <>
+              <div><dt>Damage</dt><dd>{details.damage}% of Attack</dd></div>
+              <div><dt>Your Attack</dt><dd>{character.stats.attack} (before the target's Defense)</dd></div>
+            </>}
+            {details.target === "enemy" && <div><dt>Range</dt><dd>{details.range} {details.range === 1 ? "tile" : "tiles"}, in a straight line</dd></div>}
+            {details.target === "area" && <div><dt>Range</dt><dd>Every tile around you</dd></div>}
+            {details.target === "self" && <div><dt>Target</dt><dd>Yourself</dd></div>}
           </dl>
         </Dialog>
       )}

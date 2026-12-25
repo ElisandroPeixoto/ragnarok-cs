@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String
 from core.config import DBBaseModel
+from core.skills import target_of
 
 
 class SkillModel(DBBaseModel):
@@ -12,3 +13,8 @@ class SkillModel(DBBaseModel):
     range: int = Column(Integer, nullable=False, default=1)
     icon: str = Column(String, nullable=False, default="")
     description: str = Column(String, nullable=False, default="")
+
+    @property
+    def target(self) -> str:
+        """"enemy", "area", "self" or "passive" (core/skills.py)"""
+        return target_of(self.name)

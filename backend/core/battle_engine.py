@@ -11,6 +11,7 @@ import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from core import attributes as rules
+from core import skills as skill_rules
 
 # ---------- rules ----------
 TURN_DURATION = 30          # seconds the hero has to play
@@ -32,6 +33,7 @@ BLOCKED = {tuple(tile) for tile in BOARD["blocked_tiles"]}
 SPAWN_COLUMNS = {"player": (0,), "enemy": (7, 8, 9)}
 SPAWN_FACING = {"player": "se", "enemy": "nw"}
 NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1))   # walk only along rows/columns (no diagonals)
+AROUND = (*NEIGHBOURS, (1, 1), (1, -1), (-1, 1), (-1, -1))   # what an area skill hits
 
 # battles are kept in memory (one backend process); an abandoned one is dropped after this long
 BATTLE_TTL = 2 * 60 * 60
@@ -269,7 +271,19 @@ def perform_move(battle: Battle, unit_id: str, col: int, row: int) -> dict:
     return {"ok": True, "reason": ""}
 
 
-# ---------- attack ----------
+# ---------- skills ----------
+def has_effect(unit: dict, name: str) -> bool:
+    return name in unit.get("effects", {})
+
+
+def area_targets(battle: Battle, caster_id: str) -> list[str]:
+    """Living enemies on the tiles around the caster"""
+    caster = battle.units[caster_id]
+    return [unit_id for unit_id, unit in battle.units.items()
+            if unit["team"] != caster["team"] and unit["hp"] > 0
+            and (unit["col"] - caster["col"], unit["row"] - caster["row"]) in AROUND]
+
+
 def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, bool]:
     """(damage, missed, critical). A critical never misses and deals more; the defense still counts."""
     critical_chance = attacker.get("critical", 0) - target.get("luk", 0) * 0.1
@@ -280,7 +294,13 @@ def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, b
     power *= random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE)
     if critical:
         power *= rules.CRITICAL_MULTIPLIER
-    return rules.damage_after_defense(power, target["defense"]), False, critical
+    if has_effect(attacker, "Provoke"):
+        power *= skill_rules.PROVOKE_ATTACK
+    if has_effect(target, "Provoke"):
+        power *= skill_rules.PROVOKE_DAMAGE_TAKEN
+    defense = target["defense"] + (skill_rules.ENDURE_DEFENSE if has_effect(target, "Endure") else 0)
+    return rules.damage_after_defense(power, defense), False, critical
+
 
 def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str) -> tuple[bool, str]:
     if battle.winner:
@@ -292,24 +312,61 @@ def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str
     skill = battle.skills.get(skill_name)
     if skill is None or skill_name not in attacker.get("skills", []):
         return False, "unit does not know this skill"
+    kind = skill.get("target", "enemy")
+    if kind == "passive":
+        return False, "a passive skill cannot be used"
     if target is None or target["hp"] <= 0:
         return False, "invalid target"
-    if attacker["team"] == target["team"]:
+    if kind == "enemy" and attacker["team"] == target["team"]:
         return False, "cannot attack an ally"
+    if kind != "enemy" and target_id != attacker_id:
+        return False, "this skill is used on yourself"
     if attacker["ap"] < skill["ap_cost"]:
         return False, "not enough AP"
-    if not in_range(attacker["col"], attacker["row"], target["col"], target["row"], skill["range"]):
+    if kind == "area":
+        return (True, "") if area_targets(battle, attacker_id) else (False, "no enemy around")
+    if kind == "enemy" and not in_range(attacker["col"], attacker["row"], target["col"], target["row"], skill["range"]):
         return False, "target out of range"
     return True, ""
 
 
 def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str) -> dict:
+    """Uses a skill: a hit on one enemy, a hit on every enemy around, or an effect on someone"""
     ok, reason = can_attack(battle, attacker_id, target_id, skill_name)
     if not ok:
         return {"ok": False, "reason": reason}
-    attacker, target, skill = battle.units[attacker_id], battle.units[target_id], battle.skills[skill_name]
-
+    attacker, skill = battle.units[attacker_id], battle.skills[skill_name]
     attacker["ap"] -= skill["ap_cost"]
+    if skill_name in skill_rules.EFFECT_SKILLS:
+        _apply_effect(battle, attacker_id, target_id, skill_name)
+        return {"ok": True, "reason": ""}
+    targets = area_targets(battle, attacker_id) if skill.get("target") == "area" else [target_id]
+    for each in targets:
+        _strike(battle, attacker_id, each, skill_name)
+    _check_end(battle)
+    return {"ok": True, "reason": ""}
+
+
+def _face(attacker: dict, target: dict) -> None:
+    facing = facing_for(target["col"] - attacker["col"], target["row"] - attacker["row"])
+    if facing:
+        attacker["facing"] = facing
+
+
+def _apply_effect(battle: Battle, caster_id: str, target_id: str, skill_name: str) -> None:
+    caster, target = battle.units[caster_id], battle.units[target_id]
+    target.setdefault("effects", {})[skill_name] = battle.round + skill_rules.DURATION   # the round it is gone
+    _face(caster, target)
+    entry = battle.add_log("skill", actor=caster["name"], skill=skill_name,
+                           target=None if caster_id == target_id else target["name"])
+    battle.events.append({"type": "effect", "caster": caster_id, "target": target_id, "skill": skill_name,
+                          "facing": caster["facing"], "ap": caster["ap"], "effects": dict(target["effects"]),
+                          "log": [entry]})
+
+
+def _strike(battle: Battle, attacker_id: str, target_id: str, skill_name: str) -> None:
+    """One hit (the AP is already paid)"""
+    attacker, target, skill = battle.units[attacker_id], battle.units[target_id], battle.skills[skill_name]
     damage, miss, critical = roll_attack(attacker, target, skill)
     dealt = min(damage, target["hp"])   # an overkill counts only the HP that was left
     target["hp"] -= dealt
@@ -318,14 +375,10 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
     elif target["team"] == "player":
         battle.damage_taken += dealt
 
-    facing = facing_for(target["col"] - attacker["col"], target["row"] - attacker["row"])
-    if facing:
-        attacker["facing"] = facing
+    _face(attacker, target)
     dead = target["hp"] == 0
     if not dead:
-        back = facing_for(attacker["col"] - target["col"], attacker["row"] - target["row"])
-        if back:
-            target["facing"] = back
+        _face(target, attacker)
         if target["team"] == "enemy":
             target["attacked_by"] = attacker_id   # the "move_and_attack" mode hits back at whoever hit it last
 
@@ -342,16 +395,19 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
         "attacker_facing": attacker["facing"], "target_facing": target["facing"],
         "attacker_ap": attacker["ap"], "target_hp": target["hp"], "log": entries,
     })
-    if dead:
-        _check_end(battle)
-    return {"ok": True, "reason": ""}
 
 
 def attack_tiles(battle: Battle, unit_id: str, skill_name: str) -> list[tuple[int, int]]:
     """Tiles the skill reaches from the unit's position (the client highlights them)."""
-    unit, skill_range = battle.units[unit_id], battle.skills[skill_name]["range"]
+    unit, skill = battle.units[unit_id], battle.skills[skill_name]
+    kind = skill.get("target", "enemy")
+    if kind == "self":
+        return [(unit["col"], unit["row"])]
+    if kind == "area":
+        around = [(unit["col"] + col, unit["row"] + row) for col, row in AROUND]
+        return [(unit["col"], unit["row"]), *[tile for tile in around if inside(*tile)]]
     tiles = []
-    for distance in range(1, skill_range + 1):
+    for distance in range(1, skill["range"] + 1):
         for delta_col, delta_row in NEIGHBOURS:
             col, row = unit["col"] + delta_col * distance, unit["row"] + delta_row * distance
             if inside(col, row):
@@ -381,6 +437,10 @@ def _begin_round(battle: Battle) -> list[str]:
     for unit_id in gone:
         del battle.units[unit_id]
         battle.turn_order.remove(unit_id)
+    for unit in battle.units.values():   # effects that ran out
+        unit_effects = unit.get("effects", {})
+        for name in [name for name, until in unit_effects.items() if until <= battle.round]:
+            del unit_effects[name]
     return gone
 
 
@@ -407,7 +467,7 @@ def animation_seconds(events: list[dict]) -> float:
     for event in events:
         if event["type"] == "move":
             seconds += (len(event["path"]) - 1) * WALK_SECONDS_PER_TILE + ENEMY_ACTION_SECONDS
-        elif event["type"] == "attack":
+        elif event["type"] in ("attack", "effect"):
             seconds += ENEMY_ACTION_SECONDS
         elif event["type"] == "turn":
             seconds += ENEMY_ACTION_SECONDS
@@ -559,7 +619,11 @@ BEHAVIORS = {
 
 
 def iter_ai_turn(battle: Battle, unit_id: str):
-    yield from BEHAVIORS.get(battle.units[unit_id].get("ai", "passive"), passive)(battle, unit_id)
+    unit = battle.units[unit_id]
+    mode = unit.get("ai", "passive")
+    if has_effect(unit, "Provoke") and unit.get("skills"):   # a provoked monster comes after the hero
+        mode = "approach_and_attack"
+    yield from BEHAVIORS.get(mode, passive)(battle, unit_id)
 
 
 # ---------- the registry of live battles ----------

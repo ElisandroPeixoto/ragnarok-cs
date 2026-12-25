@@ -3,6 +3,7 @@ from core.config import DBBaseModel
 from core.rest import rested_hp
 from core.inventory_rules import is_usable_weapon
 from core.sprites import character_sheet, head_name
+from core.skills import apply_passives
 from sqlalchemy import Column, Float, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
 
@@ -67,7 +68,9 @@ class CharacterModel(DBBaseModel):
 
     @property
     def stats(self) -> dict:
-        return rules.derived(self.level, self.attributes)
+        weapons = {entry.item.type for entry in self.carried
+                   if is_usable_weapon(entry.slot, entry.item.type, entry.item.job, self.job)}
+        return apply_passives(rules.derived(self.level, self.attributes), [skill.name for skill in self.skills], weapons)
 
     @property
     def max_hp(self) -> int:

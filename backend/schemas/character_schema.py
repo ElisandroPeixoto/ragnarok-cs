@@ -32,6 +32,7 @@ class CharacterSkill(BaseModel):
     damage: int     # percent of the attack
     range: int
     icon: str
+    target: str     # "enemy", "area", "self" or "passive"
 
     class Config:
         from_attributes = True

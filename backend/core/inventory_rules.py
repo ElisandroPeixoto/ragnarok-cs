@@ -9,7 +9,7 @@ TAB_SIZE = BAG_ROWS * BAG_COLUMNS   # slots of each inventory tab
 MISC = "Misc"
 ITEM = "Item"
 CARD = "Card"
-WEAPON_TYPES = {"Sword", "Rod", "Axe", "Dagger", "Mace", "Spear", "Bow"}
+WEAPON_TYPES = {"Sword", "Rod", "Axe", "Dagger", "Mace", "Spear", "Bow", "Two-Handed Sword"}
 
 # the inventory tabs, in display order; the bag slots are numbered through all of them: tab 0 has bag_0..bag_39,
 # tab 1 bag_40..bag_79 and so on

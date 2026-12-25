@@ -195,6 +195,7 @@ export interface Skill {
   damage: number;
   range: number;
   icon: string;
+  target: "enemy" | "area" | "self" | "passive";
 }
 
 export interface BattleUnit {
@@ -218,6 +219,8 @@ export interface BattleUnit {
   /** ASPD charge towards the next extra AP, out of 50 */
   ap_charge?: number;
   skills: string[];
+  /** skill name -> the round the effect is gone */
+  effects?: Record<string, number>;
   col: number;
   row: number;
   facing: string;
@@ -238,7 +241,7 @@ export interface BoardConfig {
 
 export interface LogEntry {
   round: number;
-  kind: "move" | "attack" | "defeat" | "exp" | "end";
+  kind: "move" | "attack" | "skill" | "defeat" | "exp" | "end";
   actor?: string;
   target?: string;
   skill?: string;
@@ -271,6 +274,8 @@ export interface BattleState {
 }
 
 export type BattleEvent =
+  | { type: "effect"; caster: string; target: string; skill: string; facing: string; ap: number;
+      effects: Record<string, number>; log: LogEntry[] }
   | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number; log: LogEntry[] }
   | {
       type: "attack";

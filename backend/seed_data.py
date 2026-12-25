@@ -21,6 +21,7 @@ from models.monster_drop_model import MonsterDropModel
 from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from core.starter import STARTER_ITEM, STARTER_ITEM_ID
 from core.classes import FIRST_CLASSES
+from core.skills import SWORDMAN_SKILLS
 from core.inventory_rules import can_hold, free_bag_slot
 from core.level_progression import MAX_EXP, level_for_exp
 from core.migrations import add_missing_columns
@@ -35,6 +36,7 @@ SKILLS = {
     # "damage" is a percent of the attacker's attack (docs/atributos.md)
     "Basic Attack": {"ap_cost": 2, "damage": 100, "range": 1, "icon": "skills/Basic Attack.png",
         "description": "A plain strike with whatever the adventurer holds. Hits one enemy on the next tile."},
+    **SWORDMAN_SKILLS,   # core/skills.py
 }
 
 JOBS = {

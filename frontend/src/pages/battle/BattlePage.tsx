@@ -72,6 +72,9 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
 
   const attackTiles = useMemo(() => (selected && canAct ? ui!.state.attack_tiles[selected] ?? [] : null), [selected, canAct, ui]);
 
+  // area and self skills are cast by clicking any highlighted tile
+  const selfCast = !!selected && ["self", "area"].includes(ui?.state.skills[selected]?.target ?? "");
+
   if (error) return <Centered><p>{error}</p><Button onClick={() => leaveTo(mapId)}>Back</Button></Centered>;
   if (!ui) return <Centered><Spinner /></Centered>;
 
@@ -84,7 +87,7 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
             {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
           </button>
           <BattleBoard board={ui.state.board} background={ui.state.board.background_image} model={model} units={ui.units}
-                       currentUnit={ui.currentUnit} reachable={canAct ? ui.state.reachable : {}} attackTiles={attackTiles}
+                       currentUnit={ui.currentUnit} reachable={canAct ? ui.state.reachable : {}} attackTiles={attackTiles} selfCast={selfCast}
                        canAct={canAct}
                        onTile={(col, row) => move(col, row)}
                        onEnemy={(id) => { const skill = selected; setSelected(null); if (skill) attack(id, skill); }} />

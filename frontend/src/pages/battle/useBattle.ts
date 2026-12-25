@@ -125,6 +125,16 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         await sleep(paced ? ENEMY_ACTION_DELAY : 0);
         break;
       }
+      case "effect": {
+        const caster = units[event.caster];
+        if (!caster) return;
+        caster.facing = event.facing;
+        patchUnit(event.caster, { ap: event.ap, facing: event.facing });
+        patchUnit(event.target, { effects: event.effects });
+        addLog(event.log);
+        await sleep(paced ? ENEMY_ACTION_DELAY : 0);
+        break;
+      }
       case "turn": {
         for (const id of event.removed) delete units[id];
         setUi((current) => {

@@ -29,6 +29,9 @@ function UnitCard({ unit, active }: { unit: BattleUnit; active: boolean }) {
       </div>
       <div className="bar thin"><div className="bar-fill" style={{ width: `${unit.max_hp ? Math.max(0, unit.hp) / unit.max_hp * 100 : 0}%`, background: "var(--hp)" }} /></div>
       <div className="unit-stats"><span>HP: {unit.hp}/{unit.max_hp}</span><span className="ap-pill">AP: {unit.ap}/{unit.max_ap}</span></div>
+      {Object.keys(unit.effects ?? {}).length > 0 && (
+        <div className="unit-effects">{Object.keys(unit.effects!).map((name) => <span key={name} className="ap-badge">{name}</span>)}</div>
+      )}
       {unit.team === "player" && (
         <div className="bar thin" title="ASPD charge: when it fills, the turn gets one extra AP">
           <div className="bar-fill" style={{ width: `${(unit.ap_charge ?? 0) * 2}%`, background: "var(--ap)" }} />
@@ -68,7 +71,7 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
               <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(skill.icon)})` }}>{SKILL_KEYS[index]}</span>
               <span className="skill-info">
                 <span className="skill-name">{name}</span>
-                <span className="skill-meta"><small>Dmg {skill.damage}%</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
+                <span className="skill-meta"><small>{skill.damage > 0 ? `Dmg ${skill.damage}%` : skill.target === "self" ? "Buff" : "Debuff"}</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
               </span>
             </button>
           );
@@ -82,6 +85,7 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
 export function logMessage(entry: LogEntry): string {
   switch (entry.kind) {
     case "attack": return `${entry.actor} uses ${entry.skill} in ${entry.target}:`;
+    case "skill": return `${entry.actor} uses ${entry.skill}${entry.target ? ` on ${entry.target}` : ""}`;
     case "move": return `${entry.actor} moves ${entry.tiles} ${entry.tiles === 1 ? "tile" : "tiles"} to (${entry.dest?.[0]}, ${entry.dest?.[1]})`;
     case "defeat": return `${entry.target} was defeated`;
     case "exp": return `${entry.actor} gains ${entry.exp} EXP`;

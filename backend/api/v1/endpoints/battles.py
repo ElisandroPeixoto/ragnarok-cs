@@ -29,7 +29,8 @@ router = APIRouter()
 
 
 def skill_to_dict(skill) -> dict:
-    return {"ap_cost": skill.ap_cost, "damage": skill.damage, "range": skill.range, "icon": skill.icon}
+    return {"ap_cost": skill.ap_cost, "damage": skill.damage, "range": skill.range, "icon": skill.icon,
+            "target": skill.target}
 
 
 def combat_values(stats: dict, luk: int) -> dict:
@@ -48,7 +49,7 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
         "offset_x": job.offset_x, "offset_y": job.offset_y,
         "hp": character.hp, "max_hp": character.max_hp,
         "ap": character.base_ap, "max_ap": character.base_ap,
-        "skills": [link.skill.name for link in job.skill_links],
+        "skills": [link.skill.name for link in job.skill_links if link.skill.target != "passive"],
     }
 
 

@@ -3,6 +3,7 @@ database and the backend adds the missing ones at startup, so the management pan
 version runs (a deploy does not re-seed)."""
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from core.skills import SWORDMAN_SKILLS
 from core.starter import STARTER_JOB
 from models.job_skill_model import JobSkillModel
 from models.jobs_model import JobModel
@@ -20,21 +21,31 @@ FIRST_CLASSES = {
     name: {"sheet": sheet, "avatar": "", "max_ap": 5, "offset_x": 0, "offset_y": 0, "skills": ["Basic Attack"]}
     for name, sheet in _SHEETS.items()
 }
+# the hotkeys follow this order (passives have none)
+FIRST_CLASSES["Swordman"]["skills"] = ["Basic Attack", *SWORDMAN_SKILLS]
 
 
 async def add_missing_classes(db: AsyncSession) -> None:
-    """At startup: a seeded database gets the classes it does not have yet. Existing ones are left as they are."""
+    """At startup: a seeded database gets the classes and class skills it does not have yet. Nothing is removed and
+    existing rows are left as they are."""
     if await db.get(JobModel, STARTER_JOB) is None:   # not seeded yet: seed_data.py creates everything
         return
     skill_ids = dict((await db.execute(select(SkillModel.name, SkillModel.id))).all())
+    for name, data in SWORDMAN_SKILLS.items():
+        if name not in skill_ids:
+            skill = SkillModel(name=name, **data)
+            db.add(skill)
+            await db.flush()
+            skill_ids[name] = skill.id
     for name, data in FIRST_CLASSES.items():
-        if await db.get(JobModel, name) is not None:
-            continue
         values = dict(data)
         skills = values.pop("skills")
-        db.add(JobModel(name=name, **values))
-        await db.flush()
+        if await db.get(JobModel, name) is None:
+            db.add(JobModel(name=name, **values))
+            await db.flush()
+        linked = set((await db.execute(select(JobSkillModel.skill_id).where(JobSkillModel.job_name == name))).scalars())
         for slot, skill_name in enumerate(skills):
-            if skill_name in skill_ids:
-                db.add(JobSkillModel(job_name=name, skill_id=skill_ids[skill_name], slot=slot))
+            skill_id = skill_ids.get(skill_name)
+            if skill_id is not None and skill_id not in linked:
+                db.add(JobSkillModel(job_name=name, skill_id=skill_id, slot=slot))
     await db.commit()

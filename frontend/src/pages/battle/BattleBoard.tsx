@@ -21,6 +21,7 @@ interface Props {
   currentUnit: string;
   reachable: Record<string, [number, number][]>;
   attackTiles: [number, number][] | null; // the selected skill's range, or null
+  selfCast: boolean; // the selected skill is used on the hero: clicking what is highlighted casts it
   canAct: boolean;
   onTile: (col: number, row: number) => void;
   onEnemy: (unitId: string) => void;
@@ -169,6 +170,16 @@ function BattleBoardView(props: Props) {
     const p = props;
     if (!p.canAct) return;
     const [x, y] = toBoard(event);
+    if (p.attackTiles && p.selfCast) {
+      const inReach = ([col, row]: [number, number]) => p.attackTiles!.some(([c, r]) => c === col && r === row);
+      const tile = pixelToTile(x, y, board);
+      // the hero's sprite stands above its tile: a click on the body counts too
+      const hero = p.units[p.currentUnit];
+      const [hx, hy] = tileToPixel(hero.col, hero.row, board);
+      const onBody = Math.abs(x - hx) <= board.tile_width / 2 && y <= hy && y >= hy - board.tile_height * 2;
+      if (onBody || inReach(tile)) p.onEnemy(p.currentUnit);
+      return;
+    }
     if (p.attackTiles) { // a skill is selected: clicking a monster attacks it (the topmost sprite wins)
       const now = performance.now();
       const candidates = Object.values(p.model.current.units)
