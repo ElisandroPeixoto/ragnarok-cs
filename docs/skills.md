@@ -14,7 +14,7 @@ Cada classe tem uma lista de skills (`job_skills`, na ordem das teclas Q/W/E/R/T
 | Two-Handed Sword Mastery | passiva | — | +10 de Attack com item do tipo `Two-Handed Sword` |
 | Increase HP Recovery | passiva | — | sentado, recupera +5 de HP e +1% do HP máximo a cada 5 s |
 
-O Swordman também mantém o Basic Attack. **Ainda não existe espada no jogo** e a Novice Knife é só do Novice, então por enquanto um Swordman não consegue caçar.
+O Swordman também mantém o Basic Attack. Ele recebe a **Basic Sword** ([Inventário](inventario.md)). Ainda não há espada de duas mãos, então a Two-Handed Sword Mastery não tem efeito por enquanto.
 
 ## Como se usa na batalha
 

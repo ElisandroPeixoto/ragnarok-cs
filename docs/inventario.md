@@ -91,6 +91,10 @@ Toda carta de monstro usa a taxa de **1%** (`CARD_DROP_RATE`, em `backend/core/d
 
 Personagens começam com a bolsa vazia e a **Novice Knife** equipada na mão direita.
 
+### A arma do Swordman: Basic Sword
+
+Espada de uma mão (`Sword`, arte em `assets/items/basic_sword/`), `job = "Swordman"`, 0z, sem venda nem destruição, definida junto da faca em `STARTERS` (`core/starter.py`). O Swordman a recebe quando o backend sobe ou quando o painel muda a classe do personagem; se as mãos não têm arma que ele possa usar, ela vem equipada e a arma que estava no lugar (a Novice Knife) vai para a bolsa. Voltar a Novice reequipa a faca do mesmo jeito. Com ela, a Sword Mastery vale ([Skills](skills.md)).
+
 ### A arma inicial: Novice Knife
 
 Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma adaga (`Dagger`) com arte própria em `assets/items/novice_knife/`.
@@ -100,7 +104,7 @@ Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma a
 - **Pode ser desequipada** e guardada na aba Equips.
 - **Caçar exige arma equipada:** sem uma arma utilizável pela classe em `right_hand` ou `left_hand`, o `POST /battles/` responde **409** `Equip a weapon first`. No mapa, o botão **Hunt** fica desabilitado, com o aviso **No weapon equipped** ao lado (campo `armed` do personagem, calculado no backend; o mapa recarrega o personagem ao abrir).
 - **Personagens antigos:** ao subir, o backend dá a faca a todo Novice que ainda não a tem (equipada se as mãos estiverem sem arma, senão na bolsa) e cria o item no catálogo se o banco não o tiver.
-- Ainda não soma ataque: armas não alteram os valores de combate. Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
+- A faca não soma ataque: armas em si não alteram os valores de combate (só as Masteries do Swordman). Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
 
 ## Drops
 

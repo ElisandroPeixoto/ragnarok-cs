@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 from models.character_model import CharacterModel
 from models.monsters_model import MonsterModel
 from models.jobs_model import JobModel
+from core.starter import give_starter
 from models.items_model import ItemModel
 from models.maps_model import MapModel
 from models.map_place_model import MapPlaceModel
@@ -137,6 +138,7 @@ async def admin_update_character(character_id: int, update: AdminCharacterUpdate
         values["exp"] = min(values["exp"], MAX_EXP)
         character.level = level_for_exp(values["exp"])
     # an HP edit replaces what a seated character had recovered, and they keep sitting from there
+    class_changed = "job" in values and values["job"] != character.job
     was_sitting = character.sitting
     stand_up(character)
     for field, value in values.items():
@@ -149,6 +151,8 @@ async def admin_update_character(character_id: int, update: AdminCharacterUpdate
         character.hp = character.max_hp
     if was_sitting:
         sit_down(character)
+    if class_changed:
+        await give_starter(db, character, class_changed=True)
     await db.commit()
     return await db.get(CharacterModel, character_id, populate_existing=True)
 
