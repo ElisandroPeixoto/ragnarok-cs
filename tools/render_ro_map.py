@@ -16,13 +16,20 @@ import struct
 import numpy as np
 from PIL import Image
 
-WIDTH, HEIGHT = 4800, 3600              # the image, which is also the walking stage
+MIN_WIDTH, MARGIN = 2400, 240        # the smallest image (4:3) and the room left around the walkable ground
 TILE_WIDTH, TILE_HEIGHT = 48, 24        # the game's tiles (backend/core/map_grid.py)
-ORIGIN_X, ORIGIN_Y = WIDTH // 2, -(WIDTH // 2) * TILE_HEIGHT // TILE_WIDTH - (WIDTH - HEIGHT * 4 // 3) // 2
+WIDTH = HEIGHT = ORIGIN_X = ORIGIN_Y = 0   # the image, which is also the walking stage: set by stage()
 CELL = 16                               # image pixels per .gat cell
 PITCH = math.radians(50)                # how far the camera looks down
 SAMPLING = 1.5                          # drawn larger, then shrunk
 WATER_COLOR = (30, 32, 105)
+
+
+def stage(width: float) -> None:
+    global WIDTH, HEIGHT, ORIGIN_X, ORIGIN_Y
+    WIDTH = max(MIN_WIDTH, int(math.ceil(width / 48)) * 48)
+    HEIGHT = WIDTH * 3 // 4
+    ORIGIN_X, ORIGIN_Y = WIDTH // 2, -WIDTH // 4
 
 
 def text(raw: bytes) -> str:
@@ -253,20 +260,23 @@ def raster(screen: np.ndarray, width: int, height: int):
 
 
 class Canvas:
-    def __init__(self, width: int, height: int):
+    def __init__(self, width: int, height: int, background=WATER_COLOR):
         self.width, self.height = width, height
         self.color = np.empty((height, width, 3), np.uint8)
-        self.color[:] = WATER_COLOR
+        self.color[:] = background
         self.depth = np.full((height, width), -np.inf, np.float32)
 
-    def triangle(self, screen, uvs, texture, shade, lightmap=None):
-        """`lightmap` is (3 lightmap coordinates in pixels, shadow 8x8, color 8x8x3) for the ground"""
+    def triangle(self, screen, uvs, texture, shade, lightmap=None, spare=None):
+        """`lightmap` is (3 lightmap coordinates in pixels, shadow 8x8, color 8x8x3) for the ground; `spare` marks
+        pixels this triangle must not cover"""
         hit = raster(screen, self.width, self.height)
         if hit is None:
             return
         rows, columns, inside, weights = hit
         depth = sum(w * z for w, z in zip(weights, screen[:, 2]))
         seen = inside & (depth > self.depth[rows, columns])
+        if spare is not None:
+            seen &= ~spare[rows, columns]
         if not seen.any():
             return
         w = np.stack([weight[seen] for weight in weights], 1)
@@ -328,9 +338,9 @@ def ground_faces(gnd: dict):
                                 (east, after[2], north), (east, after[0], south)]), gnd["surfaces"][side]
 
 
-def draw(folder: str, gnd: dict, scene: dict, camera: Camera) -> Image.Image:
+def draw(folder: str, gnd: dict, scene: dict, camera: Camera, sea: bool, floor=None, level=0.0) -> Image.Image:
     textures = Textures(os.path.join(folder, "textures"))
-    canvas = Canvas(int(WIDTH * camera.scale), int(HEIGHT * camera.scale))
+    canvas = Canvas(int(WIDTH * camera.scale), int(HEIGHT * camera.scale), WATER_COLOR if sea else (0, 0, 0))
     shade = light(scene)
     inner = np.array([(1, 1), (7, 1), (1, 7), (7, 7)], float)   # the lightmap's border repeats its neighbors
 
@@ -340,15 +350,17 @@ def draw(folder: str, gnd: dict, scene: dict, camera: Camera) -> Image.Image:
             continue
         screen = camera.project(points)
         color = shade(points[:3])
+        # an inside map is cut open: what rises well above the floor (the black around the rooms) does not hide it
+        spare = floor if points[:, 1].min() < level - 3 else None
         for corners in ([0, 1, 2], [1, 3, 2]):
             canvas.triangle(screen[corners], uvs[corners], pixels, color,
-                            (inner[corners], gnd["shadow"][lightmap], gnd["color"][lightmap]))
+                            (inner[corners], gnd["shadow"][lightmap], gnd["color"][lightmap]), spare)
 
     # water: a flat, rippled sheet over whatever lies below its level (heights grow downwards)
     print("ground done", flush=True)
     step = 1000
     size = canvas.depth.shape
-    for top in range(0, size[0], step):
+    for top in range(0, size[0] if sea else 0, step):
         ys, xs = np.mgrid[top:min(top + step, size[0]), 0:size[1]]
         level = -scene["water"]
         upward = (HEIGHT / 2 * camera.scale - ys) / (CELL * camera.scale) + camera.up
@@ -392,11 +404,12 @@ def draw(folder: str, gnd: dict, scene: dict, camera: Camera) -> Image.Image:
 
 
 # ---------- walking ----------
-def walk_mask(width, height, heights, types, camera: Camera) -> np.ndarray:
+def walk_mask(width, height, heights, types, camera: Camera, scale: float = 1) -> np.ndarray:
     """Which image pixels are ground one can walk on, from the .gat cells (the nearest wins)"""
-    camera = Camera(camera.x, camera.up, 1)
-    mask = np.zeros((HEIGHT, WIDTH), bool)
-    depth = np.full((HEIGHT, WIDTH), -np.inf, np.float32)
+    camera = Camera(camera.x, camera.up, scale)
+    wide, tall = int(WIDTH * scale), int(HEIGHT * scale)
+    mask = np.zeros((tall, wide), bool)
+    depth = np.full((tall, wide), -np.inf, np.float32)
     for y in range(height):
         for x in range(width):
             if types[y, x] != 0:
@@ -404,7 +417,7 @@ def walk_mask(width, height, heights, types, camera: Camera) -> np.ndarray:
             h = heights[y, x]
             screen = camera.project(np.array([(x, h[0], y), (x + 1, h[1], y), (x, h[2], y + 1), (x + 1, h[3], y + 1)], float))
             for corners in ([0, 1, 2], [1, 3, 2]):
-                hit = raster(screen[corners], WIDTH, HEIGHT)
+                hit = raster(screen[corners], wide, tall)
                 if hit is None:
                     continue
                 rows, columns, inside, weights = hit
@@ -422,13 +435,12 @@ def tile_center(column: int, row: int):
 def walkable_tiles(mask: np.ndarray, spawn) -> list:
     """The tiles standing on walkable ground, connected to the spawn point"""
     free = set()
-    for column in range(-50, 320):
-        for row in range(-50, 320):
+    for column in range(-50, WIDTH // 16 + 20):
+        for row in range(-50, WIDTH // 16 + 20):
             x, y = tile_center(column, row)
             if not (12 <= x < WIDTH - 12 and 12 <= y < HEIGHT - 12):
                 continue
-            probes = [(x, y), (x - 8, y), (x + 8, y), (x, y - 4), (x, y + 4)]
-            if sum(bool(mask[int(py), int(px)]) for px, py in probes) >= 4:
+            if mask[int(y), int(x)]:   # where the feet go; asking for more would close the narrow aisles
                 free.add((column, row))
     start = min(free, key=lambda tile: math.dist(tile_center(*tile), spawn))
     reached, queue = {start}, [start]
@@ -454,6 +466,7 @@ def main():
     parser.add_argument("--image", required=True)
     parser.add_argument("--grid", required=True)
     parser.add_argument("--spawn", type=coordinates, required=True)
+    parser.add_argument("--no-water", action="store_true", help="an inside map: black around it, no sea")
     parser.add_argument("--point", action="append", default=[], help="NAME=x,y in game coordinates")
     args = parser.parse_args()
 
@@ -464,9 +477,15 @@ def main():
     # center the view on the walkable area
     ys, xs = np.nonzero(types == 0)
     upward = ys * math.sin(PITCH) - heights[ys, xs].mean(1) * math.cos(PITCH)
+    across, tall = (xs.max() - xs.min() + 1) * CELL, (upward.max() - upward.min() + 1) * CELL
+    stage(max(across + 2 * MARGIN, (tall + 2 * MARGIN) * 4 / 3))
     camera = Camera((xs.min() + xs.max() + 1) / 2, float(upward.min() + upward.max()) / 2, SAMPLING)
 
-    draw(args.folder, gnd, scene, camera).save(args.image, quality=86)
+    floor, level = None, 0.0
+    if args.no_water:
+        floor = walk_mask(width, height, heights, types, camera, SAMPLING)
+        level = float(np.median(heights[types == 0]))
+    draw(args.folder, gnd, scene, camera, not args.no_water, floor, level).save(args.image, quality=86)
 
     def pixel(x: float, y: float):
         h = heights[int(y), int(x)].mean()
@@ -474,6 +493,8 @@ def main():
         return round(float(screen[0])), round(float(screen[1]))
 
     mask = walk_mask(width, height, heights, types, camera)
+    if args.no_water:   # inside maps have aisles narrower than a tile: widen the walkable ground a little
+        mask = mask | np.roll(mask, 10, 1) & np.roll(mask, -10, 1) | np.roll(mask, 8, 1) | np.roll(mask, -8, 1)
     spawn = pixel(*args.spawn)
     points = {name: pixel(*coordinates(at)) for name, at in (each.split("=") for each in args.point)}
     os.makedirs(os.path.dirname(args.grid), exist_ok=True)

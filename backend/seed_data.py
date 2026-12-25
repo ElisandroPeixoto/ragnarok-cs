@@ -169,26 +169,62 @@ MONSTERS = {
 #   kind "area" holds NPCs, "building" is a place to enter (link comes later), "exit" leads to the "target"
 #   map in "direction" (keep that map in "navigation" too). "icon" is a key the frontend turns into an icon
 # npcs: (name, image, area name, greeting[, role]); "role" "vendor" gives the NPC Buy / Sell buttons and "sailor" makes Talk open the port's destinations; the area must be a place of kind "area" with a unique name (None in indoor maps)
-FIRST_MAP = "izlude"   # where new characters start (CharacterModel.current_map_id default)
+FIRST_MAP = "training_grounds"   # where new characters start (CharacterModel.current_map_id default)
 MAPS = {
-    # a test city drawn from the client's files (tools/render_ro_map.py), in place of the game's maps
-    "izlude": {
-        "name": "Izlude", "level_range": "", "zone": "safe",
-        "about": "The port city south of Prontera.",
-        "town_image": "maps/izlude.jpg",
+    # inside maps drawn from the client's files (tools/render_ro_map.py), in place of the game's maps (a test)
+    "training_grounds": {
+        "name": "Training Grounds", "level_range": "", "zone": "safe",
+        "about": "Where new adventurers arrive.",
+        "town_image": "maps/new_1-2_evt.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Plaza", "kind": "area", "icon": "square", "x": 0.478, "y": 0.376},
-            {"name": "Port", "kind": "area", "icon": "port", "x": 0.705, "y": 0.307},
-            {"name": "Market", "kind": "area", "icon": "square", "x": 0.362, "y": 0.406},
+            {"name": "Reception", "kind": "area", "icon": "square", "x": 0.483, "y": 0.466},
+            {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.425,
+             "target": "training_grounds_1f",
+             "direction": "North"},
         ],
         "npcs": [
-            ("Hostess", "npcs/hostess.gif", "Plaza", "Welcome to Izlude!"),
-            ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?", "sailor"),
-            ("Academy Vendor", "npcs/academy_vendor.gif", "Market", "Welcome! I buy whatever you carry.", "vendor"),
+            ("Hostess", "npcs/hostess.gif", "Reception", "Welcome Adventurer! Here is the beginning of a great journey."),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": [],
+        "navigation": ["training_grounds_1f"],
+    },
+    "training_grounds_1f": {
+        "name": "Training Grounds 1F", "level_range": "", "zone": "safe",
+        "about": "The academy's ground floor: the auditorium and the cafeteria.",
+        "town_image": "maps/iz_ac01.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Cafeteria", "kind": "area", "icon": "square", "x": 0.687, "y": 0.778},
+            {"name": "Training Grounds", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.809,
+             "target": "training_grounds",
+             "direction": "South"},
+            {"name": "Training Grounds 2F", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.168,
+             "target": "training_grounds_2f",
+             "direction": "North"},
+        ],
+        "npcs": [
+            ("Academy Vendor", "npcs/academy_vendor.gif", "Cafeteria", "Welcome! I buy whatever you carry.", "vendor"),
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["training_grounds", "training_grounds_2f"],
+    },
+    "training_grounds_2f": {
+        "name": "Training Grounds 2F", "level_range": "", "zone": "safe",
+        "about": "The academy's classrooms.",
+        "town_image": "maps/iz_ac02.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Instructor's Hall", "kind": "area", "icon": "square", "x": 0.502, "y": 0.185},
+            {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.502, "y": 0.816,
+             "target": "training_grounds_1f",
+             "direction": "South"},
+        ],
+        "npcs": [
+            ("Trainer", "npcs/trainer.gif", "Instructor's Hall", "Ready to train?"),
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["training_grounds_1f"],
     },
 }
 

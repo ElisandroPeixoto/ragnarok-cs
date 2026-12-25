@@ -1,6 +1,6 @@
 # Mapas e navegação
 
-**Teste em andamento:** o seed troca todos os mapas do jogo por uma única cidade, `izlude`, desenhada a partir dos arquivos do cliente por `tools/render_ro_map.py` (imagem em `assets/maps/izlude.jpg`, palco de 4800×3600 e tiles em `backend/core/maps_data/izlude.json`). Sem monstros nem saídas. As seções abaixo descrevem os mapas originais; para voltar a eles, reverta o commit de Izlude e rode o seed.
+**Teste em andamento:** o seed troca todos os mapas do jogo pelo Training Grounds, desenhado a partir dos arquivos do cliente por `tools/render_ro_map.py --no-water`: `training_grounds` (chegada, `new_1-2_evt`), `training_grounds_1f` (`iz_ac01`) e `training_grounds_2f` (`iz_ac02`), ligados por portais nessa ordem. Imagens em `assets/maps/`, palco e tiles em `backend/core/maps_data/`. Sem monstros. As seções abaixo descrevem os mapas originais; para voltar a eles, reverta os commits do teste e rode o seed.
 
 ## Rotas de mapa
 

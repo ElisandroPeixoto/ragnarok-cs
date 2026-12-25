@@ -16,7 +16,9 @@ NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 # stands and, by exit target, a point other than the marker's to walk to
 MAPS = {
     # drawn from the client's map files: stage and tiles come ready from tools/render_ro_map.py
-    "izlude": {"file": "izlude.json", "npcs": {}},
+    "training_grounds": {"file": "new_1-2_evt.json", "npcs": {}},
+    "training_grounds_1f": {"file": "iz_ac01.json", "npcs": {}},
+    "training_grounds_2f": {"file": "iz_ac02.json", "npcs": {}},
     "training_field_1": {
         "walk": [
             # the clearing by the huts
