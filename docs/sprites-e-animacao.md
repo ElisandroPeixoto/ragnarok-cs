@@ -9,10 +9,10 @@ assets/sprites/characters/<male|female>/jobs/<pasta>/<classe>_<sexo>.json  (+ <c
 assets/sprites/characters/<male|female>/heads/<n>_<sexo>/<n>_<sexo>.json   (+ <n>_<sexo>_sheet.png)
 ```
 
-- **Caminhada reta** (`walk_n`, `walk_s`, `walk_e`, `walk_w`, direções na tela): usada no mapa quando o passo vai exatamente para cima, baixo ou para os lados. Todas as cabeças e o corpo `novice` têm; nas classes sem esses clips o mapa usa a diagonal mais próxima. Para acrescentar a outra classe (precisa de `jobs/` e `heads/` com os arquivos do RO):
+- **Caminhada reta** (`walk_n`, `walk_s`, `walk_e`, `walk_w`, direções na tela): usada no mapa quando o passo vai exatamente para cima, baixo ou para os lados. Todos os corpos e cabeças têm; uma sheet sem esses clips usa a diagonal mais próxima. Depois de adicionar uma classe ou cabeça (com os arquivos do RO em `jobs/` e `heads/`), rode:
 
   ```bash
-  python tools/add_straight_walk.py "D:/Sprites Ragnarok" <classe>
+  python tools/add_straight_walk.py "C:/Users/<você>/Documents/Sprites Ragnarok"
   ```
 
   O script pula as sheets que já têm os clips e não altera os frames antigos.

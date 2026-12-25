@@ -1,10 +1,10 @@
-"""Adds the straight walks (walk_n, walk_s, walk_e, walk_w on screen) to a class's body sheets and to every head sheet.
+"""Adds the straight walks (walk_n, walk_s, walk_e, walk_w on screen) to every class's body sheets and every head sheet.
 
-The sheets already have the four diagonal walks; this appends one row per new direction and leaves the other rows
-untouched. It reads the RO files from <source>/jobs/<gender>/ and <source>/heads/<gender>/. Running it again is safe:
-sheets that already have the clips are skipped.
+The sheets already have the four diagonal walks; this appends one row per new direction and leaves the other frames
+untouched. It reads the RO files from <source>/jobs/<gender>/ and <source>/heads/<gender>/. Sheets that already have
+the clips are skipped, so run it again after adding a class or a head.
 
-    python tools/add_straight_walk.py "D:/Sprites Ragnarok" novice
+    python tools/add_straight_walk.py "C:/Users/<you>/Documents/Sprites Ragnarok"
 """
 import json
 import sys
@@ -13,7 +13,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 import ro_to_sheet as r
 
-SRC, JOB = Path(sys.argv[1]), sys.argv[2]
+SRC = Path(sys.argv[1])
+SOURCE_NAMES = {"taekwon_kid": "taekwon"}  # classes whose RO file has another name
 OUT = Path("assets/sprites/characters")
 NEW = {"s": 0, "w": 2, "n": 4, "e": 6}
 WALK = 1
@@ -37,12 +38,15 @@ def paint(layers, w, h, ax, ay):
     return canvas
 
 for gender in ("male", "female"):
-    body_path = next((OUT / gender / "jobs").glob(f"*/{JOB}_{gender}.json"))
-    body = r.Part(str(SRC / "jobs" / gender / f"{JOB}_{gender}"))
-    sheets = [(body_path, body, None)]
+    # heads are hung on the Novice's neck; each body's `head_offset` says how far its own neck is from that one
+    novice = r.Part(str(SRC / "jobs" / gender / f"novice_{gender}"))
+    sheets = []
+    for path in sorted((OUT / gender / "jobs").glob("*/*.json")):
+        job = path.stem.removesuffix(f"_{gender}")
+        sheets.append((path, str(SRC / "jobs" / gender / f"{SOURCE_NAMES.get(job, job)}_{gender}"), None))
     for folder in sorted((OUT / gender / "heads").iterdir()):
-        sheets.append((folder / f"{folder.name}.json", r.Part(str(SRC / "heads" / gender / folder.name)), body))
-    for path, part, hang in sheets:
+        sheets.append((folder / f"{folder.name}.json", str(SRC / "heads" / gender / folder.name), novice))
+    for path, source, hang in sheets:
         meta = json.loads(path.read_text(encoding="utf-8"))
         if "walk_s" in meta["clips"]:
             continue
@@ -50,6 +54,7 @@ for gender in ("male", "female"):
         old = Image.open(png).convert("RGBA")
         w, h, ax, ay = meta["frame_w"], meta["frame_h"], meta["anchor_x"], meta["anchor_y"]
         count = meta["clips"]["walk_se"]["frames"]
+        part = r.Part(source)
         rows = {name: frames_of(part, hang, WALK * 8 + d, count) for name, d in NEW.items()}
         # the new frames may reach further from the feet than the old ones: then every frame grows around the anchor
         items = [item for row in rows.values() for layers in row for item in layers]
@@ -74,8 +79,13 @@ for gender in ("male", "female"):
             x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
             clip = {**meta["clips"]["walk_se"], "row": row, "box": [x0, y0, max(b[2] for b in boxes) - x0,
                                                                    max(b[3] for b in boxes) - y0]}
-            if "head_offset" in clip:
-                clip["head_offset"] = [[0, 0]] * count
+            if hang is None:
+                offsets = []
+                for motion in range(count):
+                    mine = r.first_anchor(r.motion_of(part, WALK * 8 + NEW[name], motion))
+                    base = r.first_anchor(r.motion_of(novice, WALK * 8 + NEW[name], motion))
+                    offsets.append([mine[0] - base[0], mine[1] - base[1]])
+                clip["head_offset"] = offsets
             meta["clips"][f"walk_{name}"] = clip
             meta["rows"] += 1
         meta.update(frame_w=new_w, frame_h=new_h, anchor_x=left, anchor_y=top)
