@@ -1,5 +1,5 @@
 import { Anchor, Home, MapPin, Swords, Trees, type LucideIcon } from "lucide-react";
-import type { GameMap, Place } from "../types";
+import type { GameMap } from "../types";
 
 // MapPlaceModel.icon keys -> icons
 const PLACE_ICONS: Record<string, LucideIcon> = {
@@ -43,12 +43,4 @@ export function buildRoutes(map: GameMap): Route[] {
     }
   }
   return routes;
-}
-
-export const npcsHere = (map: GameMap, areaId: number | null) => map.npcs.filter((npc) => npc.place_id === areaId);
-
-/** The first area with someone in it, else the first area. */
-export function defaultAreaId(areas: Place[], map: GameMap): number | null {
-  const occupied = new Set(map.npcs.map((npc) => npc.place_id));
-  return (areas.find((area) => occupied.has(area.id)) ?? areas[0])?.id ?? null;
 }

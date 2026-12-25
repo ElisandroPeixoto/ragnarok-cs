@@ -16,7 +16,7 @@ import { MonsterDetailsDialog } from "../dialogs/MonsterDetailsDialog";
 import { PortDialog } from "../dialogs/PortDialog";
 import { TradeDialog } from "../dialogs/TradeDialog";
 import { assetUrl } from "../lib/format";
-import { buildRoutes, defaultAreaId, npcsHere, placeIcon, type Route } from "../lib/places";
+import { buildRoutes, placeIcon, type Route } from "../lib/places";
 import { besideTile, findPath, sameTile, type Tile } from "../lib/tileWalk";
 import { pixelToTile, tileToPixel } from "./battle/model";
 import { useSession } from "../state/session";
@@ -97,9 +97,7 @@ function MapScreen({ map }: { map: GameMap }) {
   const navigate = useNavigate();
   const { character, update, pendingResult, setResult: setPendingResult } = useSession();
   const places = map.places;
-  const areas = places.filter((place) => place.kind === "area");
   const routes = buildRoutes(map);
-  const [areaId, setAreaId] = useState<number | null>(() => defaultAreaId(areas, map));
   const [routeKey, setRouteKey] = useState<string | number | null>(null);
   const [result, setResult] = useState<BattleResult | null>(() => pendingResult());
   useEffect(() => setPendingResult(null), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -187,7 +185,6 @@ function MapScreen({ map }: { map: GameMap }) {
 
   /** Walks up to the NPC and then does what it offers. */
   const visit = async (npc: Npc) => {
-    if (npc.place_id !== null) setAreaId(npc.place_id);
     const here = walker.pose();
     const from: Tile = [Math.round(here.col), Math.round(here.row)];
     const sides = besideTile(walker.free, map.grid!.npcs[npc.name])
@@ -199,7 +196,7 @@ function MapScreen({ map }: { map: GameMap }) {
   };
 
   const onPlace = (place: Place) => {
-    selectPlace(place);
+    if (place.kind !== "area") setRouteKey(place.id);
     const tile = map.grid?.places[place.id];
     if (tile) goTo(tile);
   };
@@ -216,12 +213,10 @@ function MapScreen({ map }: { map: GameMap }) {
     }
   };
 
-  const selectPlace = (place: Place) => (place.kind === "area" ? setAreaId(place.id) : setRouteKey(place.id));
-  const isSelected = (place: Place) => (place.kind === "area" ? place.id === areaId : place.id === routeKey);
+  const isSelected = (place: Place) => place.id === routeKey;
 
   const sit = <SitButton disabled={walker.walking} onError={setError} />;
   const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={setSailor} />);
-  const visibleNpcs = indoor || !areas.length ? map.npcs : npcsHere(map, areaId);
 
   return (
     <GameLayout background={map.background_image}>
@@ -261,24 +256,14 @@ function MapScreen({ map }: { map: GameMap }) {
             )}
           </div>
           <div className="map-right">
-            <Window title="In the area" icon={Compass} bodyClassName="area-body">
-              {indoor && <div className="cards cols-3">{npcCards(map.npcs)}</div>}
-              {!indoor && areas.length > 0 && (
-                <div className="chips">
-                  {areas.map((area) => {
-                    const Icon = placeIcon(area.icon);
-                    return (
-                      <button key={area.id} className={`chip ${area.id === areaId ? "selected" : ""}`} onClick={() => setAreaId(area.id)}>
-                        <Icon size={13} />{area.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {!indoor && (visibleNpcs.length
-                ? <div className="cards">{npcCards(visibleNpcs)}</div>
-                : <span className="muted">No one around</span>)}
-            </Window>
+            {/* outdoors the NPCs are on the map itself; a building shows only its picture, so they are listed */}
+            {indoor && (
+              <Window title="In the area" icon={Compass} bodyClassName="area-body">
+                {map.npcs.length
+                  ? <div className="cards cols-3">{npcCards(map.npcs)}</div>
+                  : <span className="muted">No one around</span>}
+              </Window>
+            )}
             <Window title="Routes" icon={RouteIcon} bodyClassName="routes">
               {routes.length
                 ? routes.map((route) => (

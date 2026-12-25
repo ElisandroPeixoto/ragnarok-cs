@@ -9,7 +9,7 @@ O frontend tem uma única rota `/map/:mapId` (React Router); qualquer mapa do ba
 A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê o `mapId` da URL, busca `GET /api/v1/maps/{id}` e mostra "Map not found" se não existir. Sem personagem selecionado, `RequireCharacter` redireciona para a seleção.
 
 - **Mapa da cidade** (`components/TownMap.tsx`): imagem 4:3 (`maps.town_image`) com os marcadores de `map_places`; o mapa abre em 2× centrado no personagem (também o botão de reset); zoom de 1× a 3× com a roda, os botões +/− e o gesto de pinça, e arrastar para mover (matemática pura em `lib/zoom.ts`; os rótulos mantêm o tamanho). Os rótulos começam **escondidos**; **View Places** mostra e eles se escondem sozinhos depois de 5 segundos.
-- **Lugares** (`lib/places.ts`): `area` (aba em "In the area", mostra os NPCs), `building` (rota instantânea) e `exit` (rota com seta). `buildRoutes` ordena saídas, prédios e conexões sem marcador.
+- **Lugares** (`lib/places.ts`): `area` (só um rótulo no mapa), `building` (rota instantânea) e `exit` (rota com seta). `buildRoutes` ordena saídas, prédios e conexões sem marcador.
 - **Viagem**: não há espera. O personagem anda até a saída e, ao chegar, o cliente chama `POST /characters/{id}/travel`; o servidor valida a rota, move o personagem e a tela do mapa novo abre. Outra ordem no meio do caminho cancela a ida.
 - **NPCs**: `role = "vendor"` mostra **Buy** (apagado) e **Sell** (`dialogs/TradeDialog.tsx`: arraste ou toque nos itens para a venda; o total vem do servidor em `inventory/sell`). `role = "sailor"` abre o `dialogs/PortDialog.tsx` com os destinos e tarifas de `GET /ports`.
 - **Monsters nearby** e **Hunt**: um card por monstro (`MonsterSprite`, `spawn_rate` como subtítulo e um ícone **Details**, que abre o `MonsterDetailsDialog` com nível, EXP base, comportamento, HP, AP base, ataque, defesa, acerto, esquiva etc.) e o botão Hunt, que chama `POST /battles/` e navega para `/battle/{id}`. Ao voltar da batalha o mapa abre o pop up de resultado.
@@ -47,6 +47,6 @@ Todo personagem novo começa em `academy_port`. Mapas que saem do `MAPS` (como o
 
 Um mapa com `parent` (prédio, como a Novice Academy) não mostra o mapa da cidade: a coluna da esquerda (`INDOOR_LEFT_WIDTH` = 340) tem só o `title_card` (com o nome do mapa de fora) e `indoor_picture`, um card com a imagem do mapa (`town_image`, em `maps/places/`) como **ícone do lugar**. O conteúdo fica com os NPCs: "In the area" lista **todos** os NPCs do prédio (sem áreas nem chips), `NPCS_PER_ROW_INDOOR` = 3 por linha, e "Routes" fica embaixo. NPCs de prédios são cadastrados sem área (`None` na tupla do seed). Por enquanto a Novice Academy não tem NPCs ("No one around").
 
-Mapas sem nenhuma área (como o Academy Square) também listam todos os seus NPCs direto em "In the area", sem chips.
+O quadro "In the area" (cards dos NPCs) existe só nesses locais internos. Nos mapas externos os NPCs aparecem no próprio mapa: clicar em um deles leva o personagem até ele.
 
 A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na barra lateral, o HP nesse mesmo card (no celular, o card abre a página), e o selo "Safe Zone" à direita do nome do mapa, no card de título.

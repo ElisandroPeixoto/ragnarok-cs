@@ -278,7 +278,7 @@ input[type="text"], .creation input, .quantity-card input {
   padding: 0 8px; border-radius: 12px; background: var(--float); border: 1px solid var(--border-strong);
   font-size: 11px; white-space: nowrap; cursor: pointer; color: var(--text);
 }
-.marker.selected, .chip.selected { border-color: var(--accent); color: var(--accent); }
+.marker.selected { border-color: var(--accent); color: var(--accent); }
 .town-controls { z-index: 1001; position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; background: var(--float); border: 1px solid var(--border-strong); font-size: 11px; cursor: pointer; }
 .zoom-buttons { display: flex; gap: 6px; }
@@ -303,8 +303,6 @@ input[type="text"], .creation input, .quantity-card input {
 .area-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .greeting { font-size: 10.8px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .muted-line { font-size: 11px; color: var(--muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; font-size: 11px; background: none; border: 1px solid var(--border-strong); border-radius: 4px; cursor: pointer; }
 .routes { display: flex; flex-direction: column; gap: 10px; }
 .route-card { display: flex; align-items: center; padding: 10px 18px 10px 16px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; gap: 10px; }
 .route-card.selected { background: var(--accent-soft); border-color: var(--accent); }
