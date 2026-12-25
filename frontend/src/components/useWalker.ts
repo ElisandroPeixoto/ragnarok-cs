@@ -3,7 +3,7 @@ import { findPath, sameTile, tileKey, type Tile } from "../lib/tileWalk";
 import { facingFor } from "../pages/battle/model";
 import type { GameMap } from "../types";
 
-export const SECONDS_PER_TILE = 0.16; // map tiles are half the battle's, so half the time per step or less
+export const SECONDS_PER_TILE = 0.3; // one step over a map tile (half a battle tile)
 
 interface Walk { path: Tile[]; started: number }
 

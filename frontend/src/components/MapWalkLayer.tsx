@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { assetUrl } from "../lib/format";
 import { useSheet } from "../lib/sheets";
-import { findPath, tileKey, type Tile } from "../lib/tileWalk";
+import type { Tile } from "../lib/tileWalk";
 import { tileToPixel } from "../pages/battle/model";
 import type { Character, MapGrid, Npc } from "../types";
 import { SIT_CLIP, STAND_CLIP } from "./SheetSprite";
@@ -22,7 +22,7 @@ interface Props {
   walker: Walker;
   character: Character;
   npcs: Npc[];
-  /** the tile under the mouse, or tapped once on a touch screen */
+  /** the walkable tile under the mouse, or tapped once on a touch screen */
   preview: Tile | null;
   onNpc: (npc: Npc) => void;
 }
@@ -37,13 +37,12 @@ function diamond(path: Path2D, tile: Tile, grid: MapGrid): void {
   path.closePath();
 }
 
-/** The walkable tiles, the path to the pointed tile, the NPCs and the character, over the town map. */
+/** The pointed tile, the NPCs and the character, over the town map. */
 export function MapWalkLayer({ grid, rect, walker, character, npcs, preview, onNpc }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const hero = useRef<HTMLDivElement>(null);
   const sheet = useSheet(character.sheet);
   const scale = rect.width / grid.width; // screen pixels per stage pixel
-  const { walking, free, pose } = walker;
 
   useEffect(() => {
     const element = canvas.current!;
@@ -53,26 +52,14 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, preview, onN
     const context = element.getContext("2d")!;
     context.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * rect.left, ratio * rect.top);
 
-    const all = new Path2D();
-    for (const tile of grid.tiles) diamond(all, tile, grid);
-    context.lineWidth = 1;
-    context.strokeStyle = "rgba(255,255,255,0.22)";
-    context.stroke(all);
-
-    const tint = (tiles: Tile[], color: string) => {
+    // only the tile being aimed at is marked
+    if (preview) {
       const path = new Path2D();
-      for (const tile of tiles) diamond(path, tile, grid);
-      context.fillStyle = color;
+      diamond(path, preview, grid);
+      context.fillStyle = "rgba(60,220,90,0.45)";
       context.fill(path);
-    };
-    const exits = new Set(Object.values(grid.places).map(tileKey));
-    tint(grid.tiles.filter((tile) => exits.has(tileKey(tile))), "rgba(255,200,40,0.45)");
-    if (preview && !walking) {
-      const now = pose();
-      const path = findPath(free, [now.col, now.row], preview);
-      tint(path ? path.slice(1) : [preview], path ? "rgba(60,220,90,0.45)" : "rgba(230,60,60,0.45)");
     }
-  }, [grid, rect, scale, preview, walking, free, pose]);
+  }, [grid, rect, scale, preview]);
 
   // the character: moved and animated by hand, so walking does not re-render the page
   useEffect(() => {
