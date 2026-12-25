@@ -7,6 +7,8 @@ import { GameLayout } from "../components/Layout";
 import { MonsterSprite, SheetSprite, SIT_CLIP, STAND_CLIP, WALK_CLIP } from "../components/SheetSprite";
 import { SitButton } from "../components/SitButton";
 import { TownMap } from "../components/TownMap";
+import { MapWalkLayer } from "../components/MapWalkLayer";
+import { useWalker } from "../components/useWalker";
 import { Button, Centered, Spinner, StatusBar, Window } from "../components/ui";
 import { RequireCharacter } from "../components/RequireCharacter";
 import { BattleResultDialog } from "../dialogs/BattleResultDialog";
@@ -15,6 +17,8 @@ import { PortDialog } from "../dialogs/PortDialog";
 import { TradeDialog } from "../dialogs/TradeDialog";
 import { assetUrl } from "../lib/format";
 import { buildRoutes, defaultAreaId, npcsHere, placeIcon, type Route } from "../lib/places";
+import { besideTile, findPath, sameTile, type Tile } from "../lib/tileWalk";
+import { pixelToTile } from "./battle/model";
 import { useSession } from "../state/session";
 import type { BattleResult, Character, GameMap, MapMonster, Npc, Place } from "../types";
 
@@ -65,8 +69,11 @@ function NpcCard({ npc, onSell, onTalk }: { npc: Npc; onSell: (npc: Npc) => void
   );
 }
 
-function PlayerCard({ character, trip, onStop }: { character: Character; trip: { name: string } | null; onStop: () => void }) {
-  const clip = trip ? WALK_CLIP : character.sitting ? SIT_CLIP : STAND_CLIP;
+function PlayerCard({ character, trip, walking, onStop }: {
+  character: Character; trip: { name: string } | null; walking: boolean; onStop: () => void;
+}) {
+  const moving = !!trip || walking;
+  const clip = moving ? WALK_CLIP : character.sitting ? SIT_CLIP : STAND_CLIP;
   return (
     <AreaCard
       picture={character.sheet
@@ -78,8 +85,8 @@ function PlayerCard({ character, trip, onStop }: { character: Character; trip: {
         <StatusBar label="HP" value={character.hp} max={character.max_hp} color="var(--hp)" />
       </>}
       actions={<>
-        <SitButton disabled={!!trip} />
-        <Button kind="bevel" disabled={!trip} onClick={onStop}>Stop</Button>
+        <SitButton disabled={moving} />
+        <Button kind="bevel" disabled={!moving} onClick={onStop}>Stop</Button>
       </>} />
   );
 }
@@ -134,43 +141,113 @@ function MapScreen({ map }: { map: GameMap }) {
   const indoor = !!map.parent_map;
   const characterId = character!.id;
 
+  const walker = useWalker(map, characterId);
+  const [preview, setPreview] = useState<Tile | null>(null);
+
   const stopWalking = useCallback(() => {
+    walker.stop();
     window.clearTimeout(timer.current);
     if (tripRef.current) characters.stopTravel(characterId).catch(() => {});
     setTrip(null);
-  }, [characterId]);
+  }, [characterId, walker.stop]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => { // leaving the screen also ends a trip
     window.clearTimeout(timer.current);
     if (tripRef.current) characters.stopTravel(characterId).catch(() => {});
   }, [characterId]);
 
+  /** Walking on the map stands a seated character up, as travelling and hunting do. */
+  const walkTo = (tile: Tile) => {
+    if (character!.sitting) {
+      characters.stand(characterId).then(update).catch(() => {});
+      update({ ...character!, sitting: false });
+    }
+    return walker.walkTo(tile);
+  };
+
+  /** Goes to another map: the character walks to the way out while the server times the trip. */
   const travel = async (route: Route) => {
     if (trip || !route.mapId) return;
     setError("");
+    const exit = map.places.find((place) => place.kind === "exit" && place.target?.map_id === route.mapId);
+    const tile = exit && map.grid?.places[exit.id];
+    // into a building the server moves at once, so the walk to the door comes first
+    if (route.seconds === 0 && tile && !(await walkTo(tile))) return;
+    const walk = route.seconds !== 0 && tile ? walkTo(tile) : Promise.resolve(true);
     try {
       const started = await characters.travel(characterId, route.mapId);
+      update(started.character);
       if (started.arrived) {
-        update(started.character);
         navigate(`/map/${route.mapId}`);
         return;
       }
-      update(started.character);
       setTrip({ mapId: route.mapId, name: route.name });
-      timer.current = window.setTimeout(async () => {
-        try {
-          const arrived = await characters.arrive(characterId);
-          tripRef.current = null;
-          update(arrived);
-          navigate(`/map/${route.mapId}`);
-        } catch (e) {
-          setTrip(null);
-          setError(e instanceof ApiError ? e.detail : "The trip failed.");
-        }
-      }, started.seconds * 1000);
+      tripRef.current = { mapId: route.mapId, name: route.name };
+      const waited = new Promise<void>((resolve) => { timer.current = window.setTimeout(resolve, started.seconds * 1000); });
+      const [reached] = await Promise.all([walk, waited]);
+      if (!reached) return;
+      try {
+        const arrived = await characters.arrive(characterId);
+        tripRef.current = null;
+        update(arrived);
+        navigate(`/map/${route.mapId}`);
+      } catch (e) {
+        setTrip(null);
+        setError(e instanceof ApiError ? e.detail : "The trip failed.");
+      }
     } catch (e) {
+      walker.stop();
       setError(e instanceof ApiError ? e.detail : "Could not travel.");
     }
+  };
+
+  /** A tile was chosen: walk there, and on a way out go through it. */
+  const goTo = (tile: Tile) => {
+    if (trip) stopWalking();
+    const exit = map.places.find((place) => place.kind === "exit" && map.grid!.places[place.id]
+      && sameTile(map.grid!.places[place.id], tile));
+    const route = exit && routes.find((each) => each.key === exit.id);
+    if (route?.mapId) {
+      setRouteKey(route.key);
+      travel(route);
+    } else {
+      walkTo(tile);
+    }
+  };
+
+  const tileAt = (x: number, y: number): Tile => pixelToTile(x * map.grid!.width, y * map.grid!.height, map.grid!);
+  const onTap = (x: number, y: number, touch: boolean) => {
+    const tile = tileAt(x, y);
+    if (!walker.free.has(`${tile[0]},${tile[1]}`)) return setPreview(null);
+    // on touch the first tap shows the path and the second walks it, as on the battle board
+    if (touch && !(preview && sameTile(preview, tile))) return setPreview(tile);
+    setPreview(null);
+    goTo(tile);
+  };
+  const onHover = (point: [number, number] | null) => {
+    const tile = point && tileAt(...point);
+    const next = tile && walker.free.has(`${tile[0]},${tile[1]}`) ? tile : null;
+    setPreview((current) => (current && next && sameTile(current, next) ? current : next));
+  };
+
+  /** Walks up to the NPC and then does what it offers. */
+  const visit = async (npc: Npc) => {
+    if (trip) stopWalking();
+    if (npc.place_id !== null) setAreaId(npc.place_id);
+    const here = walker.pose();
+    const from: Tile = [Math.round(here.col), Math.round(here.row)];
+    const sides = besideTile(walker.free, map.grid!.npcs[npc.name])
+      .map((tile) => ({ tile, steps: findPath(walker.free, from, tile)?.length ?? Infinity }))
+      .sort((a, b) => a.steps - b.steps);
+    if (!sides.length || !(await walkTo(sides[0].tile))) return;
+    if (npc.role === "vendor") setVendor(npc);
+    if (npc.role === "sailor") setSailor(npc);
+  };
+
+  const onPlace = (place: Place) => {
+    selectPlace(place);
+    const tile = map.grid?.places[place.id];
+    if (tile && !trip) walkTo(tile);
   };
 
   const hunt = async () => {
@@ -188,7 +265,7 @@ function MapScreen({ map }: { map: GameMap }) {
   const selectPlace = (place: Place) => (place.kind === "area" ? setAreaId(place.id) : setRouteKey(place.id));
   const isSelected = (place: Place) => (place.kind === "area" ? place.id === areaId : place.id === routeKey);
 
-  const player = <PlayerCard key="player" character={character!} trip={trip} onStop={stopWalking} />;
+  const player = <PlayerCard key="player" character={character!} trip={trip} walking={walker.walking} onStop={stopWalking} />;
   const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={setSailor} />);
   const visibleNpcs = indoor || !areas.length ? map.npcs : npcsHere(map, areaId);
 
@@ -202,7 +279,13 @@ function MapScreen({ map }: { map: GameMap }) {
             {indoor
               ? <div className="indoor-picture">{map.town_image
                   ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}</div>
-              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={selectPlace} />}
+              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace}
+                         onTap={map.grid ? onTap : undefined} onHover={map.grid ? onHover : undefined}>
+                  {map.grid ? (rect) => (
+                    <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
+                                  preview={preview} onNpc={visit} />
+                  ) : undefined}
+                </TownMap>}
             {map.monsters.length > 0 && (
               <Window title="Monsters nearby" icon={PawPrint} className="monsters"
                       bodyClassName="monster-list"

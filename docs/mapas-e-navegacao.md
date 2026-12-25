@@ -16,6 +16,19 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 - **Monsters nearby** e **Hunt**: um card por monstro (`MonsterSprite`, `spawn_rate` como subtítulo e um ícone **Details**, que abre o `MonsterDetailsDialog` com nível, EXP base, comportamento, HP, AP base, ataque, defesa, acerto, esquiva etc.) e o botão Hunt, que chama `POST /battles/` e navega para `/battle/{id}`. Ao voltar da batalha o mapa abre o pop up de resultado.
 - **Zonas**: só `safe` mostra rótulo ("Safe Zone"); as outras ficam só no banco.
 
+## Caminhar no mapa
+
+Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabuleiro de batalha (tiles de 48×24 num palco de 1200×900 sobre a imagem; quatro vizinhos; menor caminho).
+
+- Clique num tile livre para andar até ele. O mouse sobre o mapa mostra o caminho; no toque, o primeiro toque mostra e o segundo anda.
+- Os tiles amarelos são as saídas: andar até uma delas faz a viagem (ou entra no prédio). A seta em "Routes" faz o mesmo. A viagem dura o tempo da rota **ou** o da caminhada, o que for maior.
+- Clicar num NPC leva o personagem até o lado dele e abre o que ele oferece (vender, navegar).
+- **Stop** para a caminhada e a viagem. Andar levanta o personagem sentado.
+- A posição dentro do mapa é só visual e fica no navegador (`localStorage` `rcs_map_pos_<id>`); o servidor guarda apenas o mapa. Ao chegar num mapa, o personagem aparece na saída que leva de volta ao anterior.
+- Prédios (Novice Academy) não têm imagem de mapa e continuam sem caminhada.
+
+**Onde se anda:** `backend/core/map_grid.py` tem, para cada mapa, os polígonos caminháveis, os obstáculos, o ponto de chegada e o lugar de cada NPC. Um mapa novo ou com imagem redesenhada precisa da sua entrada ali (sem ela, não há caminhada). A API manda o resultado em `grid` (`GET /maps/{id}`). No cliente: `components/MapWalkLayer.tsx` (desenho), `components/useWalker.ts` (caminhada) e `lib/tileWalk.ts` (caminhos).
+
 ## Mapas existentes (seed)
 
 | id | Nome | Nível | Zona | Lugares | NPCs | Monstros (peso) | Conecta com |

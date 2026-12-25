@@ -173,7 +173,7 @@ A consulta carrega de forma antecipada (`selectinload`) os NPCs, os lugares (com
 
 `monsters` lista **todos** os monstros do mapa. `MonsterSchema` expõe `name`, `sheet`, `level`, `base_exp`, `spawn_rate` e `details`: os valores que o botão Details do card mostra (`max_hp`, `base_ap`, `ai` e os valores de combate de `MONSTER_STATS`: `attack`, `defense`, `hit`, `flee`, `critical`, `aspd`...).
 
-`places` vem de `place_to_dict`: `x`/`y` são o centro do marcador em fração da imagem, e `target` só existe nas saídas (`kind: "exit"`). Os `id` dos lugares mudam a cada seed (eles são regravados); `npcs[].place_id` aponta para eles na mesma resposta.
+`grid` (`core/map_grid.py`) traz os tiles caminháveis e o tile de cada saída e NPC, ou `null` nos mapas sem caminhada ([Mapas](mapas-e-navegacao.md)). `places` vem de `place_to_dict`: `x`/`y` são o centro do marcador em fração da imagem, e `target` só existe nas saídas (`kind: "exit"`). Os `id` dos lugares mudam a cada seed (eles são regravados); `npcs[].place_id` aponta para eles na mesma resposta.
 
 ---
 

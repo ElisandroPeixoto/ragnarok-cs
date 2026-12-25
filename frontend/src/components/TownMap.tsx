@@ -4,12 +4,18 @@ import type { Place } from "../types";
 import { assetUrl } from "../lib/format";
 import { placeIcon } from "../lib/places";
 import * as zoomLib from "../lib/zoom";
+import type { MapRect } from "./MapWalkLayer";
 
 const PLACES_VISIBLE_MS = 5000;
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
+  /** a click or tap on the map itself, as fractions (0-1) of the image */
+  onTap?: (x: number, y: number, touch: boolean) => void;
+  onHover?: (point: [number, number] | null) => void;
+  /** drawn over the image, following its zoom */
+  children?: (rect: MapRect) => React.ReactNode;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
@@ -54,15 +60,31 @@ export function TownMap({ image, places, isSelected, onPlace }: {
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(false);
   const pinch = useRef(0);
+  const touch = useRef(false);
+
+  /** The image point under the pointer, as fractions (0-1) */
+  function toImage(event: React.PointerEvent | React.MouseEvent): [number, number] {
+    const bounds = frame.current!.getBoundingClientRect();
+    const [left, top, width, height] = zoomLib.imageRect(view, bounds.width, bounds.height);
+    return [(event.clientX - bounds.left - left) / width, (event.clientY - bounds.top - top) / height];
+  }
+  const onClick = (event: React.MouseEvent) => {
+    if (moved.current || (event.target as HTMLElement).closest("button, .town-controls")) return;
+    onTap?.(...toImage(event), touch.current);
+  };
 
   const onPointerDown = (event: React.PointerEvent) => {
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     moved.current = false;
     pinch.current = 0;
+    touch.current = event.pointerType === "touch";
   };
   const onPointerMove = (event: React.PointerEvent) => {
     const known = pointers.current.get(event.pointerId);
-    if (!known) return;
+    if (!known) { // no button down: the mouse is only passing over
+      if (event.pointerType === "mouse") onHover?.(toImage(event));
+      return;
+    }
     const { width, height } = sizeRef.current;
     if (pointers.current.size === 1) {
       const dx = event.clientX - known.x;
@@ -99,9 +121,10 @@ export function TownMap({ image, places, isSelected, onPlace }: {
 
   return (
     <div className="town-frame" ref={frame} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-         onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+         onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onPointerLeave={() => onHover?.(null)} onClick={onClick}>
       <img className="town-image" src={assetUrl(image)} alt="" draggable={false}
            style={{ left, top, width: imageWidth, height: imageHeight }} />
+      {children?.({ left, top, width: imageWidth, height: imageHeight, frameWidth: width, frameHeight: height })}
       {showPlaces && places.map((place) => {
         const [x, y] = [left + place.x * imageWidth, top + place.y * imageHeight];
         if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return null; // zoomed out of sight

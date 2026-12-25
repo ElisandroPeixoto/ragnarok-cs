@@ -48,6 +48,7 @@ class MapSchemaResponse(BaseModel):
     about: str
     zone: str
     parent_map: Optional[ParentMapSchema] = None
+    grid: Optional[dict] = None   # the walkable tiles (core/map_grid.py)
     places: List[PlaceSchema]
     npcs: List[NpcSchema]
     monsters: List[MonsterSchema]

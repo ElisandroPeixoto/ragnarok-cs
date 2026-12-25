@@ -140,6 +140,20 @@ export interface Navigation {
   level_range: string;
 }
 
+/** The tiles the character walks on over the town map (backend/core/map_grid.py) */
+export interface MapGrid {
+  width: number;
+  height: number;
+  origin_x: number;
+  origin_y: number;
+  tile_width: number;
+  tile_height: number;
+  tiles: [number, number][];
+  places: Record<number, [number, number]>; // place id -> the tile to walk to
+  npcs: Record<string, [number, number]>;
+  spawn: [number, number];
+}
+
 export interface GameMap {
   id: string;
   name: string;
@@ -149,6 +163,7 @@ export interface GameMap {
   about: string;
   zone: string;
   parent_map: { map_id: string; name: string } | null;
+  grid: MapGrid | null; // null = no walking (a building's inside)
   places: Place[];
   npcs: Npc[];
   monsters: MapMonster[];
