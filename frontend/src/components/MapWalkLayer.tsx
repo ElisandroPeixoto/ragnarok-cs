@@ -72,7 +72,8 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, preview, onN
       const element = hero.current;
       if (!element) return;
       const now = walker.pose();
-      const name = now.walking ? `walk_${now.facing}` : character.sitting ? SIT_CLIP : STAND_CLIP;
+      const walk = sheet.clips[`walk_${now.straight}`] ? now.straight : now.facing;
+      const name = now.walking ? `walk_${walk}` : character.sitting ? SIT_CLIP : STAND_CLIP;
       const clip = sheet.clips[name] ?? Object.values(sheet.clips)[0];
       const index = Math.floor((performance.now() / 1000) * clip.fps) % clip.frames;
       const size = SPRITE_SCALE * scale;

@@ -9,6 +9,13 @@ assets/sprites/characters/<male|female>/jobs/<pasta>/<classe>_<sexo>.json  (+ <c
 assets/sprites/characters/<male|female>/heads/<n>_<sexo>/<n>_<sexo>.json   (+ <n>_<sexo>_sheet.png)
 ```
 
+- **Caminhada reta** (`walk_n`, `walk_s`, `walk_e`, `walk_w`, direções na tela): usada no mapa quando o passo vai exatamente para cima, baixo ou para os lados. Todas as cabeças e o corpo `novice` têm; nas classes sem esses clips o mapa usa a diagonal mais próxima. Para acrescentar a outra classe (precisa de `jobs/` e `heads/` com os arquivos do RO):
+
+  ```bash
+  python tools/add_straight_walk.py "D:/Sprites Ragnarok" <classe>
+  ```
+
+  O script pula as sheets que já têm os clips e não altera os frames antigos.
 - O corpo já traz a arma. Corpo e cabeça têm os **mesmos clips e frames**: os de combate, `stand_s` (parado de frente) e `sit_s` (sentado de frente).
 - As duas sheets são posicionadas pelos **pés** (`anchor_x`/`anchor_y`); o `head_offset` de cada clip do corpo (um `[x, y]` por frame) é um ajuste fino da cabeça.
 - O cliente (`frontend/src/lib/characterSheet.ts`) desenha cada frame do corpo com a cabeça por cima **uma única vez**, num canvas, e usa o resultado como uma sheet comum. Telas e batalha animam um sprite só.

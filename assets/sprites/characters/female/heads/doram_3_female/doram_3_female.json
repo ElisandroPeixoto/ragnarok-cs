@@ -3,7 +3,7 @@
   "frame_w": 88,
   "frame_h": 110,
   "cols": 8,
-  "rows": 22,
+  "rows": 26,
   "anchor_x": 44,
   "anchor_y": 89,
   "clips": {
@@ -273,6 +273,54 @@
         27,
         29,
         35
+      ]
+    },
+    "walk_s": {
+      "row": 22,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        31,
+        6,
+        29,
+        36
+      ]
+    },
+    "walk_w": {
+      "row": 23,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        31,
+        4,
+        27,
+        37
+      ]
+    },
+    "walk_n": {
+      "row": 24,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        29,
+        7,
+        30,
+        42
+      ]
+    },
+    "walk_e": {
+      "row": 25,
+      "frames": 8,
+      "fps": 13.3,
+      "loop": true,
+      "box": [
+        32,
+        4,
+        27,
+        37
       ]
     }
   }

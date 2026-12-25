@@ -7,15 +7,17 @@ export const SECONDS_PER_TILE = 0.3; // one straight step over a map tile; a dia
 /** `times[i]`: seconds after the start at which the character reaches path[i] */
 interface Walk { path: Tile[]; times: number[]; started: number }
 
-/** The sprite facing for a step, by where it goes on screen; straight up or down keeps the side it was on. */
-function facing([fromCol, fromRow]: Tile, [toCol, toRow]: Tile, before: string): string {
+/** The sprite's direction for a step, by where it goes on screen. `straight` is set when that is exactly up, down,
+ *  left or right; `facing` is then the closest diagonal, for sheets without straight walks. */
+function heading([fromCol, fromRow]: Tile, [toCol, toRow]: Tile, before: string): { facing: string; straight?: string } {
   const [dc, dr] = [toCol - fromCol, toRow - fromRow];
-  const across = dc - dr;
+  const [across, down] = [dc - dr, dc + dr];
   const side = across > 0 ? "e" : across < 0 ? "w" : before.endsWith("w") ? "w" : "e";
-  return (dc + dr < 0 ? "n" : "s") + side;
+  return { facing: (down < 0 ? "n" : "s") + side,
+           straight: across === 0 ? (down < 0 ? "n" : "s") : down === 0 ? side : undefined };
 }
 
-export interface Pose { col: number; row: number; facing: string; walking: boolean }
+export interface Pose { col: number; row: number; facing: string; straight?: string; walking: boolean }
 
 export interface Walker {
   walking: boolean;
@@ -64,7 +66,7 @@ export function useWalker(map: GameMap, characterId: number): Walker {
       const [toCol, toRow] = current.path[step + 1];
       const fraction = Math.min(1, (elapsed - current.times[step]) / (current.times[step + 1] - current.times[step]));
       return { col: fromCol + (toCol - fromCol) * fraction, row: fromRow + (toRow - fromRow) * fraction,
-               facing: facing(current.path[step], current.path[step + 1], at.facing), walking: true };
+               ...heading(current.path[step], current.path[step + 1], at.facing), walking: true };
     }
     return { col: at.tile[0], row: at.tile[1], facing: at.facing, walking: false };
   }, [at]);
