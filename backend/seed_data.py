@@ -20,6 +20,7 @@ from models.character_item_model import CharacterItemModel
 from models.monster_drop_model import MonsterDropModel
 from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from core.starter import STARTER_ITEM, STARTER_ITEM_ID
+from core.classes import FIRST_CLASSES
 from core.inventory_rules import can_hold, free_bag_slot
 from core.level_progression import MAX_EXP, level_for_exp
 from core.migrations import add_missing_columns
@@ -42,6 +43,7 @@ JOBS = {
         "max_ap": 5, "offset_x": 0, "offset_y": 0,
         "skills": ["Basic Attack"],
     },
+    **FIRST_CLASSES,   # core/classes.py
 }
 
 # item catalogue. "type" is Item (usable), Misc (materials) or Card, one inventory tab each (later also Helmet, Armor, Sword...); "drop_rate" is the
