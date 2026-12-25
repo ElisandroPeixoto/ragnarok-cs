@@ -28,7 +28,7 @@ A descrição do item abre num pop up (`components/item_details_dialog.py`) com 
 
 ## Destruir um item
 
-Ao lado do Details fica o botão **Destroy**: só um ícone de lixeira, sem texto. Ele descarta o item selecionado, na bolsa ou equipado, e destrói a **pilha inteira**.
+Ao lado do Details fica o botão **Destroy**: só um ícone de lixeira, sem texto (desabilitado na Novice Knife, que não pode ser destruída). Ele descarta o item selecionado, na bolsa ou equipado, e destrói a **pilha inteira**.
 
 Antes, abre um pop up de confirmação (`components/destroy_item_dialog.py`) com o ícone e a pergunta "Are you sure you want to destroy Jellopy x8? This cannot be undone.":
 
@@ -54,11 +54,11 @@ Todo item, na bolsa ou equipado, pode ser arrastado para outro slot:
 | `garment` | Cape |
 | `shoes` | Boots |
 | `accessory_1`, `accessory_2` | Accessory |
-| `bag_0` … `bag_39` | qualquer item |
+| `bag_0` … `bag_159` | só itens da aba do slot: `bag_0`–`bag_39` Equips, `bag_40`–`bag_79` Item, `bag_80`–`bag_119` Misc, `bag_120`–`bag_159` Cards |
 
 Hoje só existem itens Misc, então os slots de equipamento ainda não aceitam nada.
 
-A regra está em `backend/core/inventory_rules.py` (`EQUIP_SLOTS`, `can_hold`), e o frontend tem uma cópia em `frontend/services/inventory_service.py`. Ao soltar o item, a tela move na hora (`move_entries`), envia o movimento ao backend e, quando a resposta chega, desenha o inventário salvo. Se o backend recusar, a tela recarrega o inventário.
+A regra está em `backend/core/inventory_rules.py` (`EQUIP_SLOTS`, `can_hold`), e o backend é a única fonte da regra. Ao soltar o item, a tela faz uma troca otimista só para parecer instantâneo, envia o movimento ao backend e, quando a resposta chega, ela **substitui** o estado local. Se o backend recusar, a tela recarrega o inventário.
 
 Equipar ainda **não muda atributos** nem o sprite do personagem; por enquanto só guarda onde cada item está.
 
@@ -69,11 +69,12 @@ Cada item (`items`, `ItemModel`, definido em `ITEMS` no `seed_data.py`) tem:
 | Atributo | Coluna | Observação |
 |---|---|---|
 | Nome | `name` | |
-| Tipo | `type` | só **Misc** (miscelânea) por enquanto; depois virão Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
+| Tipo | `type` | **Item** (usáveis), **Misc** (materiais) ou **Card**; depois virão Helmet, Armor, Cape, Boots, Sword, Rod, Axe… (equipamentos) |
 | Descrição | `description` | aparece no pop up de detalhes |
-| Taxa de drop | `drop_rate` | chance em porcentagem (70 = 70%) de o item cair de um monstro que o dropa |
+| Valor de venda | `sell_price` | zeny que um comerciante paga por uma unidade (inteiro; 0z em todos os itens por enquanto, ajustado no painel de gerenciamento; o seed não sobrescreve o valor; uma carta nova começa em 1z, `CARD_SELL_PRICE`). Aparece nos detalhes do item, sempre com a unidade `z` |
+| Taxa de drop | `drop_rate` | taxa padrão em porcentagem (70 = 70%); cada monstro pode ter outra (`monster_drops.drop_rate`) |
 
-E dois assets em `assets/items/<id>/`: `icon.png` (24×24, o ícone da bolsa) e `collection.png` (75×100, a imagem dos detalhes).
+E dois assets em `assets/items/<id>/`: `icon.png` (24×24, o ícone da bolsa) e `collection.png` (75×100, a imagem dos detalhes). **Todas as cartas** (ids terminados em `_card`) usam os mesmos dois arquivos, em `assets/items/cards/`; ao criar uma carta nova basta usar um id como `lunatic_card`, sem criar pasta.
 
 Itens atuais (todos drops do Poring):
 
@@ -81,18 +82,29 @@ Itens atuais (todos drops do Poring):
 |---|---|---|
 | Jellopy | Misc | 70% |
 | Empty Bottle | Misc | 15% |
-| Apple | Misc | 2% |
-| Poring Card | Misc | 0,2% |
+| Apple | Item | 2% |
+| Poring Card | Card | 1% |
 
-Toda carta de monstro usa a taxa de **0,2%** (`CARD_DROP_RATE`, em `backend/core/drop_rules.py`).
+Toda carta de monstro usa a taxa de **1%** (`CARD_DROP_RATE`, em `backend/core/drop_rules.py`).
 
-`character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Misc se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
+`character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Item, Misc e Card se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
 
-Personagens começam com a bolsa vazia. Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
+Personagens começam com a bolsa vazia e a **Novice Knife** equipada na mão direita.
+
+### A arma inicial: Novice Knife
+
+Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma adaga (`Dagger`) com arte própria em `assets/items/novice_knife/`.
+
+- **Venda:** 0z. Não pode ser vendida nem destruída (`permanent`), para o personagem nunca ficar sem como caçar.
+- **Exclusiva do Novice:** o item tem `job = "Novice"`; outra classe não consegue equipá-la (**422** `Only a Novice can equip Novice Knife`).
+- **Pode ser desequipada** e guardada na aba Equips.
+- **Caçar exige arma equipada:** sem uma arma utilizável pela classe em `right_hand` ou `left_hand`, o `POST /battles/` responde **409** `Equip a weapon first`. No mapa, o botão **Hunt** fica desabilitado, com o aviso **No weapon equipped** ao lado (campo `armed` do personagem, calculado no backend; o mapa recarrega o personagem ao abrir).
+- **Personagens antigos:** ao subir, o backend dá a faca a todo Novice que ainda não a tem (equipada se as mãos estiverem sem arma, senão na bolsa) e cria o item no catálogo se o banco não o tiver.
+- Ainda não soma ataque: armas não alteram os valores de combate. Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
 
 ## Drops
 
-`monster_drops` (`MonsterDropModel`) diz quais itens cada monstro dropa (a lista `drops` do monstro em `MONSTERS`, no seed). A chance é a `drop_rate` do item.
+`monster_drops` (`MonsterDropModel`) diz quais itens cada monstro dropa (a lista `drops` do monstro em `MONSTERS`, no seed). A chance é a `drop_rate` **do próprio vínculo** (cada monstro tem a sua para o mesmo item); a `drop_rate` do item é só o valor inicial ao adicionar o drop.
 
 Numa **vitória**, o backend (`POST /characters/{id}/battle-result`) sorteia, para **cada monstro morto**, **cada item** que ele dropa, uma vez (`roll_drops`, em `core/drop_rules.py`). Exemplo: 3 Porings fazem 3 sorteios de Jellopy a 70%, 3 de Empty Bottle a 15% etc. Os itens que caem vão para a bolsa (`give_item`, em `core/inventory.py`): primeiro para a pilha que já existe, senão para o primeiro slot livre. Se a bolsa estiver cheia, o item se perde.
 
@@ -104,6 +116,7 @@ O pop up de resultado da vitória lista os itens em **Items** (ícone, nome e qu
 
 - `GET /api/v1/characters/{id}/inventory`: lista os itens com seus slots.
 - `POST /api/v1/characters/{id}/inventory/move`: `{ "from_slot": "bag_0", "to_slot": "right_hand" }`.
+- `POST /api/v1/characters/{id}/inventory/sell`: `{ "items": [{ "entry_id": 12, "amount": 3 }] }`. Vende itens da mochila a um vendedor: o personagem recebe a soma de `sell_price` x `amount` em zeny, as unidades saem da mochila (a pilha esvaziada some) e a resposta traz `{ total, character, inventory }`. Tudo é validado antes (item inexistente 404; quantidade maior que a pilha, item repetido ou equipado 422), então uma linha ruim não vende nada.
 - `DELETE /api/v1/characters/{id}/inventory/{entry_id}`: destrói um item (a pilha inteira).
 
 Veja [Endpoints do backend](endpoints-backend.md#inventário-apiv1endpointsinventorypy).
@@ -112,13 +125,16 @@ Veja [Endpoints do backend](endpoints-backend.md#inventário-apiv1endpointsinven
 
 | Arquivo | Papel |
 |---|---|
-| `frontend/pages/inventory_page.py` | A tela: bolsa, equipamentos, arrastar e soltar (`ft.Draggable` / `ft.DragTarget`), seleção, botão Details e botão direito (`ft.GestureDetector`) |
-| `frontend/components/item_details_dialog.py` | Pop up de detalhes do item |
-| `frontend/components/destroy_item_dialog.py` | Pop up de confirmação do Destroy |
-| `frontend/services/inventory_service.py` | Chamadas à API, cópia da regra dos slots, movimento local |
+| `frontend/src/pages/Inventory.tsx` | A tela: bolsa, equipamentos, arrastar e soltar por eventos de ponteiro (mouse e toque), seleção, botão Details e botão direito |
+| `frontend/src/dialogs/ItemDialogs.tsx` | Pop ups de detalhes do item e de confirmação do Destroy |
+| `frontend/src/api/endpoints.ts` | Chamadas à API do inventário; o layout da bolsa vem de `GET /game/config` |
 | `backend/api/v1/endpoints/inventory.py` | Rotas de leitura e de movimento |
 | `backend/core/inventory_rules.py` | Tamanho da bolsa, slots de equipamento, tipos que empilham, primeiro slot livre |
 | `backend/core/inventory.py` | `give_item`: coloca itens na bolsa |
 | `backend/core/drop_rules.py` | `roll_drops` e `CARD_DROP_RATE` |
 | `backend/models/items_model.py`, `character_item_model.py`, `monster_drop_model.py` | Tabelas `items`, `character_items` e `monster_drops` |
-| `assets/items/<id>/` | `icon.png` e `collection.png` de cada item |
+| `assets/items/<id>/` | `icon.png` e `collection.png` de cada item; `assets/items/cards/` vale para todas as cartas |
+
+## Abas da bolsa
+
+A bolsa tem **4 abas**, cada uma com a sua grade de 8 × 5 slots: **Equips** (qualquer tipo que não seja Item, Misc ou Card), **Item**, **Misc** e **Cards** (`TABS` em `core/inventory_rules.py` e `services/inventory_service.py`). Os slots são numerados por todas as abas (a aba N começa em `bag_{N × 40}`). Um item só entra nos slots da aba do seu `type` (`can_hold`, no backend e no frontend); `give_item` coloca o drop no primeiro slot livre da aba dele, e uma aba cheia faz o drop ser perdido (`drops_lost`). Ao rodar o seed, itens que estavam na aba errada (por exemplo, depois de mudar o tipo de um item) vão para o primeiro slot livre da aba certa. Apple, Potato, Red Herb e Fly Wing são **Item**; todas as cartas são **Card**.

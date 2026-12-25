@@ -6,7 +6,7 @@ import SpritePreview, { defaultClip } from "../components/SpritePreview.jsx";
 import { NumberField, SaveBar, SelectField, StatRow, TextField, changedFields } from "../components/Fields.jsx";
 import { api, formatZeny } from "../api.js";
 
-const EDITABLE = ["name", "job", "level", "zeny", "hp", "max_hp", "max_sp", "current_map_id"];
+const EDITABLE = ["name", "job", "level", "zeny", "hp", "max_sp", "current_map_id"];
 
 const draftOf = (character) => Object.fromEntries(EDITABLE.map((key) => [key, character[key]]));
 
@@ -70,7 +70,7 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
   const dirty = Object.keys(changes).length > 0;
   const set = (key) => (value) => setDraft((current) => ({ ...current, [key]: value }));
   const job = jobs.find((entry) => entry.name === draft.job);
-  const sheet = job ? sheets[`characters/${job.sheet}`] : null;
+  const sheet = job ? sheets[`characters/${job.sheet}_${character.gender}`] : null;
 
   async function save() {
     setSaving(true);
@@ -90,7 +90,7 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
             footer={<><span>Total EXP {character.exp.toLocaleString()}</span><span>RAGNAROK CHAOS SAGA</span></>}>
       <div className="details-hero">
         <div className="portrait">
-          <SpritePreview sheet={sheet} clip={defaultClip(sheet)} scale={1.4} />
+          <SpritePreview sheet={sheet} head={sheets[`characters/${character.head}`]} clip={defaultClip(sheet)} scale={1.4} />
         </div>
         <div className="hero-stats">
           <StatRow label="Level" value={character.level} />
@@ -117,8 +117,7 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
       </Section>
 
       <Section title="Status">
-        <NumberField label="HP" hint="capped at Max HP" value={draft.hp} onChange={set("hp")} />
-        <NumberField label="Max HP" min={1} value={draft.max_hp} onChange={set("max_hp")} />
+        <NumberField label="HP" hint="capped at Max HP, which follows from level and VIT" value={draft.hp} onChange={set("hp")} />
         <NumberField label="Max SP" value={draft.max_sp} onChange={set("max_sp")} />
       </Section>
 

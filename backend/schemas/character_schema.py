@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field, computed_field
-from core.level_progression import exp_progress, exp_to_next
-from core.battle_rules import MAX_MONSTERS
+from typing import Literal
+from pydantic import AliasChoices, BaseModel, Field, computed_field
+from core.attributes import MIN_ATTRIBUTE, MAX_ATTRIBUTE
+from core.level_progression import exp_progress, exp_to_next, total_exp_for_level
 
 
 class CharacterSchemaBase(BaseModel):
@@ -8,17 +9,32 @@ class CharacterSchemaBase(BaseModel):
 
 
 class CharacterSchemaCreate(CharacterSchemaBase):
-    pass
+    gender: Literal["male", "female"] = "male"
+    hair: int = 1
 
 class CharacterSchemaPlaceUpdate(BaseModel):
     map_id: str
 
 
-class CharacterSchemaBattleResult(BaseModel):
-    """What the client reports when a hunt ends; the backend works out the EXP from it.
-    Victory: `kills` has every monster of the hunt (names). Defeat: the kills are ignored"""
-    victory: bool
-    kills: list[str] = Field(default_factory=list, max_length=MAX_MONSTERS)   # monster names, one per monster
+class CharacterAttributes(BaseModel):
+    str: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    agi: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    vit: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    int_: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE, alias="int")
+    dex: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+    luk: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
+
+
+class CharacterSkill(BaseModel):
+    name: str
+    description: str
+    ap_cost: int
+    damage: int     # percent of the attack
+    range: int
+    icon: str
+
+    class Config:
+        from_attributes = True
 
 
 class CharacterSchemaResponse(CharacterSchemaBase):
@@ -26,12 +42,25 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     job: str
     level: int
     exp: int
-    hp: int
+    # the model's `hp_now`: includes what sitting has recovered
+    hp: int = Field(validation_alias=AliasChoices("hp_now", "hp"))
     current_map: str
     current_map_id: str
     zeny: int
     max_hp: int
     max_sp: int
+    base_ap: int                # AP at the start of each turn: the class's, +1 every 10 levels
+    attributes: dict[str, int]
+    attribute_points: int
+    stats: dict[str, float]     # derived values (core/attributes.py)
+    skills: list[CharacterSkill] = []
+    sheet: str | None = None    # "<body sheet>+<head sheet>" (core/sprites.py)
+    head: str | None = None     # the head sheet alone, for the face pictures
+    gender: str = "male"
+    hair: int = 1
+    sitting: bool = False
+    armed: bool = False         # a usable weapon is equipped (a hunt needs one)
+    avatar: str | None = None   # the class's badge image
 
     class Config:
         from_attributes = True
@@ -39,27 +68,17 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     @computed_field
     @property
     def exp_progress(self) -> int:
-        """EXP accumulated inside the current level (the EXP bar's value)"""
+        """EXP accumulated inside the current level (how full the EXP bar is)"""
         return exp_progress(self.level, self.exp)
 
     @computed_field
     @property
     def exp_needed(self) -> int:
-        """EXP the current level asks for to go up (the EXP bar's maximum); 0 at the maximum level"""
+        """EXP the current level asks for to go up (the size of the EXP bar); 0 at the maximum level"""
         return exp_to_next(self.level) or 0
 
-
-class DropSchema(BaseModel):
-    """An item a won hunt dropped, with how many units"""
-    item_id: str
-    name: str
-    icon: str | None = None
-    amount: int
-
-
-class BattleResultResponse(BaseModel):
-    character: CharacterSchemaResponse
-    exp_gained: int
-    exp_lost: int
-    drops: list[DropSchema] = Field(default_factory=list)        # went into the bag
-    drops_lost: list[DropSchema] = Field(default_factory=list)   # did not fit: the bag was full
+    @computed_field
+    @property
+    def exp_next_level(self) -> int:
+        """TOTAL EXP at which the next level is reached (shown next to `exp`); 0 at the maximum level"""
+        return total_exp_for_level(self.level + 1) if exp_to_next(self.level) else 0

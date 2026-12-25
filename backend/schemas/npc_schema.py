@@ -6,3 +6,4 @@ class NpcSchema(BaseModel):
     image: str
     place_id: int | None = None
     greeting: str = ""
+    role: str | None = None   # "vendor": the NPC has Buy / Sell buttons

@@ -45,15 +45,6 @@ export const BoxIcon = (props) => (
 );
 
 // Sprite sheets: a picture
-export const ImageIcon = (props) => (
-  <Icon {...props}>
-    <rect x="3" y="4" width="18" height="16" rx="2.5" />
-    <circle cx="9" cy="9.5" r="1.8" />
-    <path d="m4 18 5.5-5.5 4 4 2.5-2.5 4 4" />
-  </Icon>
-);
-
-// Management (menu window): a gear
 export const GearIcon = (props) => (
   <Icon {...props}>
     <circle cx="12" cy="12" r="3" />
@@ -65,5 +56,21 @@ export const ReloadIcon = (props) => (
   <Icon {...props}>
     <path d="M20 11a8 8 0 1 0-2.3 5.7" />
     <path d="M20 4v7h-7" />
+  </Icon>
+);
+
+// Maps: a folded map
+export const MapIcon = (props) => (
+  <Icon {...props}>
+    <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z" />
+    <path d="M9 4v13.5M15 6.5V20" />
+  </Icon>
+);
+
+// Export: a download arrow into a tray
+export const ExportIcon = (props) => (
+  <Icon {...props}>
+    <path d="M12 3v12M7.5 10.5 12 15l4.5-4.5" />
+    <path d="M4 17v3h16v-3" />
   </Icon>
 );

@@ -8,6 +8,7 @@ O banco é um SQLite (`backend/ragnarokcs.db`, ignorado pelo git) acessado com S
 erDiagram
     characters }o--|| jobs : "job → jobs.name"
     characters ||--o{ character_items : ""
+    characters ||--o{ battle_records : ""
     items ||--o{ character_items : ""
     monsters ||--o{ monster_drops : ""
     items ||--o{ monster_drops : ""
@@ -35,11 +36,38 @@ erDiagram
 | `job` | String(255), FK `jobs.name` | `"Novice"` | |
 | `level` | Integer | 1 | |
 | `exp` | Integer | 0 | EXP **total** acumulada; o nível sai dela (ver [Progressão de level](progressao-de-level.md)) |
-| `hp` / `max_hp` | Integer | 50 / 50 | HP do herói na batalha |
+| `hp` | Integer | 50 | HP persistente: o que sobra de um combate fica. O máximo é derivado de nível e VIT (a coluna `max_hp` antiga não é mais usada) |
+| `stat_str` … `stat_luk` | Integer | 1 | os seis atributos base ([Atributos](atributos.md)) |
+| `sitting_since` | Float | nulo | quando sentou (epoch); o HP atual é calculado a partir daí |
+| `gender` | String(10) | `"male"` | `male` ou `female` |
+| `hair` | Integer | 1 | número da cabeça escolhida |
 | `max_sp` | Integer | 10 | ainda não usado no jogo |
 | `zeny` | Integer | 0 | inteiro, sem casas decimais; bancos antigos (`Numeric(10, 2)`) são arredondados pelo seed |
-| `current_map` | String | `"Novice Island"` | nome do mapa (texto duplicado) |
-| `current_map_id` | String | `"novice_academy"` | id do mapa; não é FK |
+| `current_map` | String | `"Academy Port"` | nome do mapa (texto duplicado) |
+| `current_map_id` | String | `"academy_port"` | id do mapa; não é FK |
+
+### `battle_records`: `BattleRecordModel` (`models/battle_record_model.py`)
+
+O histórico de batalhas: uma linha por caçada encerrada (vitória, derrota ou Leave), com os números e o log. Só as **10 mais recentes de cada personagem** ficam (`RECORDS_KEPT` em `core/battle_history.py`; as mais antigas são apagadas ao gravar uma nova). Veja [Histórico de batalhas](historico-de-batalhas.md).
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | Integer PK | |
+| `character_id` | Integer, FK `characters.id` | apagado junto com o personagem |
+| `created_at` | Float | segundos (epoch) em que a caçada acabou |
+| `map_id`, `map_name` | String | o mapa da caçada |
+| `outcome` | String(10) | `victory`, `defeat` ou `left` |
+| `rounds`, `duration` | Integer | rodadas e duração em segundos |
+| `damage_dealt`, `damage_taken` | Integer | |
+| `exp_gained`, `exp_lost` | Integer | |
+| `level_up` | Integer, nulo | o nível alcançado, se subiu |
+| `hp_start`, `hp_end` | Integer | HP do herói no começo e no fim |
+| `monsters` | JSON | `[{name, damage, killed}]` |
+| `drops` | JSON | `[{name, icon, amount}]` |
+| `stats` | JSON | acertos, erros e críticos de cada lado |
+| `log` | JSON | as linhas do log da batalha |
+
+A tabela é criada sozinha quando o backend sobe (`create_all` no `lifespan` de `main.py`), inclusive em bancos que já existem.
 
 ### `items`: `ItemModel` (`models/items_model.py`)
 
@@ -49,11 +77,13 @@ Catálogo de itens do jogo (ver [Inventário](inventario.md)).
 |---|---|---|
 | `id` | String(64) PK | ex.: `jellopy` |
 | `name` | String(255) | |
-| `type` | String(30) | `Misc` por enquanto; depois Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
+| `type` | String(30) | `Item`, `Misc` ou `Card` (uma aba do inventário cada); depois Helmet, Armor, Cape, Boots, Sword, Rod, Axe… |
 | `description` | String | aparece no pop up de detalhes |
-| `drop_rate` | Float | chance de drop em porcentagem (70 = 70%); cartas usam 0,2 |
-| `icon` | String, nulo | ícone da bolsa, `items/<id>/icon.png` |
-| `collection` | String, nulo | imagem dos detalhes, `items/<id>/collection.png` |
+| `drop_rate` | Float | taxa **padrão** de drop em porcentagem (70 = 70%); cartas usam 1. A chance de cada monstro fica em `monster_drops.drop_rate` |
+| `sell_price` | Integer | valor de venda em zeny de uma unidade (0 por enquanto; opcional em `ITEMS`, no seed) |
+| `job` | String(255), nulo | só essa classe pode equipar o item (a Novice Knife é do `Novice`); nulo = qualquer uma |
+| `icon` | String, nulo | ícone da bolsa, `items/<id>/icon.png` (cartas: `items/cards/icon.png`) |
+| `collection` | String, nulo | imagem dos detalhes, `items/<id>/collection.png` (cartas: `items/cards/collection.png`) |
 
 ### `character_items`: `CharacterItemModel` (`models/character_item_model.py`)
 
@@ -64,12 +94,12 @@ Itens que cada personagem carrega. Único por (`character_id`, `slot`).
 | `id` | Integer PK | |
 | `character_id` | Integer, FK `characters.id` | apagado junto com o personagem |
 | `item_id` | String(64), FK `items.id` | |
-| `slot` | String(30) | `bag_0`…`bag_39` ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `garment`, `shoes`, `accessory_1`, `accessory_2`) |
-| `amount` | Integer | quantidade da pilha (itens Misc se empilham; equipamentos ficam 1 por slot) |
+| `slot` | String(30) | `bag_0`…`bag_159` (40 por aba) ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `garment`, `shoes`, `accessory_1`, `accessory_2`) |
+| `amount` | Integer | quantidade da pilha (itens Item, Misc e Card se empilham; equipamentos ficam 1 por slot) |
 
 ### `monster_drops`: `MonsterDropModel` (`models/monster_drop_model.py`)
 
-Quais itens cada monstro dropa. PK (`monster_id`, `item_id`). A chance é a `drop_rate` do item. Ver [Inventário](inventario.md#drops).
+Quais itens cada monstro dropa. PK (`monster_id`, `item_id`). `drop_rate` (Float, %) é a chance **deste monstro** para o item; a `drop_rate` do item é só o valor inicial de um drop novo. No seed, um drop é o id do item (usa a taxa do item) ou `(id, taxa)`. Ver [Inventário](inventario.md#drops).
 
 ### `jobs`: `JobModel` (`models/jobs_model.py`)
 
@@ -78,7 +108,7 @@ Dados de batalha comuns a todos os personagens de um job.
 | Coluna | Tipo | Observação |
 |---|---|---|
 | `name` | String PK | ex.: `"Novice"`; é o valor de `characters.job` |
-| `sheet` | String | pasta em `assets/sprites/characters/<sheet>/` |
+| `sheet` | String | nome do corpo sem o sexo (`novice` → `novice_male`, `novice_female`) |
 | `avatar` | String | imagem do card da unidade na batalha |
 | `max_ap` | Integer | pontos de ação por turno |
 | `offset_x`, `offset_y` | Integer | ajuste fino da posição do sprite no tile |
@@ -115,6 +145,7 @@ Ambas têm `skill = relationship("SkillModel", lazy="selectin")`.
 | `level` | Integer | 1 | nível do monstro |
 | `base_exp` | Integer | 0 | EXP base por abate (ver [Regra de experiência](regra-de-experiencia.md)) |
 | `max_hp` | Integer | 50 | |
+| `attack` | Integer | 4 | ataque antes da defesa do alvo |
 | `max_ap` | Integer | 2 | |
 | `ai` | String(50) | `"passive"` | nome de um comportamento em `battle_ai.BEHAVIORS` |
 | `offset_x`, `offset_y` | Integer | 0 | |
@@ -131,8 +162,8 @@ Relação: `skill_links` → `MonsterSkillModel`, ordenado por `slot`.
 | `town_image` | String, opcional | o mapa da cidade onde ficam os marcadores (4:3), direto em `assets/maps/`; `NULL` = a tela mostra um quadrado vazio |
 | `background_image` | String, opcional | a imagem de fundo da tela do mapa (fica a 15% de opacidade atrás do conteúdo), em `assets/maps/backgrounds/`; `NULL` = só a cor de fundo |
 | `about` | Text | descrição, ainda não exibida |
-| `parent_map_id` | String, opcional (FK `maps.id`) | só em prédios: o mapa em que ele fica (ex.: `academy` → `novice_academy`). A tela mostra o nome desse mapa (com ícone de localização) sob o título e a viagem de ida e volta é instantânea |
-| `zone` | String(30) | `"safe"`, `"hostile_passive"` ou `"hostile_aggressive"`; só `"safe"` tem indicação ("Safe Zone" no topo da tela do mapa e nas rotas que levam a ele); as outras zonas não mostram nada |
+| `parent_map_id` | String, opcional (FK `maps.id`) | só em prédios: o mapa em que ele fica (ex.: `academy` → `academy_square`). A tela mostra o nome desse mapa (com ícone de localização) sob o título, mostra só a imagem do mapa como ícone do lugar (tela interna) e a viagem de ida e volta é instantânea |
+| `zone` | String(30) | `"safe"`, `"hostile_passive"` ou `"hostile_aggressive"`; só `"safe"` tem indicação ("Safe Zone" no card de título do mapa e nas rotas que levam a ele); as outras zonas não mostram nada |
 
 Relações (todas `lazy="selectin"`): `npcs`, `places` (ordenados por `slot`), `monster_spawns`, `connections`.
 
@@ -150,11 +181,12 @@ Pontos de interesse desenhados como marcadores sobre o mapa da cidade (`maps.tow
 | `x`, `y` | Float | centro do marcador, em fração (0–1) da largura/altura do mapa da cidade |
 | `slot` | Integer | ordem de exibição |
 | `direction` | String(30), nullable | saídas: direção, ex.: `"Northwest"` |
+| `travel_seconds` | Integer | saídas: segundos de caminhada antes de abrir o mapa de destino; `0` = acesso instantâneo (padrão do seed: 5 nas saídas, 0 na entrada de prédios) |
 | `target_map_id` | FK `maps.id`, nullable | saídas: mapa de destino (relação `target_map`) |
 
 ### `npcs`: `NpcModel` (`models/npcs_model.py`)
 
-`id`, `map_id` (FK `maps.id`), `name`, `image`, `place_id` (FK `map_places.id`, a área onde o NPC fica) e `greeting` (fala base mostrada no card do NPC). Cada NPC pertence a um único mapa.
+`id`, `map_id` (FK `maps.id`), `name`, `image`, `place_id` (FK `map_places.id`, a área onde o NPC fica) `greeting` (fala base mostrada no card do NPC) e `role` (o que o NPC oferece: `vendor` troca o botão Talk por **Buy** e **Sell**; `sailor` faz o Talk abrir o pop up de destinos do porto; vazio = Talk sem ação). Cada NPC pertence a um único mapa.
 
 ### `map_monsters`: `MapMonsterModel` (`models/map_monster_model.py`)
 
@@ -174,11 +206,11 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 
 | Dicionário | Conteúdo atual |
 |---|---|
-| `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `poring_card` (0,2%), todos Misc |
+| `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `clover` (20%), `feather` (50%), `fly_wing` (2%), `trunk` (35%), `tree_root` (10%), `resin` (15%), `potato` (7%), `chrysalis` (55%), `feather_of_birds` (50%), `fluff` (60%), `iron_ore` (2%), `red_herb` (5%), `shell` (20%), `sticky_mucus` (6%), `poring_card`, `lunatic_card`, `wilow_card`, `fabre_card`, `pupa_card` e `picky_card` (1%), todos Misc; as taxas são as padrão, cada monstro pode ter a sua |
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
 | `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
-| `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre` (nível 2, 55 HP), todos com 2 AP, `Basic Attack` e IA `approach_and_attack` |
-| `MAPS` | `novice_academy` (2 NPCs, sem monstros) , `training_field_1` (1 NPC; Poring 50%, Lunatic 25%, Fabre 25%) e `training_field_2` (sem NPCs; Wilow 40%, Poring 40%, Lunatic 20%), ligados em sequência |
+| `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |
+| `MAPS` | `academy_port` (Sailor), `academy_square` (Hostess), `academy_lighthouse` (sem NPCs), `academy` (Novice Academy, prédio) e `training_field_1` (1 NPC; Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e `training_field_2` (sem NPCs; Poring 40%, Lunatic 40%, Wilow 20%) e `training_field_3` (sem NPCs; Wilow 40%, Picky 40%, Fabre 20%), ligados em sequência |
 
 Ordem de execução de `seed()`:
 

@@ -3,8 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from models.character_model import CharacterModel
 from models.character_item_model import CharacterItemModel
-from schemas.inventory_schema import InventoryEntrySchema, InventoryMoveSchema
-from core.inventory_rules import is_valid_slot, can_hold
+from schemas.inventory_schema import InventoryEntrySchema, InventoryMoveSchema, SellSchema
+from core.inventory_rules import EQUIP_SLOTS, is_valid_slot, can_hold
+from core.starter import can_equip
+from schemas.character_schema import CharacterSchemaResponse
 from core.deps import get_session
 from typing import List
 
@@ -44,6 +46,11 @@ async def move_item(character_id: int, move: InventoryMoveSchema, db: AsyncSessi
     if not can_hold(move.to_slot, moving.item.type) or \
             (other is not None and not can_hold(move.from_slot, other.item.type)):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Item does not fit that slot")
+    job = (await db.get(CharacterModel, character_id)).job
+    for entry, slot in ((moving, move.to_slot), (other, move.from_slot)):
+        if entry is not None and slot in EQUIP_SLOTS and not can_equip(entry.item, job):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail=f"Only a {entry.item.job} can equip {entry.item.name}")
 
     if other is None:
         moving.slot = move.to_slot
@@ -66,6 +73,49 @@ async def destroy_item(character_id: int, entry_id: int, db: AsyncSession = Depe
     entry = next((entry for entry in entries if entry.id == entry_id), None)
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+    if entry.item.permanent:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=f"{entry.item.name} cannot be destroyed")
     await db.delete(entry)
     await db.commit()
     return await load_inventory(db, character_id)
+
+
+# POST Character inventory sell
+"""Sells bag items to a vendor: each line is `amount` units of a bag entry. The character receives the sum of
+sell_price x amount in zeny; the units leave the bag (an emptied pile disappears). Everything is checked before
+anything changes, so a bad line sells nothing. Equipped items cannot be sold"""
+@router.post("/{character_id}/inventory/sell", status_code=status.HTTP_200_OK)
+async def sell_items(character_id: int, sale: SellSchema, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    entries = {entry.id: entry for entry in await load_inventory(db, character_id)}
+    if len({line.entry_id for line in sale.items}) != len(sale.items):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="An item appears twice")
+    total = 0
+    for line in sale.items:
+        entry = entries.get(line.entry_id)
+        if entry is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+        if not entry.slot.startswith("bag_"):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unequip the item first")
+        if entry.item.permanent:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail=f"{entry.item.name} cannot be sold")
+        if line.amount > entry.amount:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail=f"You only have {entry.amount} of {entry.item.name}")
+        total += entry.item.sell_price * line.amount
+    for line in sale.items:
+        entry = entries[line.entry_id]
+        if line.amount == entry.amount:
+            await db.delete(entry)
+        else:
+            entry.amount -= line.amount
+    character.zeny += total
+    await db.commit()
+    await db.refresh(character)
+    return {"total": total, "character": CharacterSchemaResponse.model_validate(character).model_dump(),
+            "inventory": [InventoryEntrySchema.model_validate(entry).model_dump()
+                          for entry in await load_inventory(db, character_id)]}

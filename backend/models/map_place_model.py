@@ -7,7 +7,7 @@ class MapPlaceModel(DBBaseModel):
     """A point of interest drawn as a marker over the map image.
 
     kind: "area" (has NPCs; shown as a tab under "In the area"), "building" (a place to enter, link comes later)
-    or "exit" (a route to another map, `target_map_id`). x/y are the marker's center as a fraction (0-1) of
+    or "exit" (a route to another map, `target_map_id`, reached after `travel_seconds` of walking, 0 = at once). x/y are the marker's center as a fraction (0-1) of
     the image's width/height."""
     __tablename__ = "map_places"
 
@@ -20,6 +20,7 @@ class MapPlaceModel(DBBaseModel):
     y: float = Column(Float, nullable=False, default=0.5)
     slot: int = Column(Integer, nullable=False, default=0)        # display order
     direction: str | None = Column(String(30), nullable=True)     # exits: compass direction, e.g. "Northwest"
+    travel_seconds: int = Column(Integer, nullable=False, default=0)   # exits: seconds the character walks; 0 = instant
     target_map_id: str | None = Column(String, ForeignKey("maps.id"), nullable=True)
 
     target_map = relationship("MapModel", foreign_keys="MapPlaceModel.target_map_id", lazy="selectin")

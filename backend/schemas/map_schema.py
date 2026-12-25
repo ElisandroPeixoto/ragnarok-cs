@@ -30,6 +30,7 @@ class PlaceSchema(BaseModel):
     x: float
     y: float
     direction: Optional[str] = None
+    travel_seconds: int = 0
     target: Optional[PlaceTargetSchema] = None
 
 

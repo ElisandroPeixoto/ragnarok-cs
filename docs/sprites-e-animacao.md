@@ -2,7 +2,23 @@
 
 Os personagens e monstros são desenhados a partir de **sprite sheets**: uma imagem PNG com todos os frames em grade, mais um JSON que diz onde está cada animação. As sheets são geradas a partir dos arquivos originais do Ragnarok Online pelos scripts em `tools/`.
 
+## Personagens: corpo e cabeça
+
+```
+assets/sprites/characters/<male|female>/jobs/<pasta>/<classe>_<sexo>.json  (+ <classe>_<sexo>_sheet.png)
+assets/sprites/characters/<male|female>/heads/<n>_<sexo>/<n>_<sexo>.json   (+ <n>_<sexo>_sheet.png)
+```
+
+- O corpo já traz a arma. Corpo e cabeça têm os **mesmos clips e frames**: os de combate, `stand_s` (parado de frente) e `sit_s` (sentado de frente).
+- As duas sheets são posicionadas pelos **pés** (`anchor_x`/`anchor_y`); o `head_offset` de cada clip do corpo (um `[x, y]` por frame) é um ajuste fino da cabeça.
+- O cliente (`frontend/src/lib/characterSheet.ts`) desenha cada frame do corpo com a cabeça por cima **uma única vez**, num canvas, e usa o resultado como uma sheet comum. Telas e batalha animam um sprite só.
+- A criação oferece as pastas de cabeça com o nome `<n>_<sexo>`; outras (ex.: `doram_1_female`, `13_male_alt`) ficam de fora.
+- O `src` escrito no JSON é ignorado: o backend usa o PNG que está ao lado do arquivo.
+- O painel mostra a classe com o corpo masculino e a cabeça 1; um personagem, com o sexo e a cabeça dele.
+
 ## Pipeline de conversão
+
+> `tools/ro_to_sheet.py` gera os **monstros** (e sheets únicas com corpo, cabeça e arma juntos). Ele ainda não gera o formato separado de corpo e cabeça dos personagens.
 
 ```
 art_source/<nome>.spr + .act   ──tools/ro_to_sheet.py──►   assets/sprites/<grupo>/<nome>/<nome>_sheet.png
@@ -36,7 +52,7 @@ python tools/ro_to_sheet.py art_source/poring poring --kind monster
 
 Passe sempre `--kind monster` para monstros: no `auto`, Poring e Lunatic saem com layout errado.
 
-O Wilow foi gerado com `--min-alpha 0.95`. Na morte dele, o `.act` amplia folhas translúcidas até ~8×; com o padrão 0,5 o frame passa de 550×400 e a sheet fica com ~97 milhões de pixels, pesada demais para o Flet.
+O Wilow foi gerado com `--min-alpha 0.95`. Na morte dele, o `.act` amplia folhas translúcidas até ~8×; com o padrão 0,5 o frame passa de 550×400 e a sheet fica com ~97 milhões de pixels, pesada demais para o navegador.
 
 Constantes que controlam o resultado:
 
@@ -55,7 +71,7 @@ Outras opções úteis: `--kind auto|player|monster` (o padrão `auto` trata com
 
 ## Formato do JSON
 
-Exemplo (`assets/sprites/characters/novice/novice.json`, resumido):
+Exemplo resumido:
 
 ```json
 {
@@ -83,43 +99,20 @@ Clips gerados:
 - **Combate** (jogadores e monstros): `idle`, `walk`, `attack`, `hurt`, `dead` × `se`, `sw`, `nw`, `ne`.
 - **Fora de combate** (só jogadores): `stand_s`, parado de frente com a cabeça virando, como no GIF da seleção de personagem do RO.
 
-Sheets existentes: `novice` (21 clips, inclui `stand_s`), `poring`, `lunatic` e `wilow` (20 clips cada).
+Sheets existentes: o corpo `novice` (masculino e feminino), 32 cabeças de cada sexo e os monstros `poring`, `lunatic`, `wilow`, `fabre`, `pupa` e `picky` (20 clips cada; `pupa` e `picky` vieram de um atlas do `ro2sheet` e foram convertidos para a grade das demais, com o original em `art_source/ro2sheet_<nome>/`).
 
 ## Como o jogo usa as sheets
 
-### Carregamento: `services/battle_animation.py`
-
-- `Clip` e `SpriteSheet` são dataclasses imutáveis que espelham o JSON.
-- `get_sheet(name)` lê `assets/sprites/characters/<name>/<name>.json` ou `assets/sprites/monsters/<name>/<name>.json` e fica em cache (`lru_cache`), então cada sheet é lida do disco uma vez só.
-
-### Animação na batalha
-
-O frame atual é **calculado**, não guardado. A unidade só registra qual clip começou e quando:
-
-- `play(unit, anim)` grava `unit["anim"]` e `unit["anim_started"] = time.monotonic()`. Unidade morta não troca mais de clip.
-- `face_towards(unit, col, row)` ajusta `unit["facing"]` para o eixo dominante do movimento.
-- `current_frame(unit, now=None)` é uma **função pura** que devolve `(linha, coluna)` do frame:
-  1. Acha o clip com `_find_clip`: primeiro `<anim>_<facing>`; se não existir, `idle_<facing>`; por último, o primeiro clip da sheet.
-  2. Calcula o índice a partir do tempo decorrido × `fps`.
-  3. Clip em loop dá a volta; clip com `hold_last` para no último frame; os demais (ataque, dano) **voltam para `idle`** quando terminam.
-
-Como o cálculo depende só do relógio, basta re-renderizar periodicamente, que é o que faz o `anim_loop` da `battle_page` (~12 fps).
-
-### Desenho: `components/unit_sprite.py`
-
-- `sheet_frame(sheet, row, col, box=None, scale=1.0)`: mostra um frame recortando a imagem inteira dentro de um `Container` com `clip_behavior=HARD_EDGE`. A imagem é deslocada para que só o frame (ou o `box`) fique visível. `filter_quality=NONE` mantém o pixel art nítido ao ampliar.
-- `unit_sprite(unit, left, top)`: junta `get_sheet` e `current_frame` para desenhar a unidade no tabuleiro.
-
-### Fora da batalha: `components/sheet_sprite.py` e `components/job_sprite.py`
-
-`sheet_sprite(sheet, clip, height, width=None)` repete um clip recortado pelo `box`, ampliado até a altura pedida (ou encaixado em `width` × `height`). Tem um loop próprio que avança o frame no ritmo do clip. `monster_sprite(sheet, width, height)` usa o clip `idle_sw` e é a figura dos monstros nos cards do mapa e no card da batalha; os monstros não têm mais GIF.
-
-`job_sprite(job, height)` usa `sheet_sprite` com o clip `stand_s`, na seleção, criação e perfil. Se o job não tiver sheet (`sprite_selector.sheet_selector`), cai num GIF (`JOBS_SPRITES`) ou num espaço vazio.
+- **Servidor**: `GET /api/v1/sprites/{name}` devolve o JSON do sheet (`backend/core/sprites.py`, `get_sheet` com `lru_cache`). O estado da batalha já traz os JSONs dos sprites em uso (`state.sheets`).
+- **Cliente**: `src/lib/sheets.ts` guarda os JSONs e as imagens em cache (`useSheet`, `loadImage`).
+- **Batalha** (canvas, `pages/battle/model.ts`): o frame é **calculado** pelo clip da unidade e pelo relógio (`performance.now()`): `<anim>_<facing>`, com queda para `idle_<facing>` e depois para o primeiro clip; clipes em loop dão a volta, `hold_last` para no último frame e os demais voltam ao idle. O desenho usa o `box` do clip e a `anchor` (pés) alinhada ao tile, mais `offset_x`/`offset_y`. `imageSmoothingEnabled = false` mantém o pixel art nítido.
+- **Fora da batalha** (DOM, `components/SheetSprite.tsx`): `SheetSprite` recorta o clip por CSS background e anima com a Web Animations API (`steps()`), sem re-render por frame. `MonsterSprite` repete `idle_sw`; `JobSprite` usa `stand_s` (seleção, criação, perfil); o mapa usa também `walk_se` e `sit_s`; `HeadAvatar` mostra o rosto. A escala dos personagens vem sempre de `stand_s`, para quem está sentado não parecer maior.
+- O personagem vindo da API já traz `sheet` (`<corpo>+<cabeça>`) e `head`.
 
 ## Adicionando um personagem ou monstro novo
 
 1. Coloque os `.spr`/`.act` em `art_source/`.
 2. Rode `tools/ro_to_sheet.py` (com `--preview` para conferir a grade).
-3. Confira o resultado em `assets/sprites/characters/<nome>/` ou `assets/sprites/monsters/<nome>/`.
-4. Monstro: preencha `sheet` e os dados de batalha em `MONSTERS` no `backend/seed_data.py`. Job: preencha `JOBS` e também `JOBS_SHEETS`/`JOBS_BADGES` em `frontend/services/sprite_selector.py`.
+3. Confira o resultado em `assets/sprites/monsters/<nome>/`. Classe nova: ponha `<classe>_male` e `<classe>_female` nas pastas `jobs/`.
+4. Monstro: preencha `sheet` e os dados de batalha em `MONSTERS` no `backend/seed_data.py`. Job: preencha `sheet` (sem o sexo, ex.: `novice`) em `JOBS` do seed.
 5. Se o sprite parecer deslocado no tile, ajuste `offset_x`/`offset_y` no seed.

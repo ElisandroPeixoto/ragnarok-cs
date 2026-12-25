@@ -1,20 +1,21 @@
 from fastapi import APIRouter, status, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from models.character_model import CharacterModel
-from models.maps_model import MapModel
-from models.character_item_model import CharacterItemModel
-from models.items_model import ItemModel
-from models.monster_drop_model import MonsterDropModel
-from core.drop_rules import roll_drops
-from core.inventory import give_item
 from sqlalchemy import delete
-from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterSchemaBattleResult, BattleResultResponse
-from models.monsters_model import MonsterModel
-from core.exp_rule import exp_gain, exp_after_death
-from core.battle_rules import MIN_MONSTERS, MAX_MONSTERS
-from core.level_progression import MAX_EXP, level_for_exp, total_exp_for_level, exp_progress
+from models.character_model import CharacterModel
+from models.character_item_model import CharacterItemModel
+from models.battle_record_model import BattleRecordModel
+from schemas.battle_record_schema import BattleRecordSchema
+from core.battle_history import RECORDS_KEPT
+from models.maps_model import MapModel
+from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes
+from core import attributes as rules
 from core.deps import get_session
+from core.rest import sit_down, stand_up
+from core.sprites import list_heads
+from core.starter import give_starter
+from core import battle_engine
+from core.travel import route_seconds, start_trip, finish_trip, cancel_trip, TRIPS
 from typing import List
 
 
@@ -25,15 +26,21 @@ router = APIRouter()
 """Create a new character"""
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=CharacterSchemaResponse)
 async def post_character(character: CharacterSchemaCreate, db: AsyncSession = Depends(get_session)):
+    if character.hair not in list_heads(character.gender):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=f"There is no hair {character.hair} for a {character.gender} character")
     new_character : CharacterModel = CharacterModel(
-        name=character.name
+        name=character.name, gender=character.gender, hair=character.hair
     )
 
+    new_character.hp = rules.max_hp(1, rules.MIN_ATTRIBUTE)
     db.add(new_character)
-    await db.commit()
+    await db.flush()
     await db.refresh(new_character)
+    await give_starter(db, new_character)   # the Novice starts with the knife equipped
+    await db.commit()
 
-    return new_character
+    return await db.get(CharacterModel, new_character.id, populate_existing=True)
 
 
 # GET Character
@@ -65,6 +72,29 @@ async def get_character_by_id(character_id: int, db: AsyncSession = Depends(get_
         return character
 
 
+# PUT Character attributes
+"""Saves the six attributes (all of them, so points can be moved or taken back freely). The total spent cannot pass
+what the level gives. Unfinished hunts are abandoned: they hold the old numbers"""
+@router.put("/{character_id}/attributes", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def put_attributes(character_id: int, body: CharacterAttributes, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    values = body.model_dump(by_alias=True)
+    if rules.spent_points(values) > rules.total_points(character.level):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Not enough attribute points")
+    battle_engine.discard_for(character_id)
+    was_sitting = character.sitting
+    stand_up(character)   # what was recovered used the old HP Regen
+    for name, value in values.items():
+        setattr(character, f"stat_{name}", value)
+    character.hp = min(character.hp, character.max_hp)
+    if was_sitting:
+        sit_down(character)
+    await db.commit()
+    return await db.get(CharacterModel, character_id, populate_existing=True)
+
+
 # DELETE Character
 """Delete a character by ID"""
 @router.delete("/{character_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -74,88 +104,101 @@ async def delete_character(character_id: int, db: AsyncSession = Depends(get_ses
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
 
     await db.execute(delete(CharacterItemModel).where(CharacterItemModel.character_id == character_id))
+    await db.execute(delete(BattleRecordModel).where(BattleRecordModel.character_id == character_id))
     await db.delete(character)
     await db.commit()
 
 
-# POST Character battle result
-"""Settle a finished hunt (docs/regra-de-experiencia.md). Victory (every monster killed): the EXP of all the monsters
-by level difference, plus level-ups (docs/progressao-de-level.md). Defeat: -20% of the EXP accumulated in the current
-level and no EXP for the kills. Leaving a hunt is never reported: it costs nothing and pays nothing.
-Victory also rolls the drops of every monster killed (core/drop_rules.py) and puts them in the bag"""
-@router.post("/{character_id}/battle-result", status_code=status.HTTP_200_OK, response_model=BattleResultResponse)
-async def post_battle_result(character_id: int, result: CharacterSchemaBattleResult,
-                             db: AsyncSession = Depends(get_session)):
+# GET Character battles
+"""The character's last RECORDS_KEPT hunts, newest first, with their numbers and logs"""
+@router.get("/{character_id}/battles", response_model=List[BattleRecordSchema])
+async def get_battles(character_id: int, db: AsyncSession = Depends(get_session)):
+    if await db.get(CharacterModel, character_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    result = await db.execute(select(BattleRecordModel).where(BattleRecordModel.character_id == character_id)
+                              .order_by(BattleRecordModel.id.desc()).limit(RECORDS_KEPT))
+    return result.scalars().all()
+
+
+# POST Character travel
+"""Starts a trip to another map. Only maps the current one leads to are accepted (core/travel.py). A route with no
+walking (a building) moves the character at once; any other takes `seconds`, after which the client calls
+POST .../travel/arrive. Returns {"seconds", "arrived", "character"}"""
+@router.post("/{character_id}/travel", status_code=status.HTTP_200_OK)
+async def post_travel(character_id: int, place: CharacterSchemaPlaceUpdate, db: AsyncSession = Depends(get_session)):
     character = await db.get(CharacterModel, character_id)
     if character is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
-
-    gained = 0
-    drops, drops_lost = [], []
-    if result.victory:
-        if not MIN_MONSTERS <= len(result.kills) <= MAX_MONSTERS:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                                detail=f"A hunt has {MIN_MONSTERS} to {MAX_MONSTERS} monsters")
-        monsters = {}
-        for name in set(result.kills):
-            monster = (await db.execute(select(MonsterModel).where(MonsterModel.name == name))).scalar_one_or_none()
-            if monster is None:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Monster '{name}' not found")
-            monsters[name] = monster
-        gained = sum(exp_gain(character.level, monsters[name].level, monsters[name].base_exp) for name in result.kills)
-        drops, drops_lost = await drop_items(db, character.id, [monsters[name] for name in result.kills])
-    total = min(character.exp + gained, MAX_EXP)
-    level = level_for_exp(total)
-    lost = 0
-    if not result.victory:   # only the progress inside the level is penalized: the level never drops
-        progress = exp_progress(level, total)
-        lost = progress - exp_after_death(progress)
-    character.exp = total - lost
-    character.level = level
-    await db.commit()
-    await db.refresh(character)
-
-    return {"character": character, "exp_gained": gained, "exp_lost": lost, "drops": drops, "drops_lost": drops_lost}
-
-
-async def drop_items(db: AsyncSession, character_id: int, killed: list[MonsterModel]) -> tuple[list, list]:
-    """Rolls the drops of the monsters killed and gives them to the character. Returns (dropped, did not fit)"""
-    rows = (await db.execute(select(MonsterDropModel.monster_id, ItemModel)
-                             .join(ItemModel, ItemModel.id == MonsterDropModel.item_id)
-                             .where(MonsterDropModel.monster_id.in_({monster.id for monster in killed})))).all()
-    tables: dict[int, list[tuple[str, float]]] = {}
-    items = {}
-    for monster_id, item in rows:
-        tables.setdefault(monster_id, []).append((item.id, item.drop_rate))
-        items[item.id] = item
-    dropped = roll_drops([tables.get(monster.id, []) for monster in killed])
-    drops, drops_lost = [], []
-    for item_id, amount in dropped.items():
-        item = items[item_id]
-        left_out = await give_item(db, character_id, item, amount)
-        if amount - left_out:
-            drops.append({"item_id": item.id, "name": item.name, "icon": item.icon, "amount": amount - left_out})
-        if left_out:
-            drops_lost.append({"item_id": item.id, "name": item.name, "icon": item.icon, "amount": left_out})
-    return drops, drops_lost
-
-
-# PATCH Character place
-"""Register that the character moved to another map (updates current_map / current_map_id)"""
-@router.patch("/{character_id}/place", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
-async def patch_character_place(character_id: int, place: CharacterSchemaPlaceUpdate,
-                                db: AsyncSession = Depends(get_session)):
-    character = await db.get(CharacterModel, character_id)
-    if character is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
-
     game_map = await db.get(MapModel, place.map_id)
     if game_map is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")
+    seconds = await route_seconds(db, character.current_map_id, game_map.id)
+    if seconds is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=f"There is no way from '{character.current_map}' to '{game_map.name}'")
+    stand_up(character)   # walking ends the rest
+    if seconds > 0:
+        await db.commit()
+        character = await db.get(CharacterModel, character.id, populate_existing=True)
+        start_trip(character.id, game_map.id, seconds)
+        return {"seconds": seconds, "arrived": False, "character": CharacterSchemaResponse.model_validate(character)}
+    cancel_trip(character.id)
+    return {"seconds": 0, "arrived": True,
+            "character": CharacterSchemaResponse.model_validate(await move_character(db, character, game_map))}
 
+
+# POST Character travel arrive
+"""The walk is over: puts the character on the map he was walking to (409 if the time has not passed yet)"""
+@router.post("/{character_id}/travel/arrive", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def post_travel_arrive(character_id: int, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    if character_id not in TRIPS:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The character is not travelling")
+    destination = finish_trip(character_id)
+    if destination is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The walk is not over yet")
+    return await move_character(db, character, await db.get(MapModel, destination))
+
+
+# DELETE Character travel
+"""The Stop button: the character stays where he is"""
+@router.delete("/{character_id}/travel", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_travel(character_id: int):
+    cancel_trip(character_id)
+
+
+# POST / DELETE Character sit
+"""Sit down: HP comes back while sitting (core/rest.py). Not while walking; a hunt left open is abandoned"""
+@router.post("/{character_id}/sit", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def post_sit(character_id: int, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    if character_id in TRIPS:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Stop walking before sitting down")
+    battle_engine.discard_for(character_id)
+    sit_down(character)
+    await db.commit()
+    return await db.get(CharacterModel, character_id, populate_existing=True)
+
+
+"""Stand up, keeping the HP recovered"""
+@router.delete("/{character_id}/sit", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def delete_sit(character_id: int, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    stand_up(character)
+    await db.commit()
+    return await db.get(CharacterModel, character_id, populate_existing=True)
+
+
+async def move_character(db: AsyncSession, character: CharacterModel, game_map: MapModel) -> CharacterModel:
     character.current_map = game_map.name
     character.current_map_id = game_map.id
     await db.commit()
-    await db.refresh(character)
-
+    # a plain refresh leaves the class (sheet, badge) expired, so load the row again with its relationships
+    character = await db.get(CharacterModel, character.id, populate_existing=True)
     return character

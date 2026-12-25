@@ -14,7 +14,7 @@ Detalhes do funcionamento atual estão em [Sistema de combate](sistema-de-combat
 | Turnos | ✅ ordem fixa (herói, depois os monstros), 30 s por turno, AP recarregado a cada turno |
 | Movimento | ✅ clique no tile; anda pelo caminho mais curto (BFS, desvia de unidades e obstáculos) com a animação `walk`, 1 AP por tile |
 | Ataque | ✅ skill selecionada + clique no inimigo; alvo em linha reta dentro do alcance; dano fixo |
-| IA | ✅ `passive`, `attack_every_turn`, `approach_and_attack` |
+| IA | ✅ `passive`, `attack_every_turn`, `approach_and_attack`, `move_and_attack` |
 | Animação | ✅ sprite sheets com clips por direção (idle, walk, attack, hurt, dead) |
 | Vitória e derrota | ✅ vitória (todos os monstros mortos) paga EXP; derrota tira 20% da EXP do nível; a batalha sai sozinha para o mapa com um pop up de resultado |
 | Log | ✅ registra movimento, ataques (com o dano em vermelho), abates com a EXP, derrota e fim |

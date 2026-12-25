@@ -1,0 +1,34 @@
+# Render Blueprint: one web service from this repository.
+#   rcs-api - FastAPI backend (database on Supabase) that also serves the game (frontend/dist, at /), the management
+#             panel (management/dist, at /manage) and the images (/assets), all from the same address.
+# After the first deploy, create the tables and seed once (see docs/deploy.md).
+services:
+  - type: web
+    name: rcs-api
+    runtime: python
+    plan: free
+    buildCommand: >-
+      pip install -r requirements-api.txt
+      && (cd management && npm ci --no-audit --no-fund && npm run build)
+      && (cd frontend && npm ci --no-audit --no-fund && npm run build)
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    buildFilter:                 # redeploy only when something the build or the server uses changes
+      paths:
+        - backend/**
+        - frontend/**
+        - management/**
+        - assets/**
+        - requirements-api.txt
+        - render.yaml
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: NODE_VERSION        # the build runs `npm ci && npm run build` for the game and the panel
+        value: 20.18.1
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL        # Supabase "Session pooler" connection string
+        sync: false
+      - key: ADMIN_PASSWORD      # password of the management panel (/manage): choose it in the Render dashboard
+        sync: false
