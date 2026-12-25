@@ -219,12 +219,29 @@ MAPS = {
             {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.502, "y": 0.816,
              "target": "training_grounds_1f",
              "direction": "South"},
+            {"name": "Training Clearing", "kind": "exit", "icon": "exit", "x": 0.542, "y": 0.194,
+             "target": "training_clearing", "direction": "North"},
         ],
         "npcs": [
             ("Trainer", "npcs/trainer.gif", "Instructor's Hall", "Ready to train?"),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds_1f"],
+        "navigation": ["training_grounds_1f", "training_clearing"],
+    },
+    # an outdoor scenery drawn by tools/render_scene.py: the hunting ground, reached from beside the Trainer
+    "training_clearing": {
+        "name": "Training Clearing", "level_range": "1 - 10", "zone": "hostile_passive",
+        "about": "A clearing in the woods where novices test themselves.",
+        "town_image": "maps/clareira.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Training Grounds 2F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
+             "target": "training_grounds_2f", "direction": "South"},
+        ],
+        "npcs": [
+        ],
+        "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
+        "navigation": ["training_grounds_2f"],
     },
 }
 

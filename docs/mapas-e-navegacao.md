@@ -41,9 +41,10 @@ python tools/render_ro_map.py <pasta do mapa> iz_ac01 --image assets/maps/iz_ac0
 |---|---|---|---|---|---|---|
 | `training_grounds` | Training Grounds | `safe` | `new_1-2_evt` | Reception (área); 1F (saída, North) | Hostess | `training_grounds_1f` |
 | `training_grounds_1f` | Training Grounds 1F | `safe` | `iz_ac01` | Cafeteria (área); Training Grounds (South); 2F (North) | Academy Vendor | `training_grounds`, `training_grounds_2f` |
-| `training_grounds_2f` | Training Grounds 2F | `safe` | `iz_ac02` | Instructor's Hall (área); 1F (South) | Trainer | `training_grounds_1f` |
+| `training_grounds_2f` | Training Grounds 2F | `safe` | `iz_ac02` | Instructor's Hall (área); 1F (South) | Trainer | `training_grounds_1f`, `training_clearing` |
+| `training_clearing` | Training Clearing | `hostile_passive` | `clareira` (cenário 3D) | 2F (saída, South) | nenhum | `training_grounds_2f` |
 
-Nenhum tem monstros, então não há caçada. Todo personagem novo começa em `training_grounds`. Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para lá.
+Só a Training Clearing tem monstros (Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e o botão **Hunt**; o acesso a ela fica ao lado do Trainer, no 2F. A imagem dela é desenhada por `tools/render_scene.py <pasta clareira> --image assets/maps/clareira.jpg --grid backend/core/maps_data/clareira.json`, a partir de `cena.json`, `cena.bin` e texturas; os troncos bloqueiam a passagem. Todo personagem novo começa em `training_grounds`. Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para lá.
 
 ## Telas internas (prédios)
 

@@ -1,7 +1,7 @@
 """The tile grid the character walks on over each town map (docs/mapas-e-navegacao.md).
 
 Same isometric tiles as the battle board. Each map's image, stage and walkable tiles are made from the client's map
-files by tools/render_ro_map.py and kept in core/maps_data; a map without an entry here has no walking."""
+files by tools/render_ro_map.py (or from an exported 3D scenery by tools/render_scene.py) and kept in core/maps_data; a map without an entry here has no walking."""
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -13,6 +13,7 @@ MAPS = {
     "training_grounds": "new_1-2_evt.json",
     "training_grounds_1f": "iz_ac01.json",
     "training_grounds_2f": "iz_ac02.json",
+    "training_clearing": "clareira.json",
 }
 
 
