@@ -157,6 +157,11 @@ function MapScreen({ map }: { map: GameMap }) {
     }
   };
 
+  const portals = map.places.flatMap((place) => {
+    const tile = place.target && map.grid?.places[place.id];
+    return tile ? [{ id: place.id, name: place.target!.name, tile }] : [];
+  });
+
   const CAMERA_HEIGHT = 25; // the camera looks at the body, a little above the feet
   const follow = map.grid ? {
     moving: walker.walking,
@@ -241,7 +246,7 @@ function MapScreen({ map }: { map: GameMap }) {
                          onTap={map.grid ? onTap : undefined} onHover={map.grid ? onHover : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
-                                  monsters={map.monsters}
+                                  monsters={map.monsters} portals={portals} onPortal={goTo}
                                   preview={preview} onNpc={visit} />
                   ) : undefined}
                 </TownMap>}

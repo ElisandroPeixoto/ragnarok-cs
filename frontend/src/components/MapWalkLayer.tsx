@@ -7,6 +7,7 @@ import type { Character, MapGrid, MapMonster, Npc } from "../types";
 import { MapMonsters } from "./MapMonsters";
 import { SIT_CLIP, STAND_CLIP } from "./SheetSprite";
 import type { Walker } from "./useWalker";
+import { WarpPortal } from "./WarpPortal";
 
 /** Sprites are drawn at this size on the map's stage, to match its houses and trees. */
 const SPRITE_SCALE = 0.55;
@@ -23,6 +24,9 @@ interface Props {
   walker: Walker;
   character: Character;
   npcs: Npc[];
+  /** the ways to other maps */
+  portals: { id: number; name: string; tile: Tile }[];
+  onPortal: (tile: Tile) => void;
   monsters: MapMonster[];
   /** the walkable tile under the mouse, or tapped once on a touch screen */
   preview: Tile | null;
@@ -40,7 +44,7 @@ function diamond(path: Path2D, tile: Tile, grid: MapGrid): void {
 }
 
 /** The pointed tile, the NPCs, the monsters and the character, over the town map. */
-export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, preview, onNpc }: Props) {
+export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, preview, onNpc, portals, onPortal }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const hero = useRef<HTMLDivElement>(null);
   const sheet = useSheet(character.sheet);
@@ -96,6 +100,11 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, pr
   return (
     <>
       <canvas ref={canvas} className="map-tiles" />
+      {portals.map((portal) => {
+        const [x, y] = tileToPixel(portal.tile[0], portal.tile[1], grid);
+        return <WarpPortal key={portal.id} name={portal.name} x={rect.left + x * scale} y={rect.top + y * scale} scale={scale}
+                           onClick={() => onPortal(portal.tile)} />;
+      })}
       {npcs.map((npc) => {
         const tile = grid.npcs[npc.name];
         if (!tile) return null;

@@ -1,0 +1,23 @@
+{
+  "src": "effects/warp_portal/warp_portal_sheet.png",
+  "frame_w": 209,
+  "frame_h": 169,
+  "cols": 30,
+  "rows": 1,
+  "anchor_x": 106,
+  "anchor_y": 94,
+  "clips": {
+    "idle": {
+      "row": 0,
+      "frames": 30,
+      "fps": 30.0,
+      "loop": true,
+      "box": [
+        0,
+        0,
+        209,
+        169
+      ]
+    }
+  }
+}

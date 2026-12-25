@@ -23,6 +23,7 @@ Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabu
 - Andar até o tile de uma saída faz a viagem (ou entra no prédio). A seta em "Routes" e o rótulo da saída fazem o mesmo.
 - Clicar num NPC leva o personagem até o lado dele e abre o que ele oferece (vender, navegar).
 - A câmera acompanha o personagem enquanto ele anda. Arrastar o mapa solta a câmera até o próximo comando de andar.
+- **Portais**: cada saída para outro mapa (inclusive a porta da Novice Academy) tem um portal animado (`components/WarpPortal.tsx`, `assets/effects/warp_portal/`). Clicar nele leva o personagem até lá e, ao chegar, ao outro mapa.
 - **Monstros no mapa** (`components/MapMonsters.tsx`): 10, divididos entre os monstros da região conforme a chance de aparecer. Nascem em tiles aleatórios e passeiam (os de IA `passive`, como a Pupa, ficam parados). São só enfeite: quem é enfrentado continua sendo sorteado pelo servidor no **Hunt**, botão ao lado do Sit. À direita, "Monsters nearby" lista nome, percentual e detalhes.
 - Andar levanta o personagem sentado. O botão **Sit**/**Stand** fica no canto inferior direito do mapa.
 - A posição dentro do mapa é só visual e fica no navegador (`localStorage` `rcs_map_pos_<id>`); o servidor guarda apenas o mapa. Ao chegar num mapa, o personagem aparece na saída que leva de volta ao anterior.
