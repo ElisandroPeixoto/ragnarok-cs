@@ -3,11 +3,12 @@
 // image, as fractions (0-1), shown at the center of the viewport. The image is always kept covering the viewport.
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 3;
+export const DEFAULT_ZOOM = 2; // how a map opens, and what reset goes back to
 export const BUTTON_STEP = 1.4; // factor of each "+" / "-" click
 export const WHEEL_STEP = 1.15; // factor of each mouse wheel notch
 
 export type View = readonly [number, number, number];
-export const DEFAULT_VIEW: View = [MIN_ZOOM, 0.5, 0.5];
+export const DEFAULT_VIEW: View = [DEFAULT_ZOOM, 0.5, 0.5];
 
 export function clampView(zoom: number, cx: number, cy: number): View {
   const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));

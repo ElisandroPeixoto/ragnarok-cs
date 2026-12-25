@@ -47,9 +47,11 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, preview, onN
   useEffect(() => {
     const element = canvas.current!;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    element.width = Math.round(rect.frameWidth * ratio);
-    element.height = Math.round(rect.frameHeight * ratio);
+    const [width, height] = [Math.round(rect.frameWidth * ratio), Math.round(rect.frameHeight * ratio)];
+    if (element.width !== width || element.height !== height) [element.width, element.height] = [width, height];
     const context = element.getContext("2d")!;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, width, height);
     context.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * rect.left, ratio * rect.top);
 
     // only the tile being aimed at is marked

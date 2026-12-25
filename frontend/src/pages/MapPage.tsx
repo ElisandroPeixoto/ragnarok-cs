@@ -18,7 +18,7 @@ import { TradeDialog } from "../dialogs/TradeDialog";
 import { assetUrl } from "../lib/format";
 import { buildRoutes, defaultAreaId, npcsHere, placeIcon, type Route } from "../lib/places";
 import { besideTile, findPath, sameTile, type Tile } from "../lib/tileWalk";
-import { pixelToTile } from "./battle/model";
+import { pixelToTile, tileToPixel } from "./battle/model";
 import { useSession } from "../state/session";
 import type { BattleResult, Character, GameMap, MapMonster, Npc, Place } from "../types";
 
@@ -215,6 +215,16 @@ function MapScreen({ map }: { map: GameMap }) {
     }
   };
 
+  const CAMERA_HEIGHT = 25; // the camera looks at the body, a little above the feet
+  const follow = map.grid ? {
+    moving: walker.walking,
+    at: (): [number, number] => {
+      const here = walker.pose();
+      const [x, y] = tileToPixel(here.col, here.row, map.grid!);
+      return [x / map.grid!.width, (y - CAMERA_HEIGHT) / map.grid!.height];
+    },
+  } : undefined;
+
   const tileAt = (x: number, y: number): Tile => pixelToTile(x * map.grid!.width, y * map.grid!.height, map.grid!);
   const onTap = (x: number, y: number, touch: boolean) => {
     const tile = tileAt(x, y);
@@ -279,7 +289,7 @@ function MapScreen({ map }: { map: GameMap }) {
             {indoor
               ? <div className="indoor-picture">{map.town_image
                   ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}</div>
-              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace}
+              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow}
                          onTap={map.grid ? onTap : undefined} onHover={map.grid ? onHover : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}

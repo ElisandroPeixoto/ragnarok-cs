@@ -7,19 +7,64 @@ import * as zoomLib from "../lib/zoom";
 import type { MapRect } from "./MapWalkLayer";
 
 const PLACES_VISIBLE_MS = 5000;
+const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers each frame
+
+/** What the camera keeps in the middle while it moves: its point of the image, as fractions (0-1) */
+export interface CameraTarget { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
   onHover?: (point: [number, number] | null) => void;
+  follow?: CameraTarget;
   /** drawn over the image, following its zoom */
   children?: (rect: MapRect) => React.ReactNode;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
-  const [view, setView] = useState<zoomLib.View>(zoomLib.DEFAULT_VIEW);
+  /** The default zoom, centered on who is being followed */
+  const homeView = (): zoomLib.View => {
+    const [x, y] = follow?.at() ?? [0.5, 0.5];
+    return zoomLib.clampView(zoomLib.DEFAULT_ZOOM, x, y);
+  };
+  const [view, setView] = useState<zoomLib.View>(homeView);
+  // the camera chases the character from the moment it walks until it catches up, unless the map is dragged away
+  const chasing = useRef(false);
+  const followRef = useRef(follow);
+  followRef.current = follow;
+  const mouse = useRef<{ clientX: number; clientY: number } | null>(null);
+
+  useEffect(() => {
+    if (follow?.moving) chasing.current = true;
+  }, [follow?.moving]);
+
+  useEffect(() => {
+    let frame = 0;
+    const step = () => {
+      frame = requestAnimationFrame(step);
+      const target = followRef.current;
+      if (!target || !chasing.current) return;
+      const [x, y] = target.at();
+      setView((current) => {
+        const [zoom, cx, cy] = current;
+        const [, tx, ty] = zoomLib.clampView(zoom, x, y);
+        if (Math.abs(tx - cx) + Math.abs(ty - cy) < 0.0005) {
+          if (!target.moving) chasing.current = false;
+          return current;
+        }
+        return zoomLib.clampView(zoom, cx + (tx - cx) * CAMERA_EASE, cy + (ty - cy) * CAMERA_EASE);
+      });
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  // the map moves under a still mouse: the aimed tile is read again
+  useEffect(() => {
+    if (mouse.current) onHover?.(toImage(mouse.current));
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // the labels start hidden and, once asked for, hide again on their own
   const [showPlaces, setShowPlaces] = useState(false);
   const sizeRef = useRef(size);
@@ -63,13 +108,14 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, ch
   const touch = useRef(false);
 
   /** The image point under the pointer, as fractions (0-1) */
-  function toImage(event: React.PointerEvent | React.MouseEvent): [number, number] {
+  function toImage(event: { clientX: number; clientY: number }): [number, number] {
     const bounds = frame.current!.getBoundingClientRect();
     const [left, top, width, height] = zoomLib.imageRect(view, bounds.width, bounds.height);
     return [(event.clientX - bounds.left - left) / width, (event.clientY - bounds.top - top) / height];
   }
   const onClick = (event: React.MouseEvent) => {
     if (moved.current || (event.target as HTMLElement).closest("button, .town-controls")) return;
+    chasing.current = true; // a new order brings a dragged camera back
     onTap?.(...toImage(event), touch.current);
   };
 
@@ -82,7 +128,10 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, ch
   const onPointerMove = (event: React.PointerEvent) => {
     const known = pointers.current.get(event.pointerId);
     if (!known) { // no button down: the mouse is only passing over
-      if (event.pointerType === "mouse") onHover?.(toImage(event));
+      if (event.pointerType === "mouse") {
+        mouse.current = { clientX: event.clientX, clientY: event.clientY };
+        onHover?.(toImage(event));
+      }
       return;
     }
     const { width, height } = sizeRef.current;
@@ -93,6 +142,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, ch
         if (!moved.current && Math.abs(dx) + Math.abs(dy) < 3) return;
         if (!moved.current) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
         moved.current = true;
+        chasing.current = false;
         pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         setView((current) => zoomLib.pan(current, dx, dy, width, height));
       }
@@ -121,7 +171,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, ch
 
   return (
     <div className="town-frame" ref={frame} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-         onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onPointerLeave={() => onHover?.(null)} onClick={onClick}>
+         onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onPointerLeave={() => { mouse.current = null; onHover?.(null); }} onClick={onClick}>
       <img className="town-image" src={assetUrl(image)} alt="" draggable={false}
            style={{ left, top, width: imageWidth, height: imageHeight }} />
       {children?.({ left, top, width: imageWidth, height: imageHeight, frameWidth: width, frameHeight: height })}
@@ -145,7 +195,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, ch
         <div className="zoom-buttons">
           <button className="round" title="Zoom out" onClick={() => zoomBy(1 / zoomLib.BUTTON_STEP, ...center)}><Minus size={18} /></button>
           <button className="round" title="Zoom in" onClick={() => zoomBy(zoomLib.BUTTON_STEP, ...center)}><Plus size={18} /></button>
-          <button className="round" title="Reset zoom" onClick={() => setView(zoomLib.DEFAULT_VIEW)}><Maximize size={16} /></button>
+          <button className="round" title="Reset zoom" onClick={() => { setView(homeView()); chasing.current = !!follow?.moving; }}><Maximize size={16} /></button>
         </div>
       </div>
     </div>
