@@ -98,7 +98,7 @@ export const insideBoard = (col: number, row: number, board: BoardConfig) =>
 // ---------- animation ----------
 interface Pose { col: number; row: number; facing: string }
 
-export function facingFor(dc: number, dr: number): string {
+function facingFor(dc: number, dr: number): string {
   if (Math.abs(dc) >= Math.abs(dr)) return dc > 0 ? "se" : "nw";
   return dr > 0 ? "sw" : "ne";
 }

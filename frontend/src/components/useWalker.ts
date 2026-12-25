@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { findPath, sameTile, tileKey, type Tile } from "../lib/tileWalk";
-import { facingFor } from "../pages/battle/model";
+import { findPath, sameTile, stepLength, tileKey, type Tile } from "../lib/tileWalk";
 import type { GameMap } from "../types";
 
-export const SECONDS_PER_TILE = 0.3; // one step over a map tile (half a battle tile)
+export const SECONDS_PER_TILE = 0.3; // one straight step over a map tile; a diagonal takes as long as it looks
 
-interface Walk { path: Tile[]; started: number }
+/** `times[i]`: seconds after the start at which the character reaches path[i] */
+interface Walk { path: Tile[]; times: number[]; started: number }
+
+/** The sprite facing for a step, by where it goes on screen; straight up or down keeps the side it was on. */
+function facing([fromCol, fromRow]: Tile, [toCol, toRow]: Tile, before: string): string {
+  const [dc, dr] = [toCol - fromCol, toRow - fromRow];
+  const across = dc - dr;
+  const side = across > 0 ? "e" : across < 0 ? "w" : before.endsWith("w") ? "w" : "e";
+  return (dc + dr < 0 ? "n" : "s") + side;
+}
 
 export interface Pose { col: number; row: number; facing: string; walking: boolean }
 
@@ -49,13 +57,14 @@ export function useWalker(map: GameMap, characterId: number): Walker {
   const pose = useCallback((): Pose => {
     const current = walk.current;
     if (current) {
-      const progress = (performance.now() - current.started) / 1000 / SECONDS_PER_TILE;
-      const step = Math.min(Math.floor(progress), current.path.length - 2);
+      const elapsed = (performance.now() - current.started) / 1000;
+      let step = 0;
+      while (step < current.path.length - 2 && elapsed >= current.times[step + 1]) step++;
       const [fromCol, fromRow] = current.path[step];
       const [toCol, toRow] = current.path[step + 1];
-      const fraction = Math.min(1, progress - step);
+      const fraction = Math.min(1, (elapsed - current.times[step]) / (current.times[step + 1] - current.times[step]));
       return { col: fromCol + (toCol - fromCol) * fraction, row: fromRow + (toRow - fromRow) * fraction,
-               facing: facingFor(toCol - fromCol, toRow - fromRow), walking: true };
+               facing: facing(current.path[step], current.path[step + 1], at.facing), walking: true };
     }
     return { col: at.tile[0], row: at.tile[1], facing: at.facing, walking: false };
   }, [at]);
@@ -88,14 +97,16 @@ export function useWalker(map: GameMap, characterId: number): Walker {
       setWalking(false);
       return Promise.resolve(!!path);
     }
-    walk.current = { path, started: performance.now() };
+    const times = [0];
+    for (let i = 1; i < path.length; i++) times.push(times[i - 1] + stepLength(path[i - 1], path[i]) * SECONDS_PER_TILE);
+    walk.current = { path, times, started: performance.now() };
     setWalking(true);
     return new Promise<boolean>((resolve) => {
       settle.current = resolve;
       timer.current = window.setTimeout(() => {
         halt(true);
         setWalking(false);
-      }, (path.length - 1) * SECONDS_PER_TILE * 1000);
+      }, times[times.length - 1] * 1000);
     });
   }, [at, free, halt]);
 
