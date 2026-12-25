@@ -46,7 +46,7 @@ flowchart LR
 ```
 
 - O **frontend não acessa o banco nem calcula regras**: ele exibe e envia ações. Batalha, dano, EXP, drops, viagem e tarifas ficam em `backend/core/`.
-- Os **caminhos de imagem** guardados no banco (ex.: `maps/training_field_1.jpg`) são relativos a `assets/` e o backend os serve em `/assets`.
+- Os **caminhos de imagem** guardados no banco (ex.: `maps/iz_ac01.jpg`) são relativos a `assets/` e o backend os serve em `/assets`.
 - Em produção o FastAPI também serve o build do jogo em `/` e do painel em `/manage` (ver [Deploy](deploy.md)).
 
 ## Como rodar
@@ -102,7 +102,7 @@ Observações:
 
 | Pasta em `assets/` | Conteúdo |
 |---|---|
-| `maps/` | o **mapa da cidade** de cada mapa, direto na pasta (`academy_port.jpg`, `academy_square.jpg`, `academy_lighthouse.jpg`, `training_field_1.jpg`, `training_field_2.jpg`, `training_field_3.jpg`: a imagem 4:3 com os marcadores e o zoom; também é a miniatura do mapa no perfil) |
+| `maps/` | o **mapa da cidade** de cada mapa, direto na pasta (`new_1-2_evt.jpg`, `iz_ac01.jpg`, `iz_ac02.jpg`, gerados por `tools/render_ro_map.py`) |
 | `maps/backgrounds/` | as imagens de **fundo da tela do mapa** (escurecidas atrás do conteúdo), como `forest.jpg` |
 | `monsters/`, `npcs/`, `places/` | ícones dos cards da tela de mapa |
 | `characters_badges/` | avatares redondos por job |

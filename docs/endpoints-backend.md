@@ -38,7 +38,7 @@ Resposta (`CharacterSchemaResponse`):
 {
   "id": 1, "name": "Midrway", "job": "Novice", "level": 1, "exp": 0, "exp_progress": 0, "exp_needed": 100, "exp_next_level": 100,
   "hp": 50, "max_hp": 50, "max_sp": 10, "zeny": 0,
-  "current_map": "Academy Port", "current_map_id": "academy_port",
+  "current_map": "Training Grounds", "current_map_id": "training_grounds",
   "gender": "male", "hair": 1, "sheet": "novice_male+1_male", "head": "1_male", "sitting": false
 }
 ```
@@ -120,7 +120,7 @@ Função: `destroy_item`. Status: **200** ou **404** (`Character not found` / `I
 Função: `get_maps`. Status: **200**. Resposta: lista de `MapSchemaSummary`.
 
 ```json
-[ { "id": "academy_port", "name": "Academy Port" },
+[ { "id": "training_grounds", "name": "Training Grounds" },
   { "id": "training_field_1", "name": "Training Field 1" } ]
 ```
 

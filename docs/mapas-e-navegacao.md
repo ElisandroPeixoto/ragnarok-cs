@@ -29,26 +29,24 @@ Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabu
 - A posição dentro do mapa é só visual e fica no navegador (`localStorage` `rcs_map_pos_<id>`); o servidor guarda apenas o mapa. Ao chegar num mapa, o personagem aparece na saída que leva de volta ao anterior.
 - Prédios (Novice Academy) não têm imagem de mapa e continuam sem caminhada.
 
-**Onde se anda:** `backend/core/map_grid.py` tem, para cada mapa, os polígonos caminháveis, os obstáculos, o ponto de chegada e o lugar de cada NPC. Um mapa novo ou com imagem redesenhada precisa da sua entrada ali (sem ela, não há caminhada). A API manda o resultado em `grid` (`GET /maps/{id}`). No cliente: `components/MapWalkLayer.tsx` (desenho), `components/useWalker.ts` (caminhada) e `lib/tileWalk.ts` (caminhos).
+**Onde se anda:** os mapas são desenhados a partir dos arquivos do cliente (`.gnd`, `.rsw`, `.rsm`, `.gat` e texturas) por `tools/render_ro_map.py`, que gera a imagem em `assets/maps/` e, em `backend/core/maps_data/`, o palco (4:3, do tamanho do mapa), o ponto de chegada e os tiles caminháveis. `backend/core/map_grid.py` liga cada id ao seu arquivo; NPCs e saídas ficam no tile mais próximo do lugar cadastrado no seed. O zoom cresce na proporção do palco, para os personagens abrirem do mesmo tamanho. A API manda o resultado em `grid` (`GET /maps/{id}`). No cliente: `components/MapWalkLayer.tsx` (desenho), `components/useWalker.ts` (caminhada) e `lib/tileWalk.ts` (caminhos).
+
+```bash
+python tools/render_ro_map.py <pasta do mapa> iz_ac01 --image assets/maps/iz_ac01.jpg --grid backend/core/maps_data/iz_ac01.json --spawn 100,42 --no-water
+```
 
 ## Mapas existentes (seed)
 
-| id | Nome | Nível | Zona | Lugares | NPCs | Monstros (peso) | Conecta com |
-|---|---|---|---|---|---|---|---|
-| `academy_port` | Academy Port | 1 - 10 | `safe` | Port (área); Academy Square (saída, Northeast) | Sailor (Port) | nenhum | `academy_square` |
-| `academy_square` | Academy Square | 1 - 10 | `safe` | Novice Academy (saída, "Building", instantânea, para `academy`); Academy Port (Southwest); Training Field 1 (North); Academy Lighthouse (East) | Hostess (sem área) | nenhum | `academy_port`, `training_field_1`, `academy_lighthouse`, `academy` |
-| `academy_lighthouse` | Academy Lighthouse | 1 - 10 | `safe` | Lighthouse (área); Academy Square (saída, West) | nenhum | nenhum | `academy_square` |
-| `training_field_1` | Training Field 1 | 1 - 10 | `hostile_passive` | Training Grounds (área); Academy Square (saída, Southeast); Training Field 2 (saída, Northeast, para `training_field_2`) | Trainer (Training Grounds) | Poring (40), Pupa (10), Lunatic (30), Fabre (20) | `academy_square`, `training_field_2` |
-| `training_field_2` | Training Field 2 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 1 (saída, Southwest); Training Field 3 (saída, Southeast, para `training_field_3`) | nenhum | Poring (40), Lunatic (40), Wilow (20) | `training_field_1`, `training_field_3` |
-| `training_field_3` | Training Field 3 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 2 (saída, Northwest, para `training_field_2`) | nenhum | Wilow (40), Picky (40), Fabre (20) | `training_field_2` |
-| `academy` | Novice Academy | (vazio) | `safe` | nenhum | nenhum (por enquanto) | nenhum | `academy_square` |
+| id | Nome | Zona | Arquivo do cliente | Lugares | NPCs | Conecta com |
+|---|---|---|---|---|---|---|
+| `training_grounds` | Training Grounds | `safe` | `new_1-2_evt` | Reception (área); 1F (saída, North) | Hostess | `training_grounds_1f` |
+| `training_grounds_1f` | Training Grounds 1F | `safe` | `iz_ac01` | Cafeteria (área); Training Grounds (South); 2F (North) | Academy Vendor | `training_grounds`, `training_grounds_2f` |
+| `training_grounds_2f` | Training Grounds 2F | `safe` | `iz_ac02` | Instructor's Hall (área); 1F (South) | Trainer | `training_grounds_1f` |
 
-Todo personagem novo começa em `academy_port`. Mapas que saem do `MAPS` (como o antigo `novice_academy`) são apagados pelo seed e quem estava neles volta para `academy_port`. Sempre que o personagem muda de mapa pela seta de uma rota, `PATCH /api/v1/characters/{id}/place` grava o novo `current_map` e `current_map_id`, e o personagem da sessão é atualizado com a resposta. Assim o botão **Enter** do perfil leva ao último mapa visitado. Se a chamada falhar, a navegação não acontece.
+Nenhum tem monstros, então não há caçada. Todo personagem novo começa em `training_grounds`. Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para lá.
 
 ## Telas internas (prédios)
 
-Um mapa com `parent` (prédio, como a Novice Academy) não mostra o mapa da cidade: a coluna da esquerda (`INDOOR_LEFT_WIDTH` = 340) tem só o `title_card` (com o nome do mapa de fora) e `indoor_picture`, um card com a imagem do mapa (`town_image`, em `maps/places/`) como **ícone do lugar**. O conteúdo fica com os NPCs: "In the area" lista **todos** os NPCs do prédio (sem áreas nem chips), `NPCS_PER_ROW_INDOOR` = 3 por linha, e "Routes" fica embaixo. NPCs de prédios são cadastrados sem área (`None` na tupla do seed). Por enquanto a Novice Academy não tem NPCs ("No one around").
-
-O quadro "In the area" (cards dos NPCs) existe só nesses locais internos. Nos mapas externos os NPCs aparecem no próprio mapa: clicar em um deles leva o personagem até ele.
+Um mapa com `parent` (prédio) não mostra o mapa da cidade: a coluna da esquerda tem só o `title_card` e a imagem do lugar, "In the area" lista os NPCs e "Routes" fica embaixo. Hoje nenhum mapa do seed é desse tipo.
 
 A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na barra lateral, o HP nesse mesmo card (no celular, o card abre a página), e o selo "Safe Zone" à direita do nome do mapa, no card de título.

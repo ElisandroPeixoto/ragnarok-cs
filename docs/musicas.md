@@ -7,7 +7,7 @@ A música de fundo do jogo. Os arquivos ficam em `assets/music/<faixa>.mp3` (ser
 | Faixa | Onde toca |
 |---|---|
 | `01.mp3` | Tela inicial (`/`), seleção de personagens (`/characters`) e criação de personagem (`/characters/new`) |
-| `30.mp3` | Novice Academy (`academy`), Academy Square (`academy_square`), Port (`academy_port`), Lighthouse (`academy_lighthouse`) e os campos de treino (`training_field_1`, `_2` e `_3`) |
+| `30.mp3` | Training Grounds (`training_grounds`, `_1f` e `_2f`) |
 
 - As demais telas de jogo (batalha, perfil, inventário, histórico) continuam com a música do mapa onde o personagem está.
 - Um mapa que não está em `MAP_TRACKS` (`music.ts`) fica sem música. Ao criar um mapa, acrescente-o ali.

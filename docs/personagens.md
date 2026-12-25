@@ -23,7 +23,7 @@ As telas ficam em `frontend/src/pages/`. O personagem escolhido é guardado por 
 - **Cabeça**: as setas passam pelas cabeças do sexo escolhido (32 de cada), com o rosto no meio. A lista vem de `GET /api/v1/game/appearance`, e as cabeças vizinhas são montadas antes, para a troca ser imediata.
 - Nome e **Create** → `POST /api/v1/characters/` com `{"name", "gender", "hair"}`. Uma cabeça que não existe é recusada com 422.
 
-Os demais campos usam os padrões do modelo: Novice, level 1, 50/50 de HP, 10 de SP, 0z, em Academy Port.
+Os demais campos usam os padrões do modelo: Novice, level 1, 50/50 de HP, 10 de SP, 0z, em Training Grounds.
 
 ## Seleção: `pages/CharSelection.tsx`
 

@@ -8,8 +8,7 @@ import { assetUrl } from "./format";
 const TITLE_TRACK = "01";   // start page and character selection/creation
 // the track of each map; a map that is not here is silent
 const MAP_TRACKS: Record<string, string> = {
-  academy: "30", academy_square: "30", academy_port: "30", academy_lighthouse: "30",
-  training_field_1: "30", training_field_2: "30", training_field_3: "30",
+  training_grounds: "30", training_grounds_1f: "30", training_grounds_2f: "30",
 };
 const TITLE_PATHS = ["/", "/characters", "/characters/new"];
 const VOLUME = 0.4;         // under the sound effects
