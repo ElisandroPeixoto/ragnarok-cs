@@ -281,8 +281,7 @@ async def admin_sprites():
 # ---------- maps ----------
 def place_response(place: MapPlaceModel) -> dict:
     return {"id": place.id, "name": place.name, "kind": place.kind, "x": place.x, "y": place.y,
-            "direction": place.direction, "travel_seconds": place.travel_seconds,
-            "target_map_id": place.target_map_id,
+            "direction": place.direction, "target_map_id": place.target_map_id,
             "target_name": place.target_map.name if place.target_map else None}
 
 
@@ -292,7 +291,7 @@ def map_response(game_map: MapModel) -> dict:
             "parent_map_id": game_map.parent_map_id,
             "monsters": [{"name": spawn.monster.name, "spawn_rate": spawn.spawn_rate}
                          for spawn in game_map.monster_spawns],
-            # routes: the exits drawn on the town map (the travel time is set on each one)
+            # routes: the exits drawn on the town map
             "routes": [place_response(place) for place in game_map.places if place.kind == "exit"]}
 
 

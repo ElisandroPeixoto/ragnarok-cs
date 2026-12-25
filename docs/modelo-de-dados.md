@@ -181,7 +181,7 @@ Pontos de interesse desenhados como marcadores sobre o mapa da cidade (`maps.tow
 | `x`, `y` | Float | centro do marcador, em fração (0–1) da largura/altura do mapa da cidade |
 | `slot` | Integer | ordem de exibição |
 | `direction` | String(30), nullable | saídas: direção, ex.: `"Northwest"` |
-| `travel_seconds` | Integer | saídas: segundos de caminhada antes de abrir o mapa de destino; `0` = acesso instantâneo (padrão do seed: 5 nas saídas, 0 na entrada de prédios) |
+| `travel_seconds` | Integer | sem uso (a viagem não tem mais espera); mantida para não recriar o banco |
 | `target_map_id` | FK `maps.id`, nullable | saídas: mapa de destino (relação `target_map`) |
 
 ### `npcs`: `NpcModel` (`models/npcs_model.py`)

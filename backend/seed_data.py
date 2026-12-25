@@ -170,7 +170,6 @@ MONSTERS = {
 #   map in "direction" (keep that map in "navigation" too). "icon" is a key the frontend turns into an icon
 # npcs: (name, image, area name, greeting[, role]); "role" "vendor" gives the NPC Buy / Sell buttons and "sailor" makes Talk open the port's destinations; the area must be a place of kind "area" with a unique name (None in indoor maps)
 FIRST_MAP = "academy_port"   # where new characters start (CharacterModel.current_map_id default)
-DEFAULT_TRAVEL_SECONDS = 5   # exits to another map: seconds of walking; a place can set "travel_seconds" (0 = instant)
 MAPS = {
     "training_field_1": {
         "name": "Training Field 1", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -259,7 +258,7 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Novice Academy", "kind": "exit", "icon": "building", "x": 0.51, "y": 0.4,
-             "target": "academy", "direction": "Building", "travel_seconds": 0},
+             "target": "academy", "direction": "Building"},
             {"name": "Academy Port", "kind": "exit", "icon": "exit", "x": 0.14, "y": 0.84,
              "target": "academy_port", "direction": "Southwest"},
             {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.17, "y": 0.08,
@@ -324,7 +323,6 @@ async def seed() -> None:
                                            "(SELECT drop_rate FROM items WHERE items.id = monster_drops.item_id)")
             if "travel_seconds" not in [row[1] for row in (await conn.exec_driver_sql("PRAGMA table_info(map_places)")).fetchall()]:
                 await conn.exec_driver_sql("ALTER TABLE map_places ADD COLUMN travel_seconds INTEGER NOT NULL DEFAULT 0")
-                await conn.exec_driver_sql("UPDATE map_places SET travel_seconds = 5 WHERE kind = 'exit'")
             if "town_image" not in [row[1] for row in (await conn.exec_driver_sql("PRAGMA table_info(maps)")).fetchall()]:
                 await conn.exec_driver_sql("ALTER TABLE maps ADD COLUMN town_image VARCHAR")
             # maps gained "background_image" (the picture behind the map screen)
@@ -450,7 +448,6 @@ async def seed() -> None:
             for slot, place in enumerate(data.get("places", [])):
                 row = MapPlaceModel(map_id=map_id, name=place["name"], kind=place["kind"], icon=place["icon"],
                                     x=place["x"], y=place["y"], slot=slot, direction=place.get("direction"),
-                                    travel_seconds=place.get("travel_seconds", DEFAULT_TRAVEL_SECONDS if place["kind"] == "exit" else 0),
                                     target_map_id=place.get("target"))
                 db.add(row)
                 await db.flush()

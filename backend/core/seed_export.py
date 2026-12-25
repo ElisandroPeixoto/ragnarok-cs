@@ -25,7 +25,6 @@ from models.npcs_model import NpcModel
 from models.skills_model import SkillModel
 
 TABLES = ("SKILLS", "JOBS", "ITEMS", "MONSTERS", "MAPS")   # the assignments of seed_data.py that are rewritten
-DEFAULT_TRAVEL_SECONDS = 5   # the seed's default for exits (seed_data.DEFAULT_TRAVEL_SECONDS); other places use 0
 
 
 # ---------- literals ----------
@@ -119,8 +118,6 @@ def place_line(place: MapPlaceModel) -> str:
         extra.append(f'"target": {text(place.target_map_id)}')
     if place.direction:
         extra.append(f'"direction": {text(place.direction)}')
-    if place.travel_seconds != (DEFAULT_TRAVEL_SECONDS if place.kind == "exit" else 0):
-        extra.append(f'"travel_seconds": {number(place.travel_seconds)}')
     if not extra:
         return f"            {start}}},"
     return f"            {start},\n             {', '.join(extra)}}},"

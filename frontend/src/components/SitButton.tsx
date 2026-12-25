@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { Armchair, PersonStanding } from "lucide-react";
 import { characters } from "../api/endpoints";
 import { useSession } from "../state/session";
-import { Button } from "./ui";
 
-/** Sits the character down to recover HP, or stands them up. */
+/** Sits the character down to recover HP, or stands them up: the button in the map's lower right corner. */
 export function SitButton({ disabled = false, onError }: {
   disabled?: boolean; onError?: (message: string) => void;
 }) {
@@ -20,5 +20,11 @@ export function SitButton({ disabled = false, onError }: {
       setBusy(false);
     }
   };
-  return <Button kind="bevel"disabled={disabled || busy} onClick={toggle}>{character.sitting ? "Stand" : "Sit"}</Button>;
+  const Icon = character.sitting ? PersonStanding : Armchair;
+  return (
+    <button type="button" className="pill sit-button" disabled={disabled || busy} onClick={toggle}
+            onPointerDown={(event) => event.stopPropagation()}>
+      <Icon size={16} aria-hidden />{character.sitting ? "Stand" : "Sit"}
+    </button>
+  );
 }

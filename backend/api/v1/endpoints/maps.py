@@ -19,7 +19,7 @@ def place_to_dict(place: MapPlaceModel) -> dict:
     target = place.target_map
     return {
         "id": place.id, "name": place.name, "kind": place.kind, "icon": place.icon,
-        "x": place.x, "y": place.y, "direction": place.direction, "travel_seconds": place.travel_seconds,
+        "x": place.x, "y": place.y, "direction": place.direction,
         "target": {"map_id": target.id, "name": target.name, "level_range": target.level_range,
                    "zone": target.zone, "is_building": target.parent_map_id is not None} if target else None,
     }

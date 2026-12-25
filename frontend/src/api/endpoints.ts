@@ -14,11 +14,8 @@ export const characters = {
   remove: (id: number) => http.del(`/characters/${id}`),
   /** The last 10 hunts, newest first. */
   battles: (id: number) => http.get<BattleRecord[]>(`/characters/${id}/battles`),
-  /** Starts a trip; a route with no walking (a building) arrives at once. */
-  travel: (id: number, mapId: string) =>
-    http.post<{ seconds: number; arrived: boolean; character: Character }>(`/characters/${id}/travel`, { map_id: mapId }),
-  arrive: (id: number) => http.post<Character>(`/characters/${id}/travel/arrive`),
-  stopTravel: (id: number) => http.del(`/characters/${id}/travel`),
+  /** Moves to a map the current one leads to. */
+  travel: (id: number, mapId: string) => http.post<Character>(`/characters/${id}/travel`, { map_id: mapId }),
 };
 
 export const maps = {

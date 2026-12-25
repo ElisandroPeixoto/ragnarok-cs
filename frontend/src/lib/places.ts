@@ -16,7 +16,6 @@ export interface Route {
   mapId: string | null; // null = the map behind it does not exist yet: listed, without the travel arrow
   icon: string;
   building: boolean;
-  seconds: number | null; // null = the backend decides (it knows each route's walking time)
 }
 
 /** Exits (to other maps) first, then buildings; connections without an exit marker go last. */
@@ -27,20 +26,20 @@ export function buildRoutes(map: GameMap): Route[] {
     const target = place.target;
     routes.push(target
       ? { key: place.id, name: target.name, levelRange: target.level_range, zone: target.zone, detail: place.direction,
-          mapId: target.map_id, icon: place.icon, building: target.is_building, seconds: place.travel_seconds }
-      : { key: place.id, name: place.name, detail: place.direction, mapId: null, icon: place.icon, building: false, seconds: null });
+          mapId: target.map_id, icon: place.icon, building: target.is_building }
+      : { key: place.id, name: place.name, detail: place.direction, mapId: null, icon: place.icon, building: false });
   }
   const linked = new Set(routes.map((route) => route.mapId));
   for (const place of map.places) {
     if (place.kind === "building") {
       routes.push({ key: place.id, name: place.name, zone: "safe", detail: "Building", mapId: null, icon: place.icon,
-                    building: true, seconds: 0 });
+                    building: true });
     }
   }
   for (const link of map.navigation) {
     if (!linked.has(link.map_id)) {
       routes.push({ key: `map:${link.map_id}`, name: link.name, levelRange: link.level_range, mapId: link.map_id,
-                    icon: "exit", building: link.map_id === map.parent_map?.map_id, seconds: null });
+                    icon: "exit", building: link.map_id === map.parent_map?.map_id });
     }
   }
   return routes;

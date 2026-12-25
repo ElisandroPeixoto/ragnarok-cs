@@ -15,7 +15,7 @@ from core.rest import sit_down, stand_up
 from core.sprites import list_heads
 from core.starter import give_starter
 from core import battle_engine
-from core.travel import route_seconds, start_trip, finish_trip, cancel_trip, TRIPS
+from core.travel import has_route
 from typing import List
 
 
@@ -121,10 +121,8 @@ async def get_battles(character_id: int, db: AsyncSession = Depends(get_session)
 
 
 # POST Character travel
-"""Starts a trip to another map. Only maps the current one leads to are accepted (core/travel.py). A route with no
-walking (a building) moves the character at once; any other takes `seconds`, after which the client calls
-POST .../travel/arrive. Returns {"seconds", "arrived", "character"}"""
-@router.post("/{character_id}/travel", status_code=status.HTTP_200_OK)
+"""Moves the character to another map. Only maps the current one leads to are accepted (core/travel.py)"""
+@router.post("/{character_id}/travel", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
 async def post_travel(character_id: int, place: CharacterSchemaPlaceUpdate, db: AsyncSession = Depends(get_session)):
     character = await db.get(CharacterModel, character_id)
     if character is None:
@@ -132,52 +130,20 @@ async def post_travel(character_id: int, place: CharacterSchemaPlaceUpdate, db: 
     game_map = await db.get(MapModel, place.map_id)
     if game_map is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")
-    seconds = await route_seconds(db, character.current_map_id, game_map.id)
-    if seconds is None:
+    if not await has_route(db, character.current_map_id, game_map.id):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                             detail=f"There is no way from '{character.current_map}' to '{game_map.name}'")
     stand_up(character)   # walking ends the rest
-    if seconds > 0:
-        await db.commit()
-        character = await db.get(CharacterModel, character.id, populate_existing=True)
-        start_trip(character.id, game_map.id, seconds)
-        return {"seconds": seconds, "arrived": False, "character": CharacterSchemaResponse.model_validate(character)}
-    cancel_trip(character.id)
-    return {"seconds": 0, "arrived": True,
-            "character": CharacterSchemaResponse.model_validate(await move_character(db, character, game_map))}
-
-
-# POST Character travel arrive
-"""The walk is over: puts the character on the map he was walking to (409 if the time has not passed yet)"""
-@router.post("/{character_id}/travel/arrive", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
-async def post_travel_arrive(character_id: int, db: AsyncSession = Depends(get_session)):
-    character = await db.get(CharacterModel, character_id)
-    if character is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
-    if character_id not in TRIPS:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The character is not travelling")
-    destination = finish_trip(character_id)
-    if destination is None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The walk is not over yet")
-    return await move_character(db, character, await db.get(MapModel, destination))
-
-
-# DELETE Character travel
-"""The Stop button: the character stays where he is"""
-@router.delete("/{character_id}/travel", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_travel(character_id: int):
-    cancel_trip(character_id)
+    return await move_character(db, character, game_map)
 
 
 # POST / DELETE Character sit
-"""Sit down: HP comes back while sitting (core/rest.py). Not while walking; a hunt left open is abandoned"""
+"""Sit down: HP comes back while sitting (core/rest.py). A hunt left open is abandoned"""
 @router.post("/{character_id}/sit", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
 async def post_sit(character_id: int, db: AsyncSession = Depends(get_session)):
     character = await db.get(CharacterModel, character_id)
     if character is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
-    if character_id in TRIPS:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Stop walking before sitting down")
     battle_engine.discard_for(character_id)
     sit_down(character)
     await db.commit()

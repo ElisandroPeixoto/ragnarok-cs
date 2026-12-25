@@ -13,12 +13,14 @@ const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers e
 export interface CameraTarget { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, corner, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
   onHover?: (point: [number, number] | null) => void;
   follow?: CameraTarget;
+  /** a control of its own in the lower right corner */
+  corner?: React.ReactNode;
   /** drawn over the image, following its zoom */
   children?: (rect: MapRect) => React.ReactNode;
 }) {
@@ -163,7 +165,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
     pinch.current = 0;
   };
 
-  if (!image) return <div className="town-frame empty" />;
+  if (!image) return <div className="town-frame empty">{corner}</div>;
 
   const { width, height } = size;
   const [left, top, imageWidth, imageHeight] = zoomLib.imageRect(view, width, height);
@@ -188,6 +190,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
           </button>
         );
       })}
+      {corner}
       <div className="town-controls" onPointerDown={(e) => e.stopPropagation()}>
         <button className="pill" onClick={() => setShowPlaces(!showPlaces)}>
           {showPlaces ? <EyeOff size={16} /> : <Eye size={16} />}{showPlaces ? "Hide Places" : "View Places"}

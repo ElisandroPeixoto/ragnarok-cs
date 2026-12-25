@@ -5,6 +5,8 @@ import { SettingsDialog } from "../dialogs/SettingsDialog";
 import { useSession } from "../state/session";
 import { MenuIcon, type MenuIconName } from "./MenuIcon";
 import { HeadAvatar } from "./SheetSprite";
+import { StatusBar } from "./ui";
+import type { Character } from "../types";
 
 interface Item { icon: MenuIconName; label: string; short?: string; to?: string }
 
@@ -53,6 +55,24 @@ function SettingsButton({ className }: { className: string }) {
   );
 }
 
+/** Who is playing: face, name, level, class, zeny and HP */
+function CharacterCard({ character, className = "" }: { character: Character; className?: string }) {
+  return (
+    <div className={`side-character ${className}`}
+         title={`${character.name} · HP ${character.hp}/${character.max_hp} · ${formatZeny(character.zeny)}`}>
+      <HeadAvatar head={character.head} className="side-avatar" />
+      <div className="side-who">
+        <strong>{character.name}</strong>
+        <small>Lv. {character.level} · {character.job}</small>
+        <small className="side-zeny">
+          <img src={assetUrl("icons/zeny.png")} width={11} height={12} alt="" />{formatZeny(character.zeny)}
+        </small>
+      </div>
+      <StatusBar label="HP" value={character.hp} max={character.max_hp} color="var(--hp)" />
+    </div>
+  );
+}
+
 function Sidebar() {
   const { character } = useSession();
   const resolve = (item: Item): Item => item.to !== CURRENT_MAP ? item
@@ -69,18 +89,7 @@ function Sidebar() {
   return (
     <>
       <nav className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Main">
-        {character && (
-          <div className="side-character" title={`${character.name} · ${formatZeny(character.zeny)}`}>
-            <HeadAvatar head={character.head} className="side-avatar" />
-            <div className="side-who">
-              <strong>{character.name}</strong>
-              <small>Lv. {character.level} · {character.job}</small>
-              <small className="side-zeny">
-                <img src={assetUrl("icons/zeny.png")} width={11} height={12} alt="" />{formatZeny(character.zeny)}
-              </small>
-            </div>
-          </div>
-        )}
+        {character && <CharacterCard character={character} />}
         {SECTIONS.map((section) => (
           <div key={section.title} className="side-section">
             <h2 className="side-heading">{section.title}</h2>
@@ -111,11 +120,16 @@ function Sidebar() {
 export function GameLayout({ children, background, bare = false, className = "" }: {
   children: ReactNode; background?: string | null; bare?: boolean; className?: string;
 }) {
+  const { character } = useSession();
   return (
     <div className={`game-layout ${className}`}>
       {background && <div className="faded-bg" style={{ backgroundImage: `url(${assetUrl(background)})` }} />}
       {!bare && <Sidebar />}
-      <main className="game-main">{children}</main>
+      <main className="game-main">
+        {/* phones have no sidebar: the character card opens the page instead */}
+        {!bare && character && <CharacterCard character={character} className="top-character" />}
+        {children}
+      </main>
     </div>
   );
 }

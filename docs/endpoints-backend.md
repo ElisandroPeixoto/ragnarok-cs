@@ -67,17 +67,9 @@ Função: `get_character_by_id`. Status: **200**, ou **404** `{"detail": "Charac
 
 O frontend ainda não usa esta rota.
 
-### `POST /api/v1/characters/{character_id}/travel`: começar uma viagem
+### `POST /api/v1/characters/{character_id}/travel`: ir para outro mapa
 
-Corpo: `{ "map_id": "training_field_1" }`. O servidor confere que existe rota do mapa atual até o destino (saída, mapa pai ou conexão; **422** `There is no way from ...` se não existir). Prédios e rotas com `travel_seconds = 0` movem o personagem na hora (`{"seconds": 0, "arrived": true, "character"}`). As demais guardam a viagem em memória (`core/travel.py`) e devolvem `{"seconds": 5, "arrived": false, "character"}`; o lugar do personagem **só muda** quando ele chega.
-
-### `POST /api/v1/characters/{character_id}/travel/arrive`: chegar
-
-Chamado pelo cliente depois dos `seconds`. **409** se não está viajando ou se o tempo ainda não passou; senão grava o novo lugar e devolve o personagem.
-
-### `DELETE /api/v1/characters/{character_id}/travel`: parar (botão Stop)
-
-**204**. Cancela a viagem; o personagem continua onde está.
+Corpo: `{ "map_id": "training_field_1" }`. O servidor confere que existe rota do mapa atual até o destino (saída, mapa pai ou conexão; **422** `There is no way from ...` se não existir), levanta o personagem, move-o na hora e devolve o personagem. A caminhada até a saída acontece só na tela.
 
 > Removidos: `POST .../battle-result` (o resultado agora sai de `POST /battles/{id}/finish`, calculado a partir das mortes registradas no servidor) e `PATCH .../place` (substituído pelo fluxo de viagem acima).
 
@@ -242,8 +234,6 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op�
 | GET | `/api/v1/characters/{character_id}` | `get_character_by_id` | 200 | 404 |
 | DELETE | `/api/v1/characters/{character_id}` | `delete_character` | 204 | 404 |
 | POST | `/api/v1/characters/{character_id}/travel` | `post_travel` | 200 | 404, 422 |
-| POST | `/api/v1/characters/{character_id}/travel/arrive` | `post_travel_arrive` | 200 | 404, 409 |
-| DELETE | `/api/v1/characters/{character_id}/travel` | `delete_travel` | 204 | n/a |
 | POST / DELETE | `/api/v1/characters/{character_id}/sit` | sentar / levantar | 200 | 404, 409 |
 | GET | `/api/v1/characters/{character_id}/battles` | `get_battles` | 200 | 404 |
 | GET | `/api/v1/characters/{character_id}/inventory` | `get_inventory` | 200 | 404 |

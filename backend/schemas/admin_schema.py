@@ -67,6 +67,5 @@ class AdminMapUpdate(BaseModel):
 class AdminPlaceUpdate(BaseModel):
     """A route (exit) of a map: where its marker is, its compass label and how long the walk takes"""
     direction: Optional[str] = Field(default=None, max_length=30)
-    travel_seconds: Optional[int] = Field(default=None, ge=0, le=600)   # 0 = the access is instant
     x: Optional[float] = Field(default=None, ge=0, le=1)
     y: Optional[float] = Field(default=None, ge=0, le=1)

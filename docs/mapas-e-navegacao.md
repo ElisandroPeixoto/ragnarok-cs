@@ -10,8 +10,7 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 
 - **Mapa da cidade** (`components/TownMap.tsx`): imagem 4:3 (`maps.town_image`) com os marcadores de `map_places`; o mapa abre em 2× centrado no personagem (também o botão de reset); zoom de 1× a 3× com a roda, os botões +/− e o gesto de pinça, e arrastar para mover (matemática pura em `lib/zoom.ts`; os rótulos mantêm o tamanho). Os rótulos começam **escondidos**; **View Places** mostra e eles se escondem sozinhos depois de 5 segundos.
 - **Lugares** (`lib/places.ts`): `area` (aba em "In the area", mostra os NPCs), `building` (rota instantânea) e `exit` (rota com seta). `buildRoutes` ordena saídas, prédios e conexões sem marcador.
-- **Card do jogador**: sempre o primeiro de "In the area" (sprite `stand_s`, nome, classe e botão **Stop**).
-- **Viagem**: a seta de uma rota chama `POST /characters/{id}/travel`. O servidor valida a rota e responde com os `seconds`; o card passa ao clip `walk_se`, **Stop** (`DELETE /travel`) fica ativo e, passado o tempo, o cliente chama `/travel/arrive` e abre o mapa novo. Prédios e rotas com `travel_seconds = 0` chegam na hora. Sair da tela cancela a viagem.
+- **Viagem**: não há espera. O personagem anda até a saída e, ao chegar, o cliente chama `POST /characters/{id}/travel`; o servidor valida a rota, move o personagem e a tela do mapa novo abre. Outra ordem no meio do caminho cancela a ida.
 - **NPCs**: `role = "vendor"` mostra **Buy** (apagado) e **Sell** (`dialogs/TradeDialog.tsx`: arraste ou toque nos itens para a venda; o total vem do servidor em `inventory/sell`). `role = "sailor"` abre o `dialogs/PortDialog.tsx` com os destinos e tarifas de `GET /ports`.
 - **Monsters nearby** e **Hunt**: um card por monstro (`MonsterSprite`, `spawn_rate` como subtítulo e um ícone **Details**, que abre o `MonsterDetailsDialog` com nível, EXP base, comportamento, HP, AP base, ataque, defesa, acerto, esquiva etc.) e o botão Hunt, que chama `POST /battles/` e navega para `/battle/{id}`. Ao voltar da batalha o mapa abre o pop up de resultado.
 - **Zonas**: só `safe` mostra rótulo ("Safe Zone"); as outras ficam só no banco.
@@ -21,10 +20,10 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabuleiro de batalha (tiles de 48×24 num palco de 1200×900 sobre a imagem; oito direções, com diagonais (sem cortar canto bloqueado); menor caminho na tela, em velocidade constante. O combate continua com quatro).
 
 - Clique num tile livre para andar até ele. Só o tile apontado pelo mouse fica marcado (a grade e o caminho não aparecem); no toque, o primeiro toque marca e o segundo anda.
-- Andar até o tile de uma saída faz a viagem (ou entra no prédio). A seta em "Routes" faz o mesmo. A viagem dura o tempo da rota **ou** o da caminhada, o que for maior.
+- Andar até o tile de uma saída faz a viagem (ou entra no prédio). A seta em "Routes" e o rótulo da saída fazem o mesmo.
 - Clicar num NPC leva o personagem até o lado dele e abre o que ele oferece (vender, navegar).
 - A câmera acompanha o personagem enquanto ele anda. Arrastar o mapa solta a câmera até o próximo comando de andar.
-- **Stop** para a caminhada e a viagem. Andar levanta o personagem sentado.
+- Andar levanta o personagem sentado. O botão **Sit**/**Stand** fica no canto inferior direito do mapa.
 - A posição dentro do mapa é só visual e fica no navegador (`localStorage` `rcs_map_pos_<id>`); o servidor guarda apenas o mapa. Ao chegar num mapa, o personagem aparece na saída que leva de volta ao anterior.
 - Prédios (Novice Academy) não têm imagem de mapa e continuam sem caminhada.
 
@@ -50,4 +49,4 @@ Um mapa com `parent` (prédio, como a Novice Academy) não mostra o mapa da cida
 
 Mapas sem nenhuma área (como o Academy Square) também listam todos os seus NPCs direto em "In the area", sem chips.
 
-A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na barra lateral, o HP no card do personagem em "In the area", e o selo "Safe Zone" à direita do nome do mapa, no card de título.
+A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na barra lateral, o HP nesse mesmo card (no celular, o card abre a página), e o selo "Safe Zone" à direita do nome do mapa, no card de título.

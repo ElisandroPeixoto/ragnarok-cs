@@ -49,7 +49,7 @@ Detalhes:
 - **Export seed**: depois de ajustar os dados no painel, a página gera um `seed_data.py` novo a partir do banco. Só as tabelas de dados (`SKILLS`, `JOBS`, `ITEMS`, `MONSTERS` e `MAPS`) são reescritas: skills, classes, itens, monstros (com os drops e a chance de cada um), mapas (imagens, lugares e rotas com o tempo de caminhada, NPCs, monstros do mapa e conexões). O resto do arquivo atual (o código que preenche o banco, os laços auxiliares e os comentários acima de cada tabela) é mantido, e os comentários escritos *dentro* das tabelas se perdem. Um drop com a taxa igual à padrão do item sai só como o id do item. Nada é gravado no jogo: o resultado vai para a tela (copiar ou baixar) e quem decide é você, substituindo `backend/seed_data.py` (guarde uma cópia do antigo) e rodando o seed. Sem isso, rodar o seed de novo desfaz as edições do painel.
 - **Modos de combate**: são os comportamentos de `backend/core/battle_engine.py` (`BEHAVIORS`). **Approach and attack** (`approach_and_attack`) anda até o inimigo mais próximo e ataca quando alcança. **Attack only** (`attack_every_turn`) não se move e ataca quem estiver no alcance. **Move and attack** (`move_and_attack`) anda para um tile aleatório a cada turno e, depois de atacado, revida contra quem o atacou quando essa pessoa está ao alcance. **Passive** (`passive`) não faz nada. A lista vem de `AI_MODES`, em `backend/api/v1/endpoints/admin.py`, e um modo novo precisa existir nos dois lugares.
 - **Drops**: a lista de itens que o monstro dropa fica no monstro, e **cada monstro tem a própria chance (%) para cada item**: o mesmo item pode ser raro em um monstro e comum em outro. Ao adicionar um drop, a chance começa na **taxa padrão** do item (página Items) ([Inventário](inventario.md#drops)).
-- **Maps**: o tempo de caminhada é da **rota** (a saída desenhada no mapa da cidade), e não do mapa de destino, então a ida e a volta entre dois mapas podem ter tempos diferentes. Com 0 o jogador troca de mapa na hora, sem a caminhada e o botão Stop. Mapas e rotas novos continuam sendo criados em `seed_data.py`; o painel edita os que existem.
+- **Maps**: as rotas (saídas desenhadas no mapa da cidade) têm direção e posição; a viagem é imediata quando o personagem chega à saída.
 - **Sprite sheets**: qual sheet um monstro ou uma classe usa se escolhe nas páginas Monsters e Classes, com prévia animada. O painel não envia nem edita sheets: elas são geradas com `tools/ro_to_sheet.py` direto em `assets/sprites/` (ver [Sprites e animação](sprites-e-animacao.md)).
 
 ## Atenção: o seed desfaz as edições
@@ -78,10 +78,10 @@ Rotas em `backend/api/v1/endpoints/admin.py`, com o prefixo `/api/v1/admin`. Tod
 | PATCH | `/monsters/{id}` | `sheet`, `ai`, `level`, `base_exp`, `max_hp`, `max_ap`, os valores de combate (`attack`, `defense`, `hit`, `flee`…); `drops` (`[{item_id, drop_rate}]`, 0 a 100) substitui a lista inteira |
 | GET / PATCH | `/jobs`, `/jobs/{name}` | `sheet`, `avatar`, `max_ap` |
 | GET / PATCH | `/items`, `/items/{id}` | `name`, `type`, `description`, `drop_rate` (0 a 100, a taxa padrão); a resposta traz `dropped_by` (`[{monster, drop_rate}]`) |
-| GET | `/maps` | mapas com imagens, zona, monstros e as `routes` (saídas, com `travel_seconds`) |
+| GET | `/maps` | mapas com imagens, zona, monstros e as `routes` (saídas) |
 | PATCH | `/maps/{id}` | `name`, `level_range`, `zone`, `about`, `town_image`, `background_image` (arquivos que existem em `assets/maps/`); renomear atualiza o nome do mapa nos personagens que estão nele |
 | GET | `/export/seed` | texto de um `seed_data.py` novo com os dados atuais do banco (`core/seed_export.py`); não grava nada em disco |
-| PATCH | `/maps/{id}/routes/{place_id}` | `travel_seconds` (0 a 600; 0 = instantâneo), `direction`, `x`, `y` |
+| PATCH | `/maps/{id}/routes/{place_id}` | `direction`, `x`, `y` |
 | GET | `/sprites` | cada sheet do disco com o JSON dela |
 
 Valores inválidos voltam com **422** e uma mensagem: classe, mapa ou sheet que não existe, modo de combate desconhecido, item de drop desconhecido, nome de sheet inválido, arquivo que não é PNG ou JSON sem `frame_w`, `frame_h`, `anchor_x`, `anchor_y` ou `clips`.

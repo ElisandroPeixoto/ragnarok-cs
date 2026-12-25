@@ -95,7 +95,6 @@ export interface Place {
   x: number;
   y: number;
   direction: string | null;
-  travel_seconds: number;
   target: PlaceTarget | null;
 }
 

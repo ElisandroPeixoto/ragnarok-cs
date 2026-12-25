@@ -34,7 +34,7 @@ As páginas são carregadas sob demanda (`React.lazy`). Abaixo de 760 px a barra
 |---|---|---|
 | Batalha | `POST /battles/`, `/{id}/move`, `/attack`, `/end-turn`, `/timeout`, `/finish`, `DELETE /{id}` | tabuleiro, caminhos, dano, IA, turnos, relógio de turno, fim |
 | Resultado | `POST /battles/{id}/finish` | EXP, level, penalidade de morte, drops (a partir das mortes registradas no servidor) |
-| Viagem | `POST /characters/{id}/travel`, `/travel/arrive`, `DELETE /travel` | rota existente, duração (`travel_seconds`, padrão 5 s), local só muda ao chegar |
+| Viagem | `POST /characters/{id}/travel` | rota existente; move na hora |
 | Porto | `GET /ports`, `POST /ports/sail` | destinos e tarifas |
 | Sprites | `GET /sprites/{name}` | JSON do sprite sheet (cacheado até o backend reiniciar) |
 | Layout da bolsa | `GET /game/config` | colunas, linhas e abas do inventário |

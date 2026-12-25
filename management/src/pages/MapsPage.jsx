@@ -7,10 +7,9 @@ import { api, assetUrl } from "../api.js";
 
 const EDITABLE = ["name", "level_range", "zone", "about", "town_image", "background_image"];
 const draftOf = (map) => Object.fromEntries(EDITABLE.map((key) => [key, map[key] ?? ""]));
-const routeDraftOf = (route) => ({ direction: route.direction ?? "", travel_seconds: route.travel_seconds, x: route.x, y: route.y });
+const routeDraftOf = (route) => ({ direction: route.direction ?? "", x: route.x, y: route.y });
 
-// Maps: names, images and the routes (exits) of each map. A route's travel time is how many seconds the character
-// walks before the new map opens; 0 makes the access instant.
+// Maps: names, images and the routes (exits) of each map.
 export default function MapsPage({ maps, setMaps, options, notify }) {
   const [selectedId, setSelectedId] = useState(maps[0]?.id ?? null);
   const selected = maps.find((map) => map.id === selectedId) ?? null;
@@ -141,8 +140,6 @@ function RouteEditor({ mapId, route, notify, onSaved }) {
   return (
     <li>
       <strong>To {route.target_name ?? route.name}</strong>
-      <NumberField label="Travel time (s)" hint="0 = instant" min={0} max={600} value={draft.travel_seconds}
-                   onChange={set("travel_seconds")} />
       <TextField label="Direction" value={draft.direction} onChange={set("direction")} />
       <NumberField label="Marker X" hint="0 to 1 across the town map" min={0} max={1} step={0.01} value={draft.x} onChange={set("x")} />
       <NumberField label="Marker Y" hint="0 to 1 down the town map" min={0} max={1} step={0.01} value={draft.y} onChange={set("y")} />
