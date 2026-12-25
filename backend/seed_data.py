@@ -169,7 +169,7 @@ MONSTERS = {
 #   kind "area" holds NPCs, "building" is a place to enter (link comes later), "exit" leads to the "target"
 #   map in "direction" (keep that map in "navigation" too). "icon" is a key the frontend turns into an icon
 # npcs: (name, image, area name, greeting[, role]); "role" "vendor" gives the NPC Buy / Sell buttons and "sailor" makes Talk open the port's destinations; the area must be a place of kind "area" with a unique name (None in indoor maps)
-FIRST_MAP = "academy_island"   # where new characters start (CharacterModel.current_map_id default)
+FIRST_MAP = "academy_port"   # where new characters start (CharacterModel.current_map_id default)
 MAPS = {
     "training_field_1": {
         "name": "Training Field 1", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -178,8 +178,8 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Training Grounds", "kind": "area", "icon": "square", "x": 0.45, "y": 0.36},
-            {"name": "Academy Island", "kind": "exit", "icon": "exit", "x": 0.47, "y": 0.92,
-             "target": "academy_island", "direction": "Southeast"},
+            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.47, "y": 0.92,
+             "target": "academy_square", "direction": "Southeast"},
             {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.875, "y": 0.21,
              "target": "training_field_2", "direction": "Northeast"},
         ],
@@ -187,7 +187,7 @@ MAPS = {
             ("Trainer", "npcs/trainer.gif", "Training Grounds", "Ready to train? Monsters roam these woods."),
         ],
         "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
-        "navigation": ["training_field_2", "academy_island"],
+        "navigation": ["training_field_2", "academy_square"],
     },
     "training_field_2": {
         "name": "Training Field 2", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -209,7 +209,7 @@ MAPS = {
     "academy": {
         "name": "Novice Academy", "level_range": "", "zone": "safe",
         "about": "...",
-        "parent": "academy_island",
+        "parent": "academy_square",
         "town_image": "maps/places/place_academy.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
@@ -218,7 +218,7 @@ MAPS = {
             ("Academy Vendor", "npcs/academy_vendor.gif", "", "Welcome! I buy whatever you carry.", "vendor"),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["academy_island"],
+        "navigation": ["academy_square"],
     },
     "training_field_3": {
         "name": "Training Field 3", "level_range": "1 - 10", "zone": "hostile_passive",
@@ -235,26 +235,57 @@ MAPS = {
         "monsters": [("Wilow", 40), ("Picky", 40), ("Fabre", 20)],   # spawn chances, in percent
         "navigation": ["training_field_2"],
     },
-    "academy_island": {
-        "name": "Academy Island", "level_range": "1 - 10", "zone": "safe",
-        "about": "The Novice Academy's island: the port where new adventurers land, the walled square and the lighthouse.",
-        "town_image": "maps/academy_island.jpg",
+    "academy_port": {
+        "name": "Academy Port", "level_range": "1 - 10", "zone": "safe",
+        "about": "Where every new adventurer lands. Ships come and go from the docks.",
+        "town_image": "maps/academy_port.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Port", "kind": "area", "icon": "port", "x": 0.28, "y": 0.689},
-            {"name": "Academy Square", "kind": "area", "icon": "square", "x": 0.495, "y": 0.582},
-            {"name": "Lighthouse", "kind": "area", "icon": "house", "x": 0.932, "y": 0.488},
-            {"name": "Novice Academy", "kind": "exit", "icon": "building", "x": 0.6, "y": 0.541,
-             "target": "academy", "direction": "Building"},
-            {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.388, "y": 0.348,
-             "target": "training_field_1", "direction": "North"},
+            {"name": "Port", "kind": "area", "icon": "port", "x": 0.49, "y": 0.62},
+            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.86, "y": 0.1,
+             "target": "academy_square", "direction": "Northeast"},
         ],
         "npcs": [
-            ("Hostess", "npcs/hostess.gif", "Academy Square", "Welcome Adventurer! Here is the beginning of a great journey."),
             ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?", "sailor"),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_field_1", "academy"],
+        "navigation": ["academy_square"],
+    },
+    "academy_square": {
+        "name": "Academy Square", "level_range": "1 - 10", "zone": "safe",
+        "about": "The walled square in front of the Novice Academy.",
+        "town_image": "maps/academy_square.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Novice Academy", "kind": "exit", "icon": "building", "x": 0.51, "y": 0.4,
+             "target": "academy", "direction": "Building"},
+            {"name": "Academy Port", "kind": "exit", "icon": "exit", "x": 0.14, "y": 0.84,
+             "target": "academy_port", "direction": "Southwest"},
+            {"name": "Training Field 1", "kind": "exit", "icon": "exit", "x": 0.17, "y": 0.08,
+             "target": "training_field_1", "direction": "North"},
+            {"name": "Academy Lighthouse", "kind": "exit", "icon": "exit", "x": 0.84, "y": 0.74,
+             "target": "academy_lighthouse", "direction": "East"},
+        ],
+        "npcs": [
+            ("Hostess", "npcs/hostess.gif", "", "Welcome Adventurer! Here is the beginning of a great journey."),
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["academy_port", "training_field_1", "academy_lighthouse", "academy"],
+    },
+    "academy_lighthouse": {
+        "name": "Academy Lighthouse", "level_range": "1 - 10", "zone": "safe",
+        "about": "A lighthouse at the tip of the island.",
+        "town_image": "maps/academy_lighthouse.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Lighthouse", "kind": "area", "icon": "house", "x": 0.37, "y": 0.33},
+            {"name": "Academy Square", "kind": "exit", "icon": "exit", "x": 0.14, "y": 0.62,
+             "target": "academy_square", "direction": "West"},
+        ],
+        "npcs": [
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["academy_square"],
     },
 }
 

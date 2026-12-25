@@ -2,7 +2,7 @@
 
 Same isometric tiles as the battle board, on a 1200x900 stage laid over the map image (4:3). Which ground can be
 walked is drawn here as polygons over each image, so a new or redrawn map needs its entry here; a map without one
-(a building's inside) has no walking. A large map gives the "width" of its own 4:3 stage."""
+(a building's inside) has no walking."""
 from functools import lru_cache
 
 WIDTH, HEIGHT = 1200, 900
@@ -66,82 +66,79 @@ MAPS = {
         "spawn": (660, 420),
         "npcs": {},
     },
-    # the whole island around the Academy, in one large image: a stage twice the usual width keeps the characters
-    # in proportion to its houses; points are pixels of the image it was drawn on
-    "academy_island": {
-        "width": 2400,
-        "drawn_on": (2000, 1496),
+    "academy_port": {
         "walk": [
-            # the clearing by the huts, north
-            [(640, 235), (700, 225), (770, 235), (800, 280), (810, 340), (805, 420), (800, 470), (745, 470),
-             (740, 410), (700, 380), (640, 350), (625, 300)],
-            # the north road, down to the stairs of the walled square
-            [(745, 440), (800, 440), (800, 560), (795, 700), (800, 800), (830, 870), (870, 915), (905, 945),
-             (870, 980), (815, 930), (778, 870), (760, 800), (753, 700), (755, 560), (746, 500)],
-            # stairs and the walled square
-            [(880, 915), (935, 848), (990, 885), (935, 960)],
-            [(875, 750), (1125, 595), (1455, 805), (1150, 975), (975, 885), (925, 855), (875, 825)],
-            # from the foot of the stairs to the port
-            [(870, 915), (905, 970), (820, 1012), (740, 1065), (680, 1115), (620, 1100), (660, 1035), (740, 990),
-             (820, 945)],
-            # the ground by the houses above the cliffs, west
-            [(125, 525), (155, 495), (200, 505), (255, 575), (265, 650), (300, 690), (380, 715), (500, 690),
-             (520, 710), (470, 745), (430, 775), (400, 810), (385, 880), (420, 920), (535, 920), (575, 975),
-             (655, 1015), (710, 1045), (790, 1055), (790, 1100), (720, 1145), (690, 1185), (600, 1115),
-             (500, 1062), (420, 1045), (390, 1000), (390, 955), (330, 930), (250, 860), (160, 785), (145, 700),
-             (130, 600)],
-            # the pier
-            [(420, 1038), (458, 1058), (322, 1148), (285, 1125)],
-            [(420, 1052), (462, 1048), (778, 1252), (745, 1285), (403, 1080)],
-            [(545, 1138), (590, 1165), (485, 1240), (472, 1285), (368, 1265), (374, 1232), (440, 1212)],
-            [(735, 1252), (778, 1275), (652, 1368), (618, 1345)],
-            # the south road, past the houses to the lighthouse
-            [(690, 1105), (790, 1085), (850, 1175), (905, 1215), (900, 1278), (800, 1250), (720, 1180)],
-            [(800, 1150), (900, 1217), (1000, 1243), (1133, 1263), (1267, 1277), (1400, 1257), (1533, 1203),
-             (1600, 1137), (1667, 1070), (1700, 1030), (1767, 950), (1813, 850), (1845, 772), (1890, 772),
-             (1857, 883), (1803, 963), (1750, 1050), (1670, 1150), (1567, 1270), (1467, 1317), (1333, 1350),
-             (1200, 1357), (1100, 1337), (1000, 1303), (900, 1277), (800, 1250)],
-            # the spur by the corner tower
-            [(1500, 845), (1548, 858), (1605, 915), (1655, 955), (1720, 1012), (1695, 1055), (1645, 1010),
-             (1585, 960), (1535, 918), (1500, 882)],
+            # the ground above the cliffs
+            [(170, 0), (420, 0), (430, 160), (520, 200), (600, 200), (640, 260), (720, 300), (800, 330),
+             (870, 330), (880, 440), (820, 490), (830, 580), (880, 600), (700, 505), (560, 400), (480, 345),
+             (420, 320), (440, 260), (380, 215), (280, 160), (200, 80)],
+            # road to the north-east
+            [(830, 330), (900, 260), (960, 190), (1020, 110), (1080, 30), (1140, 40), (1060, 140), (1000, 230),
+             (940, 320), (900, 350)],
+            # road east of the houses
+            [(820, 420), (990, 440), (1010, 560), (1200, 620), (1200, 680), (1000, 660), (880, 630), (800, 560)],
+            # the pier: stairs, long walk, the branches by the two ships
+            [(845, 590), (900, 610), (850, 680), (795, 660)],
+            [(410, 385), (465, 360), (610, 460), (710, 530), (860, 620), (830, 670), (690, 580), (580, 500),
+             (450, 420)],
+            [(310, 455), (420, 385), (460, 420), (420, 500), (370, 500)],
+            [(830, 630), (860, 660), (760, 740), (715, 755), (695, 715), (780, 670)],
+            [(620, 490), (665, 515), (560, 580), (520, 640), (445, 650), (415, 610), (460, 575), (530, 560)],
         ],
         "block": [
-            [(1118, 725), (1165, 668), (1282, 752), (1282, 792), (1235, 815), (1118, 752)],   # the Academy
-            [(1037, 830), (1090, 798), (1145, 830), (1090, 868)],   # fountain
-            [(1000, 778), (1033, 778), (1033, 822), (1000, 822)],   # statue
-            [(988, 702), (1022, 702), (1022, 745), (988, 745)],   # potted trees
-            [(1118, 918), (1153, 918), (1153, 962), (1118, 962)],
-            [(1225, 850), (1275, 850), (1275, 888), (1225, 888)],   # the big tree
-            [(150, 545), (215, 525), (255, 575), (240, 608), (160, 608)],   # houses
-            [(498, 640), (560, 598), (597, 680), (540, 702)],
-            [(398, 815), (425, 805), (497, 852), (462, 897), (400, 878)],
-            [(453, 990), (500, 975), (532, 1020), (492, 1050), (455, 1032)],
-            [(690, 1128), (738, 1128), (738, 1170), (690, 1170)],   # the lone tree
-            [(1190, 1188), (1295, 1185), (1295, 1262), (1215, 1292), (1188, 1262)],   # the house by the south road
+            [(830, 510), (915, 475), (940, 550), (870, 590), (835, 560)],   # the house by the pier
+            [(865, 345), (950, 345), (1000, 400), (990, 440), (870, 420)],   # the stone house
         ],
-        "spawn": (600, 1010),
-        "npcs": {"Hostess": (990, 870), "Sailor": (505, 1085)},
-        "points": {"academy": (1200, 830), "training_field_1": (776, 520)},
+        "spawn": (640, 535),
+        "npcs": {"Sailor": (590, 515)},
+        "points": {"academy_square": (975, 180)},   # down the road, clear of the zoom buttons
+    },
+    "academy_square": {
+        "walk": [
+            # the walled square
+            [(225, 420), (225, 385), (505, 205), (590, 250), (700, 340), (800, 400), (910, 465), (905, 490),
+             (550, 665), (355, 555), (290, 515), (225, 470)],
+            # stairs down to the west road
+            [(290, 500), (370, 540), (310, 640), (230, 615), (240, 570)],
+            # the west road, from the north edge to the south-west corner
+            [(90, 0), (185, 0), (170, 120), (160, 250), (190, 400), (215, 500), (260, 600), (280, 640),
+             (200, 660), (120, 710), (60, 790), (0, 830), (0, 710), (80, 660), (160, 600), (115, 450),
+             (75, 300), (80, 120)],
+            [(180, 590), (300, 590), (290, 650), (200, 660)],
+            # the east road, reached past the corner tower
+            [(870, 455), (965, 490), (1010, 540), (1060, 600), (1130, 640), (1200, 690), (1200, 760), (1100, 700),
+             (1000, 620), (940, 540), (870, 500)],
+            [(1100, 660), (1160, 680), (1090, 800), (1010, 900), (940, 900), (1040, 780)],
+        ],
+        "block": [
+            [(510, 340), (575, 275), (690, 350), (705, 440), (640, 465), (540, 420), (510, 385)],   # the Academy
+            [(420, 450), (480, 430), (545, 465), (530, 510), (480, 525), (420, 490)],   # fountain
+            [(375, 410), (415, 410), (415, 465), (375, 465)],   # statue
+            [(360, 320), (400, 320), (400, 365), (360, 365)],   # potted trees
+            [(510, 590), (555, 590), (555, 635), (510, 635)],
+            [(625, 500), (700, 500), (700, 545), (625, 545)],   # the big tree
+        ],
+        "spawn": (460, 555),
+        "npcs": {"Hostess": (370, 500)},
+        "points": {"academy": (590, 455)},   # the Academy's door
+    },
+    "academy_lighthouse": {
+        "walk": [
+            # the road from the south-west up to the lighthouse
+            [(430, 355), (490, 360), (455, 470), (420, 560), (360, 650), (300, 720), (240, 800), (160, 900),
+             (80, 900), (170, 780), (230, 700), (290, 630), (340, 560), (380, 480), (410, 410)],
+            # the branch to the west
+            [(0, 440), (50, 450), (110, 530), (180, 590), (290, 650), (270, 710), (170, 660), (90, 590), (0, 500)],
+        ],
+        "block": [],
+        "spawn": (330, 640),
+        "npcs": {},
     },
 }
 
 
-def tile_center(col: int, row: int, size: dict) -> tuple[float, float]:
-    return size["origin_x"] + (col - row) * TILE_WIDTH / 2, size["origin_y"] + (col + row) * TILE_HEIGHT / 2
-
-
-def stage(data: dict) -> dict:
-    """The map's 4:3 stage and where tile (0, 0) falls on it"""
-    width = data.get("width", WIDTH)
-    return {"width": width, "height": width * HEIGHT // WIDTH, "origin_x": width // 2,
-            "origin_y": ORIGIN_Y * width // WIDTH}
-
-
-def _on_stage(data: dict, point) -> tuple[float, float]:
-    """A point as written in MAPS, in stage pixels"""
-    size = stage(data)
-    drawn_width, drawn_height = data.get("drawn_on", (size["width"], size["height"]))
-    return point[0] * size["width"] / drawn_width, point[1] * size["height"] / drawn_height
+def tile_center(col: int, row: int) -> tuple[float, float]:
+    return ORIGIN_X + (col - row) * TILE_WIDTH / 2, ORIGIN_Y + (col + row) * TILE_HEIGHT / 2
 
 
 def _inside(x: float, y: float, polygon: list) -> bool:
@@ -156,16 +153,14 @@ def _inside(x: float, y: float, polygon: list) -> bool:
 def walkable(map_id: str) -> frozenset:
     """The map's walkable tiles that are connected to its spawn point (so nothing listed is out of reach)"""
     data = MAPS[map_id]
-    size = stage(data)
-    walk, block = ([[_on_stage(data, point) for point in polygon] for polygon in data[key]] for key in ("walk", "block"))
     tiles = set()
-    for col in range(-30, size["width"] // 16):
-        for row in range(-30, size["width"] // 16):
-            x, y = tile_center(col, row, size)
-            if (0 < x < size["width"] and 0 < y < size["height"] and any(_inside(x, y, p) for p in walk)
-                    and not any(_inside(x, y, p) for p in block)):
+    for col in range(-5, 70):
+        for row in range(-5, 70):
+            x, y = tile_center(col, row)
+            if (0 < x < WIDTH and 0 < y < HEIGHT and any(_inside(x, y, p) for p in data["walk"])
+                    and not any(_inside(x, y, p) for p in data["block"])):
                 tiles.add((col, row))
-    reached = {_nearest(tiles, _on_stage(data, data["spawn"]), size)}
+    reached = {_nearest(tiles, data["spawn"])}
     queue = list(reached)
     while queue:
         col, row = queue.pop()
@@ -177,9 +172,9 @@ def walkable(map_id: str) -> frozenset:
     return frozenset(reached)
 
 
-def _nearest(tiles, point, size) -> tuple[int, int]:
+def _nearest(tiles, point) -> tuple[int, int]:
     def distance(tile):
-        x, y = tile_center(*tile, size)
+        x, y = tile_center(*tile)
         return (x - point[0]) ** 2 + (y - point[1]) ** 2, tile
     return min(tiles, key=distance)
 
@@ -190,26 +185,22 @@ def build_grid(map_id: str, places: list, npcs: list) -> dict | None:
     data = MAPS.get(map_id)
     if data is None:
         return None
-    size = stage(data)
-    width, height = size["width"], size["height"]
     free = set(walkable(map_id))
     # NPCs take their tile; one without an entry here stands by its area (or the spawn point)
     by_id = {place.id: place for place in places}
     npc_tiles = {}
     for npc in npcs:
         place = by_id.get(npc.place_id)
-        drawn = data["npcs"].get(npc.name)
-        point = _on_stage(data, drawn) if drawn else (
-            (place.x * width, place.y * height) if place else _on_stage(data, data["spawn"]))
-        tile = _nearest(free, point, size)
+        point = data["npcs"].get(npc.name) or ((place.x * WIDTH, place.y * HEIGHT) if place else data["spawn"])
+        tile = _nearest(free, point)
         npc_tiles[npc.name] = tile
         free.discard(tile)
-    points = {target: _on_stage(data, point) for target, point in data.get("points", {}).items()}
-    place_tiles = {str(place.id): _nearest(free, points.get(place.target_map_id) or (place.x * width, place.y * height), size)
+    points = data.get("points", {})
+    place_tiles = {str(place.id): _nearest(free, points.get(place.target_map_id) or (place.x * WIDTH, place.y * HEIGHT))
                    for place in places}
     return {
-        **size,
+        "width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
         "tile_width": TILE_WIDTH, "tile_height": TILE_HEIGHT,
         "tiles": sorted(free), "places": place_tiles, "npcs": npc_tiles,
-        "spawn": _nearest(free, _on_stage(data, data["spawn"]), size),
+        "spawn": _nearest(free, data["spawn"]),
     }

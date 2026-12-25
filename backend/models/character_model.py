@@ -18,8 +18,8 @@ class CharacterModel(DBBaseModel):
     level: int = Column(Integer, nullable=False, default=1)
     exp: int = Column(Integer, nullable=False, default=0)
     hp: int = Column(Integer, nullable=False, default=50)
-    current_map: str = Column(String, default="Academy Island", nullable=False)
-    current_map_id: str = Column(String, default="academy_island", nullable=False)
+    current_map: str = Column(String, default="Academy Port", nullable=False)
+    current_map_id: str = Column(String, default="academy_port", nullable=False)
     zeny: int = Column(Integer, nullable=False, default=0)   # whole zeny, no decimals
     # not used any more (max_hp is derived); still mapped because existing databases require a value in the column
     stored_max_hp: int = Column("max_hp", Integer, nullable=False, default=50)

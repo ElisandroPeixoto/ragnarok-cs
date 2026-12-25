@@ -38,7 +38,7 @@ Resposta (`CharacterSchemaResponse`):
 {
   "id": 1, "name": "Midrway", "job": "Novice", "level": 1, "exp": 0, "exp_progress": 0, "exp_needed": 100, "exp_next_level": 100,
   "hp": 50, "max_hp": 50, "max_sp": 10, "zeny": 0,
-  "current_map": "Academy Island", "current_map_id": "academy_island",
+  "current_map": "Academy Port", "current_map_id": "academy_port",
   "gender": "male", "hair": 1, "sheet": "novice_male+1_male", "head": "1_male", "sitting": false
 }
 ```
@@ -120,7 +120,7 @@ Função: `destroy_item`. Status: **200** ou **404** (`Character not found` / `I
 Função: `get_maps`. Status: **200**. Resposta: lista de `MapSchemaSummary`.
 
 ```json
-[ { "id": "academy_island", "name": "Academy Island" },
+[ { "id": "academy_port", "name": "Academy Port" },
   { "id": "training_field_1", "name": "Training Field 1" } ]
 ```
 
@@ -137,7 +137,7 @@ A consulta carrega de forma antecipada (`selectinload`) os NPCs, os lugares (com
   "id": "training_field_1",
   "name": "Training Field 1",
   "level_range": "1 - 10",
-  "parent_map": null,   // prédios: { "map_id": "academy_island", "name": "Academy Island" }
+  "parent_map": null,   // prédios: { "map_id": "academy_square", "name": "Academy Square" }
   "town_image": "maps/training_field_1.jpg",
   "background_image": "maps/backgrounds/forest.jpg",
   "about": "...",
@@ -145,9 +145,9 @@ A consulta carrega de forma antecipada (`selectinload`) os NPCs, os lugares (com
   "places": [
     { "id": 18, "name": "Training Grounds", "kind": "area", "icon": "training",
       "x": 0.3, "y": 0.66, "direction": null, "target": null },
-    { "id": 19, "name": "Academy Island", "kind": "exit", "icon": "exit",
+    { "id": 19, "name": "Academy Square", "kind": "exit", "icon": "exit",
       "x": 0.63, "y": 0.9, "direction": "Southeast",
-      "target": { "map_id": "academy_island", "name": "Academy Island",
+      "target": { "map_id": "academy_square", "name": "Academy Square",
                   "level_range": "1 - 10", "zone": "safe" } }
   ],
   "npcs": [ { "name": "Trainer", "image": "npcs/trainer.gif", "place_id": 18,
@@ -158,7 +158,7 @@ A consulta carrega de forma antecipada (`selectinload`) os NPCs, os lugares (com
     { "name": "Fabre",   "sheet": "fabre",   "spawn_rate": 25 }
   ],
   "navigation": [
-    { "name": "Academy Island", "map_id": "academy_island", "level_range": "1 - 10" }
+    { "name": "Academy Square", "map_id": "academy_square", "level_range": "1 - 10" }
   ]
 }
 ```

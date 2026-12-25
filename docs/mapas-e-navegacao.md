@@ -17,7 +17,7 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 
 ## Caminhar no mapa
 
-Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabuleiro de batalha (tiles de 48×24 num palco de 1200×900 sobre a imagem (um mapa grande, como a ilha `academy_island`, declara o próprio palco em `core/map_grid.py`, `"width": 2400`; o zoom cresce na mesma proporção, para os personagens abrirem do mesmo tamanho); oito direções, com diagonais (sem cortar canto bloqueado); menor caminho na tela, em velocidade constante. O combate continua com quatro).
+Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabuleiro de batalha (tiles de 48×24 num palco de 1200×900 sobre a imagem; oito direções, com diagonais (sem cortar canto bloqueado); menor caminho na tela, em velocidade constante. O combate continua com quatro).
 
 - Clique num tile livre para andar até ele. Só o tile apontado pelo mouse fica marcado (a grade e o caminho não aparecem); no toque, o primeiro toque marca e o segundo anda.
 - Andar até o tile de uma saída faz a viagem (ou entra no prédio). A seta em "Routes" e o rótulo da saída fazem o mesmo.
@@ -35,13 +35,15 @@ Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabu
 
 | id | Nome | Nível | Zona | Lugares | NPCs | Monstros (peso) | Conecta com |
 |---|---|---|---|---|---|---|---|
-| `academy_island` | Academy Island | 1 - 10 | `safe` | Port, Academy Square e Lighthouse (áreas); Novice Academy (saída, "Building", para `academy`); Training Field 1 (North, no meio da estrada norte) | Hostess (Academy Square), Sailor (Port) | nenhum | `training_field_1`, `academy` |
-| `training_field_1` | Training Field 1 | 1 - 10 | `hostile_passive` | Training Grounds (área); Academy Island (saída, Southeast); Training Field 2 (saída, Northeast, para `training_field_2`) | Trainer (Training Grounds) | Poring (40), Pupa (10), Lunatic (30), Fabre (20) | `academy_island`, `training_field_2` |
+| `academy_port` | Academy Port | 1 - 10 | `safe` | Port (área); Academy Square (saída, Northeast) | Sailor (Port) | nenhum | `academy_square` |
+| `academy_square` | Academy Square | 1 - 10 | `safe` | Novice Academy (saída, "Building", instantânea, para `academy`); Academy Port (Southwest); Training Field 1 (North); Academy Lighthouse (East) | Hostess (sem área) | nenhum | `academy_port`, `training_field_1`, `academy_lighthouse`, `academy` |
+| `academy_lighthouse` | Academy Lighthouse | 1 - 10 | `safe` | Lighthouse (área); Academy Square (saída, West) | nenhum | nenhum | `academy_square` |
+| `training_field_1` | Training Field 1 | 1 - 10 | `hostile_passive` | Training Grounds (área); Academy Square (saída, Southeast); Training Field 2 (saída, Northeast, para `training_field_2`) | Trainer (Training Grounds) | Poring (40), Pupa (10), Lunatic (30), Fabre (20) | `academy_square`, `training_field_2` |
 | `training_field_2` | Training Field 2 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 1 (saída, Southwest); Training Field 3 (saída, Southeast, para `training_field_3`) | nenhum | Poring (40), Lunatic (40), Wilow (20) | `training_field_1`, `training_field_3` |
 | `training_field_3` | Training Field 3 | 1 - 10 | `hostile_passive` | Training Grounds (área); Training Field 2 (saída, Northwest, para `training_field_2`) | nenhum | Wilow (40), Picky (40), Fabre (20) | `training_field_2` |
-| `academy` | Novice Academy | (vazio) | `safe` | nenhum | nenhum (por enquanto) | nenhum | `academy_island` |
+| `academy` | Novice Academy | (vazio) | `safe` | nenhum | nenhum (por enquanto) | nenhum | `academy_square` |
 
-Todo personagem novo começa em `academy_island`. Mapas que saem do `MAPS` (como o antigo `novice_academy`) são apagados pelo seed e quem estava neles volta para `academy_island`. Sempre que o personagem muda de mapa pela seta de uma rota, `PATCH /api/v1/characters/{id}/place` grava o novo `current_map` e `current_map_id`, e o personagem da sessão é atualizado com a resposta. Assim o botão **Enter** do perfil leva ao último mapa visitado. Se a chamada falhar, a navegação não acontece.
+Todo personagem novo começa em `academy_port`. Mapas que saem do `MAPS` (como o antigo `novice_academy`) são apagados pelo seed e quem estava neles volta para `academy_port`. Sempre que o personagem muda de mapa pela seta de uma rota, `PATCH /api/v1/characters/{id}/place` grava o novo `current_map` e `current_map_id`, e o personagem da sessão é atualizado com a resposta. Assim o botão **Enter** do perfil leva ao último mapa visitado. Se a chamada falhar, a navegação não acontece.
 
 ## Telas internas (prédios)
 

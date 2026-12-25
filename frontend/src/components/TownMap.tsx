@@ -13,14 +13,12 @@ const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers e
 export interface CameraTarget { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, corner, detail = 1, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, corner, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
   onHover?: (point: [number, number] | null) => void;
   follow?: CameraTarget;
-  /** how many times larger than usual the map is (see lib/zoom.ts) */
-  detail?: number;
   /** a control of its own in the lower right corner */
   corner?: React.ReactNode;
   /** drawn over the image, following its zoom */
@@ -31,7 +29,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
   /** The default zoom, centered on who is being followed */
   const homeView = (): zoomLib.View => {
     const [x, y] = follow?.at() ?? [0.5, 0.5];
-    return zoomLib.clampView(zoomLib.DEFAULT_ZOOM * detail, x, y, detail);
+    return zoomLib.clampView(zoomLib.DEFAULT_ZOOM, x, y);
   };
   const [view, setView] = useState<zoomLib.View>(homeView);
   // the camera chases the character from the moment it walks until it catches up, unless the map is dragged away
@@ -53,12 +51,12 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
       const [x, y] = target.at();
       setView((current) => {
         const [zoom, cx, cy] = current;
-        const [, tx, ty] = zoomLib.clampView(zoom, x, y, detail);
+        const [, tx, ty] = zoomLib.clampView(zoom, x, y);
         if (Math.abs(tx - cx) + Math.abs(ty - cy) < 0.0005) {
           if (!target.moving) chasing.current = false;
           return current;
         }
-        return zoomLib.clampView(zoom, cx + (tx - cx) * CAMERA_EASE, cy + (ty - cy) * CAMERA_EASE, detail);
+        return zoomLib.clampView(zoom, cx + (tx - cx) * CAMERA_EASE, cy + (ty - cy) * CAMERA_EASE);
       });
     };
     frame = requestAnimationFrame(step);
@@ -90,8 +88,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
   }, [showPlaces]);
 
   const zoomBy = useCallback((factor: number, x: number, y: number) =>
-    setView((current) => zoomLib.zoomAt(current, factor, x, y, sizeRef.current.width, sizeRef.current.height, detail)),
-    [detail]);
+    setView((current) => zoomLib.zoomAt(current, factor, x, y, sizeRef.current.width, sizeRef.current.height)), []);
 
   // the wheel needs a non-passive listener to keep the page from scrolling
   useEffect(() => {
@@ -149,7 +146,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
         moved.current = true;
         chasing.current = false;
         pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        setView((current) => zoomLib.pan(current, dx, dy, width, height, detail));
+        setView((current) => zoomLib.pan(current, dx, dy, width, height));
       }
     } else if (pointers.current.size === 2) {
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
