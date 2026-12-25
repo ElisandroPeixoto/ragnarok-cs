@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/magnum_break/magnum_break_cast_sheet.png",
+  "frame_w": 502,
+  "frame_h": 371,
+  "cols": 15,
+  "rows": 1,
+  "anchor_x": 253,
+  "anchor_y": 186,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 15,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        502,
+        371
+      ]
+    }
+  }
+}

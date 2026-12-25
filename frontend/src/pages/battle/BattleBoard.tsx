@@ -132,9 +132,9 @@ function BattleBoardView(props: Props) {
           sheet.frame_w, sheet.frame_h);
       }
 
-      // skill effects, over the unit that received the skill
+      // skill effects, over the unit they belong to
       for (const cast of p.model.current.effects) {
-        const effect = skillEffect(cast.skill);
+        const effect = skillEffect(cast.effect);
         if (!effect) continue;
         const unit = p.model.current.units[cast.unit];
         const [x, y] = tileToPixel(...(unit ? boardPosition(unit, now) : [cast.col, cast.row] as [number, number]), board);

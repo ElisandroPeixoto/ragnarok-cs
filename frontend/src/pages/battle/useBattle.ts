@@ -3,7 +3,7 @@ import { battles } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { loadSheet, rememberSheets } from "../../lib/sheets";
 import { playSound, playWeaponSound } from "../../lib/sound";
-import { playSkillSound, preloadSkillEffects } from "../../lib/skillEffects";
+import { playSkillSound, preloadSkillEffects, skillId } from "../../lib/skillEffects";
 import type { BattleEvent, BattleReply, BattleState, BattleUnit, LogEntry } from "../../types";
 import { headHeight, play, startWalk, visualUnit, walkSeconds, POPUP_DELAY, WALK_SECONDS_PER_TILE, type BattleModel } from "./model";
 
@@ -77,12 +77,16 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
       ? { ...current, units: { ...current.units, [id]: { ...current.units[id], ...patch } } } : current);
   const addLog = (entries: LogEntry[]) => entries.length && setUi((c) => (c ? { ...c, log: [...c.log, ...entries] } : c));
 
-  /** The skill's picture over a unit, from the given moment on */
-  const showEffect = (skill: string, id: string, started: number) => {
+  /** A skill effect (sound and picture, lib/skillEffects.ts) on a unit, after `delayMs` */
+  const showEffect = (effect: string, id: string, delayMs = 0) => {
+    playSkillSound(effect, delayMs);
     const unit = model.current.units[id];
     if (!unit) return;
+    const started = performance.now() + delayMs;
     model.current.effects = model.current.effects.filter((e) => performance.now() - e.started < 3000);
-    model.current.effects.push({ skill, unit: id, col: unit.col, row: unit.row, started });
+    // an area skill sends one hit per enemy at once: its effect on the caster shows only once
+    if (model.current.effects.some((e) => e.effect === effect && e.unit === id && Math.abs(e.started - started) < 150)) return;
+    model.current.effects.push({ effect, unit: id, col: unit.col, row: unit.row, started });
   };
 
   const playEvent = async (event: BattleEvent, paced: boolean) => {
@@ -108,8 +112,10 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         if (!attacker || !target) return;
         attacker.facing = event.attacker_facing;
         play(attacker, "attack");
-        playSkillSound(event.skill, POPUP_DELAY);
-        showEffect(event.skill, event.target, performance.now() + POPUP_DELAY);
+        const skill = skillId(event.skill);
+        showEffect(`${skill}_cast`, event.attacker);
+        showEffect(skill, event.target, POPUP_DELAY);
+        if (!event.miss) showEffect(`${skill}_hit`, event.target, POPUP_DELAY);
         if (attacker.team !== "player") playSound(attacker.sheet, "attack");
         else if (attacker.weapon) {
           playWeaponSound(attacker.weapon, "attack");
@@ -141,8 +147,8 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         const caster = units[event.caster];
         if (!caster) return;
         caster.facing = event.facing;
-        playSkillSound(event.skill);
-        showEffect(event.skill, event.target, performance.now());
+        showEffect(`${skillId(event.skill)}_cast`, event.caster);
+        showEffect(skillId(event.skill), event.target);
         patchUnit(event.caster, { ap: event.ap, facing: event.facing });
         patchUnit(event.target, { effects: event.effects });
         addLog(event.log);

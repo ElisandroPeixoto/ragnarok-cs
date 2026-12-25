@@ -41,7 +41,7 @@ export interface Popup {
 
 /** A skill's picture over a unit (lib/skillEffects.ts) */
 export interface CastEffect {
-  skill: string;
+  effect: string; // the effect's id (lib/skillEffects.ts)
   unit: string;
   col: number; // where the unit was, in case it leaves the board before the picture ends
   row: number;

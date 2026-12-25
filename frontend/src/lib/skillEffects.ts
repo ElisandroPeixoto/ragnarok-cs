@@ -1,5 +1,7 @@
-/** Skill effects: assets/effects/skills/<skill>/ with an optional sound (<skill>.wav) and an optional picture
- *  (<skill>.json + its sheet), see the README there. A skill without them just shows nothing. */
+/** Skill effects: assets/effects/skills/<skill>/, see the README there. An effect is an optional sound (<id>.wav) and
+ *  an optional picture (<id>.json + its sheet). The id says where and when it plays: <skill>_cast on the caster as the
+ *  skill is used, <skill>_hit on the target when the blow lands, plain <skill> on the unit that receives it.
+ *  A missing file just shows nothing. */
 import { isAudioOn } from "./audioSettings";
 import { assetUrl } from "./format";
 
@@ -18,13 +20,15 @@ export interface SkillEffect {
 
 export const skillId = (name: string) => name.toLowerCase().replace(/[\s-]+/g, "_");
 
+const PHASES = ["", "_cast", "_hit"];
 const effects = new Map<string, SkillEffect | null>();
 const sounds = new Map<string, HTMLAudioElement>();
 const lastPlayed = new Map<string, number>();
+const folderOf = (id: string) => id.replace(/_(cast|hit)$/, "");
 const soundOf = (id: string) => {
   let audio = sounds.get(id);
   if (!audio) {
-    audio = new Audio(assetUrl(`effects/skills/${id}/${id}.wav`));
+    audio = new Audio(assetUrl(`effects/skills/${folderOf(id)}/${id}.wav`));
     audio.preload = "auto";
     sounds.set(id, audio);
   }
@@ -33,11 +37,11 @@ const soundOf = (id: string) => {
 
 /** Loads what the skills need before they are first used. */
 export function preloadSkillEffects(names: string[]): void {
-  for (const id of names.map(skillId)) {
+  for (const id of names.flatMap((name) => PHASES.map((phase) => skillId(name) + phase))) {
     soundOf(id);
     if (effects.has(id)) continue;
     effects.set(id, null);
-    fetch(assetUrl(`effects/skills/${id}/${id}.json`)!)
+    fetch(assetUrl(`effects/skills/${folderOf(id)}/${id}.json`)!)
       .then((response) => (response.ok ? response.json() : null))
       .then((data: Omit<SkillEffect, "image"> | null) => {
         if (!data) return;
@@ -49,11 +53,10 @@ export function preloadSkillEffects(names: string[]): void {
   }
 }
 
-export const skillEffect = (name: string) => effects.get(skillId(name)) ?? null;
+export const skillEffect = (id: string) => effects.get(id) ?? null;
 
-export function playSkillSound(name: string, delayMs = 0): void {
+export function playSkillSound(id: string, delayMs = 0): void {
   if (!isAudioOn("sounds")) return;
-  const id = skillId(name);
   const now = performance.now();
   // an area skill sends one hit per enemy at once: one sound is enough
   if (now - (lastPlayed.get(id) ?? -1000) < 150) return;
