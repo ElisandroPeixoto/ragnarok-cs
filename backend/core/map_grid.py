@@ -3,7 +3,9 @@
 Same isometric tiles as the battle board, on a 1200x900 stage laid over the map image (4:3). Which ground can be
 walked is drawn here as polygons over each image, so a new or redrawn map needs its entry here; a map without one
 (a building's inside) has no walking."""
+import json
 from functools import lru_cache
+from pathlib import Path
 
 WIDTH, HEIGHT = 1200, 900
 TILE_WIDTH, TILE_HEIGHT = 48, 24
@@ -13,6 +15,8 @@ NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 # map id -> walkable polygons, blocked polygons inside them (obstacles), where a new arrival stands, where each NPC
 # stands and, by exit target, a point other than the marker's to walk to
 MAPS = {
+    # drawn from the client's map files: stage and tiles come ready from tools/render_ro_map.py
+    "izlude": {"file": "izlude.json", "npcs": {}},
     "training_field_1": {
         "walk": [
             # the clearing by the huts
@@ -150,9 +154,18 @@ def _inside(x: float, y: float, polygon: list) -> bool:
 
 
 @lru_cache
+def generated(map_id: str) -> dict:
+    """Stage, spawn point and tiles of a map made by tools/render_ro_map.py"""
+    path = Path(__file__).with_name("maps_data") / MAPS[map_id]["file"]
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@lru_cache
 def walkable(map_id: str) -> frozenset:
     """The map's walkable tiles that are connected to its spawn point (so nothing listed is out of reach)"""
     data = MAPS[map_id]
+    if "file" in data:
+        return frozenset(tuple(tile) for tile in generated(map_id)["tiles"])
     tiles = set()
     for col in range(-5, 70):
         for row in range(-5, 70):
@@ -172,9 +185,10 @@ def walkable(map_id: str) -> frozenset:
     return frozenset(reached)
 
 
-def _nearest(tiles, point) -> tuple[int, int]:
+def _nearest(tiles, point, origin=(ORIGIN_X, ORIGIN_Y)) -> tuple[int, int]:
     def distance(tile):
         x, y = tile_center(*tile)
+        x, y = x + origin[0] - ORIGIN_X, y + origin[1] - ORIGIN_Y
         return (x - point[0]) ** 2 + (y - point[1]) ** 2, tile
     return min(tiles, key=distance)
 
@@ -185,22 +199,29 @@ def build_grid(map_id: str, places: list, npcs: list) -> dict | None:
     data = MAPS.get(map_id)
     if data is None:
         return None
+    stage = {"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y}
+    if "file" in data:
+        made = generated(map_id)
+        stage = {key: made[key] for key in stage}
+        data = {**data, "spawn": made["spawn"]}
+    width, height = stage["width"], stage["height"]
+    origin = (stage["origin_x"], stage["origin_y"])
     free = set(walkable(map_id))
     # NPCs take their tile; one without an entry here stands by its area (or the spawn point)
     by_id = {place.id: place for place in places}
     npc_tiles = {}
     for npc in npcs:
         place = by_id.get(npc.place_id)
-        point = data["npcs"].get(npc.name) or ((place.x * WIDTH, place.y * HEIGHT) if place else data["spawn"])
-        tile = _nearest(free, point)
+        point = data["npcs"].get(npc.name) or ((place.x * width, place.y * height) if place else data["spawn"])
+        tile = _nearest(free, point, origin)
         npc_tiles[npc.name] = tile
         free.discard(tile)
     points = data.get("points", {})
-    place_tiles = {str(place.id): _nearest(free, points.get(place.target_map_id) or (place.x * WIDTH, place.y * HEIGHT))
+    place_tiles = {str(place.id): _nearest(free, points.get(place.target_map_id) or (place.x * width, place.y * height), origin)
                    for place in places}
     return {
-        "width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
+        **stage,
         "tile_width": TILE_WIDTH, "tile_height": TILE_HEIGHT,
         "tiles": sorted(free), "places": place_tiles, "npcs": npc_tiles,
-        "spawn": _nearest(free, data["spawn"]),
+        "spawn": _nearest(free, data["spawn"], origin),
     }

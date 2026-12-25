@@ -60,6 +60,8 @@ Player characters are two sheets per gender, `assets/sprites/characters/<male|fe
 
 ## Architecture
 
+**Temporary test (to be reverted):** the seed replaces every map with a single `izlude`, drawn by `tools/render_ro_map.py` (4800×3600 stage; zoom levels grow with the stage width).
+
 ### Backend
 - `core/config.py` holds `Settings` (pydantic-settings, reads `.env`) **and** `DBBaseModel` (the declarative base). `DEBUG=True` selects `DB_URL_DEV`.
 - `models/__all_models.py` must import every model so `metadata.create_all` sees them; `main.py`/`create_tables.py`/`seed_data.py` import it. Add new models there.

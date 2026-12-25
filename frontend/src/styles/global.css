@@ -274,18 +274,18 @@ input[type="text"], .creation input, .quantity-card input {
 .map-npc img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: auto; }
 .map-npc span { position: absolute; left: 0; top: 4px; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; background: var(--float); color: var(--text); font-size: 10px; white-space: nowrap; }
 .marker {
-  z-index: 1000; position: absolute; transform: translate(-50%, -50%); height: 24px; display: inline-flex; align-items: center; gap: 4px;
+  z-index: 10000; position: absolute; transform: translate(-50%, -50%); height: 24px; display: inline-flex; align-items: center; gap: 4px;
   padding: 0 8px; border-radius: 12px; background: var(--float); border: 1px solid var(--border-strong);
   font-size: 11px; white-space: nowrap; cursor: pointer; color: var(--text);
 }
 .marker.selected { border-color: var(--accent); color: var(--accent); }
-.town-controls { z-index: 1001; position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.town-controls { z-index: 10001; position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; background: var(--float); border: 1px solid var(--border-strong); font-size: 11px; cursor: pointer; }
 .zoom-buttons { display: flex; gap: 6px; }
 .round { width: 30px; height: 30px; border-radius: 50%; background: var(--float); border: 1px solid var(--border-strong); display: grid; place-items: center; cursor: pointer; padding: 0; }
 .map-portal { position: absolute; z-index: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .map-portal span { position: absolute; pointer-events: none; background-repeat: no-repeat; }
-.map-actions { position: absolute; right: 10px; bottom: 10px; z-index: 1001; display: flex; align-items: center; gap: 8px; cursor: default; }
+.map-actions { position: absolute; right: 10px; bottom: 10px; z-index: 10001; display: flex; align-items: center; gap: 8px; cursor: default; }
 .map-actions .pill { min-height: 34px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
 .map-actions .pill:disabled { opacity: 0.5; cursor: default; }
 .map-actions .hunt-button { border-color: var(--accent); color: var(--accent); }

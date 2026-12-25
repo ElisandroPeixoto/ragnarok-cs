@@ -10,8 +10,10 @@ export const WHEEL_STEP = 1.15; // factor of each mouse wheel notch
 export type View = readonly [number, number, number];
 export const DEFAULT_VIEW: View = [DEFAULT_ZOOM, 0.5, 0.5];
 
-export function clampView(zoom: number, cx: number, cy: number): View {
-  const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+// `detail` is how many times larger than the usual 1200px stage a map is: its zoom levels grow with it, so the
+// characters open at the same size on every map.
+export function clampView(zoom: number, cx: number, cy: number, detail = 1): View {
+  const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM * detail, zoom));
   const half = 0.5 / z;
   return [z, Math.max(half, Math.min(1 - half, cx)), Math.max(half, Math.min(1 - half, cy))];
 }
@@ -24,9 +26,10 @@ export function imageRect(view: View, vw: number, vh: number): [number, number, 
   return [vw / 2 - cx * width, vh / 2 - cy * height, width, height];
 }
 
-export function zoomAt(view: View, factor: number, px: number, py: number, vw: number, vh: number): View {
+export function zoomAt(view: View, factor: number, px: number, py: number, vw: number, vh: number,
+                       detail = 1): View {
   const zoom = view[0];
-  const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
+  const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM * detail, zoom * factor));
   if (newZoom === zoom) return view;
   const [left, top, width, height] = imageRect(view, vw, vh);
   const u = (px - left) / width; // the image point under the cursor
@@ -35,10 +38,10 @@ export function zoomAt(view: View, factor: number, px: number, py: number, vw: n
   const newHeight = vh * newZoom;
   const newLeft = px - u * newWidth;
   const newTop = py - v * newHeight;
-  return clampView(newZoom, (vw / 2 - newLeft) / newWidth, (vh / 2 - newTop) / newHeight);
+  return clampView(newZoom, (vw / 2 - newLeft) / newWidth, (vh / 2 - newTop) / newHeight, detail);
 }
 
-export function pan(view: View, dx: number, dy: number, vw: number, vh: number): View {
+export function pan(view: View, dx: number, dy: number, vw: number, vh: number, detail = 1): View {
   const [zoom, cx, cy] = view;
-  return clampView(zoom, cx - dx / (vw * zoom), cy - dy / (vh * zoom));
+  return clampView(zoom, cx - dx / (vw * zoom), cy - dy / (vh * zoom), detail);
 }

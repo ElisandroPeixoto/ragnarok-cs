@@ -1,0 +1,487 @@
+"""Draws a Ragnarok Online map (.gnd ground, .rsw scene, .rsm models, .gat walk cells) as one town map image, seen as
+the game's camera sees it (facing north, tilted down, without perspective), and lists the walkable tiles over it.
+
+    python tools/render_ro_map.py <folder with <name>.gnd/.gat/.rsw, models/ and textures/> <name> \
+        --image assets/maps/<name>.jpg --grid backend/core/maps_data/<name>.json --spawn 127,130 --point Sailor=195,210
+
+--spawn and --point take game coordinates (x to the east, y to the north); they are printed back in image pixels.
+World units here are .gat cells; heights grow downwards, as in the client's files.
+"""
+import argparse
+import json
+import math
+import os
+import struct
+
+import numpy as np
+from PIL import Image
+
+WIDTH, HEIGHT = 4800, 3600              # the image, which is also the walking stage
+TILE_WIDTH, TILE_HEIGHT = 48, 24        # the game's tiles (backend/core/map_grid.py)
+ORIGIN_X, ORIGIN_Y = WIDTH // 2, -(WIDTH // 2) * TILE_HEIGHT // TILE_WIDTH - (WIDTH - HEIGHT * 4 // 3) // 2
+CELL = 16                               # image pixels per .gat cell
+PITCH = math.radians(50)                # how far the camera looks down
+SAMPLING = 1.5                          # drawn larger, then shrunk
+WATER_COLOR = (30, 32, 105)
+
+
+def text(raw: bytes) -> str:
+    return raw.split(b"\0")[0].decode("cp949", "replace")
+
+
+class Reader:
+    def __init__(self, path: str):
+        with open(path, "rb") as file:
+            self.data = file.read()
+        self.at = 0
+
+    def take(self, layout: str):
+        values = struct.unpack_from("<" + layout, self.data, self.at)
+        self.at += struct.calcsize("<" + layout)
+        return values
+
+    def one(self, layout: str):
+        return self.take(layout)[0]
+
+    def name(self, size: int) -> str:
+        return text(self.take(f"{size}s")[0])
+
+
+def find(root: str, relative: str) -> str | None:
+    """The file under `root`, whatever the case of its folders and name"""
+    path = root
+    for part in relative.replace("\\", "/").split("/"):
+        entry = next((each for each in os.listdir(path) if each.lower() == part.lower()), None) if os.path.isdir(path) else None
+        if entry is None:
+            return None
+        path = os.path.join(path, entry)
+    return path
+
+
+class Textures:
+    def __init__(self, root: str):
+        self.root, self.cache = root, {}
+
+    def get(self, name: str) -> np.ndarray | None:
+        """RGBA pixels; magenta is the client's transparent color"""
+        if name not in self.cache:
+            path = find(self.root, name)
+            if path is None:
+                self.cache[name] = None
+            else:
+                pixels = np.array(Image.open(path).convert("RGBA"))
+                key = (pixels[..., 0] > 250) & (pixels[..., 1] < 5) & (pixels[..., 2] > 250)
+                pixels[key, 3] = 0
+                self.cache[name] = pixels
+        return self.cache[name]
+
+
+# ---------- files ----------
+def read_gat(path: str):
+    file = Reader(path)
+    file.take("4sBB")
+    width, height = file.take("ii")
+    cells = np.frombuffer(file.data, dtype=[("h", "<f4", 4), ("type", "<u4")], count=width * height, offset=file.at)
+    return width, height, cells["h"].reshape(height, width, 4) / 5, cells["type"].reshape(height, width)
+
+
+def read_gnd(path: str) -> dict:
+    file = Reader(path)
+    magic, major, minor = file.take("4sBB")
+    assert magic == b"GRGN" and (major, minor) == (1, 7), "only .gnd 1.7 is read"
+    width, height, _zoom = file.take("iif")
+    count, size = file.take("ii")
+    textures = [file.name(size) for _ in range(count)]
+    lightmaps, _, _, _ = file.take("iiii")
+    lightmap = np.frombuffer(file.data, np.uint8, lightmaps * 256, file.at).reshape(lightmaps, 256)
+    file.at += lightmaps * 256
+    surfaces = []
+    for _ in range(file.one("i")):
+        uv = file.take("8f")
+        texture, light = file.take("hH")
+        file.take("4B")
+        surfaces.append((np.array([uv[:4], uv[4:]]).T, texture, light))
+    cells = np.frombuffer(file.data, dtype=[("h", "<f4", 4), ("faces", "<i4", 3)], count=width * height, offset=file.at)
+    return {"width": width, "height": height, "textures": textures, "surfaces": surfaces,
+            "shadow": lightmap[:, :64].reshape(-1, 8, 8), "color": lightmap[:, 64:].reshape(-1, 8, 8, 3),
+            "h": cells["h"].reshape(height, width, 4) / 5, "faces": cells["faces"].reshape(height, width, 3)}
+
+
+def read_rsw(path: str) -> dict:
+    file = Reader(path)
+    magic, major, minor = file.take("4sBB")
+    version = major * 10 + minor
+    assert magic == b"GRSW" and version == 21, "only .rsw 2.1 is read"
+    file.take("40s40s40s40s")
+    water = file.one("f") / 5
+    file.take("ifffi")
+    longitude, latitude = file.take("ii")
+    diffuse, ambient = np.array(file.take("3f")), np.array(file.take("3f"))
+    file.take("f4i")
+    models = []
+    for _ in range(file.one("i")):
+        kind = file.one("i")
+        if kind == 1:
+            file.take("40sifi")
+            name = file.name(80)
+            file.take("80s")
+            position, rotation, scale = (np.array(file.take("3f")) for _ in range(3))
+            models.append((name, position / 5, rotation, scale / 5))
+        else:
+            file.at += {2: 108, 3: 188 + 4, 4: 116}[kind]   # light, sound, effect
+    return {"water": water, "longitude": longitude, "latitude": latitude,
+            "diffuse": diffuse, "ambient": ambient, "models": models}
+
+
+def read_rsm(path: str) -> dict:
+    file = Reader(path)
+    magic, major, minor = file.take("4sBB")
+    assert magic == b"GRSM" and (major, minor) == (1, 4), f"only .rsm 1.4 is read: {path}"
+    file.take("iiB16s")
+    textures = [file.name(40) for _ in range(file.one("i"))]
+    file.take("40s")
+    nodes = []
+    for _ in range(file.one("i")):
+        node = {"name": file.name(40), "parent": file.name(40)}
+        node["textures"] = [textures[file.one("i")] for _ in range(file.one("i"))]
+        node["mat3"] = np.array(file.take("9f")).reshape(3, 3).T
+        node["offset"], node["position"] = np.array(file.take("3f")), np.array(file.take("3f"))
+        angle = file.one("f")
+        axis = np.array(file.take("3f"))
+        node["scale"] = np.array(file.take("3f"))
+        node["vertices"] = np.array([file.take("3f") for _ in range(file.one("i"))])
+        node["uvs"] = np.array([file.take("I2f")[1:] for _ in range(file.one("i"))])
+        node["faces"] = []
+        for _ in range(file.one("i")):
+            face = file.take("3H3HHHii")
+            node["faces"].append((face[0:3], face[3:6], face[6]))
+        keys = [file.take("i4f") for _ in range(file.one("i"))]
+        node["rotation"] = quaternion(keys[0][1:]) if keys else axis_angle(axis, angle)
+        nodes.append(node)
+    return {"nodes": nodes}
+
+
+# ---------- transforms (4x4, column vectors) ----------
+def translate(vector) -> np.ndarray:
+    matrix = np.eye(4)
+    matrix[:3, 3] = vector
+    return matrix
+
+
+def linear(part: np.ndarray) -> np.ndarray:
+    matrix = np.eye(4)
+    matrix[:3, :3] = part
+    return matrix
+
+
+def axis_angle(axis: np.ndarray, angle: float) -> np.ndarray:
+    length = np.linalg.norm(axis)
+    if length < 1e-6:
+        return np.eye(3)
+    x, y, z = axis / length
+    cross = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    return np.eye(3) + math.sin(angle) * cross + (1 - math.cos(angle)) * cross @ cross
+
+
+def quaternion(q) -> np.ndarray:
+    x, y, z, w = np.array(q) / np.linalg.norm(q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def apply(matrix: np.ndarray, points: np.ndarray) -> np.ndarray:
+    return points @ matrix[:3, :3].T + matrix[:3, 3]
+
+
+def model_faces(model: dict):
+    """(texture name, 3 points, 3 uvs) of the model, standing on its origin"""
+    nodes = model["nodes"]
+    placed = []
+
+    def walk(node, parent, seen):
+        matrix = parent @ translate(node["position"]) @ linear(node["rotation"]) @ linear(np.diag(node["scale"]))
+        own = matrix @ (translate(node["offset"]) if len(nodes) > 1 else np.eye(4)) @ linear(node["mat3"])
+        placed.append((node, own))
+        for child in nodes:
+            if child["parent"] == node["name"] and child["name"] not in seen:
+                walk(child, matrix, seen | {child["name"]})
+
+    walk(nodes[0], np.eye(4), {nodes[0]["name"]})
+    everything = np.concatenate([apply(own, node["vertices"]) for node, own in placed if len(node["vertices"])])
+    low, high = everything.min(0), everything.max(0)
+    ground = translate([-(low[0] + high[0]) / 2, -high[1], -(low[2] + high[2]) / 2])
+    for node, own in placed:
+        if not len(node["vertices"]):
+            continue
+        points = apply(ground @ own, node["vertices"])
+        for vertices, uvs, texture in node["faces"]:
+            yield node["textures"][texture], points[list(vertices)], node["uvs"][list(uvs)]
+
+
+# ---------- drawing ----------
+class Camera:
+    def __init__(self, center_x: float, center_up: float, scale: float):
+        self.x, self.up, self.scale = center_x, center_up, scale
+
+    def project(self, points: np.ndarray) -> np.ndarray:
+        """world (x, height downwards, north) -> (screen x, screen y, nearness)"""
+        x, up, north = points[:, 0], -points[:, 1], points[:, 2]
+        screen = np.empty((len(points), 3))
+        screen[:, 0] = WIDTH / 2 * self.scale + (x - self.x) * CELL * self.scale
+        upward = north * math.sin(PITCH) + up * math.cos(PITCH)
+        screen[:, 1] = HEIGHT / 2 * self.scale - (upward - self.up) * CELL * self.scale
+        screen[:, 2] = up * math.sin(PITCH) - north * math.cos(PITCH)
+        return screen
+
+
+def raster(screen: np.ndarray, width: int, height: int):
+    """The pixels of a triangle: (rows slice, columns slice, inside mask, 3 barycentric weights) or None"""
+    (x0, y0), (x1, y1), (x2, y2) = screen[:, :2]
+    area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+    left, right = max(int(min(x0, x1, x2)), 0), min(int(max(x0, x1, x2)) + 2, width)
+    top, bottom = max(int(min(y0, y1, y2)), 0), min(int(max(y0, y1, y2)) + 2, height)
+    if abs(area) < 1e-9 or left >= right or top >= bottom:
+        return None
+    px = np.arange(left, right) + 0.5
+    py = (np.arange(top, bottom) + 0.5)[:, None]
+    w1 = ((px - x0) * (y2 - y0) - (x2 - x0) * (py - y0)) / area
+    w2 = ((x1 - x0) * (py - y0) - (px - x0) * (y1 - y0)) / area
+    w0 = 1 - w1 - w2
+    inside = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+    return (slice(top, bottom), slice(left, right), inside, (w0, w1, w2)) if inside.any() else None
+
+
+class Canvas:
+    def __init__(self, width: int, height: int):
+        self.width, self.height = width, height
+        self.color = np.empty((height, width, 3), np.uint8)
+        self.color[:] = WATER_COLOR
+        self.depth = np.full((height, width), -np.inf, np.float32)
+
+    def triangle(self, screen, uvs, texture, shade, lightmap=None):
+        """`lightmap` is (3 lightmap coordinates in pixels, shadow 8x8, color 8x8x3) for the ground"""
+        hit = raster(screen, self.width, self.height)
+        if hit is None:
+            return
+        rows, columns, inside, weights = hit
+        depth = sum(w * z for w, z in zip(weights, screen[:, 2]))
+        seen = inside & (depth > self.depth[rows, columns])
+        if not seen.any():
+            return
+        w = np.stack([weight[seen] for weight in weights], 1)
+        uv = w @ uvs
+        tall, wide = texture.shape[:2]
+        texels = texture[(np.mod(uv[:, 1], 1.0001) * (tall - 1) + 0.5).astype(int).clip(0, tall - 1),
+                         (np.mod(uv[:, 0], 1.0001) * (wide - 1) + 0.5).astype(int).clip(0, wide - 1)]
+        opaque = texels[:, 3] > 127
+        color = texels[:, :3] * shade
+        if lightmap is not None:
+            at, shadow, tint = lightmap
+            spot = (w @ at).clip(0, 7)
+            column, row = spot[:, 0].astype(int), spot[:, 1].astype(int)
+            color = color * (shadow[row, column, None] / 255) + tint[row, column]
+        ys, xs = np.nonzero(seen)
+        ys, xs = ys[opaque] + rows.start, xs[opaque] + columns.start
+        self.color[ys, xs] = color[opaque].clip(0, 255).astype(np.uint8)
+        self.depth[ys, xs] = depth[seen][opaque]
+
+
+def light(scene: dict):
+    """A function of a face normal: the color factor of the map's sun"""
+    latitude, longitude = math.radians(scene["latitude"]), math.radians(scene["longitude"])
+    sun = np.array([math.sin(latitude) * math.sin(longitude), -math.cos(latitude),
+                    math.sin(latitude) * math.cos(longitude)])
+
+    def shade(points: np.ndarray) -> np.ndarray:
+        normal = np.cross(points[1] - points[0], points[2] - points[0])
+        length = np.linalg.norm(normal)
+        if length < 1e-9:
+            return np.ones(3)
+        normal /= length
+        # towards the camera, whichever way the face was wound
+        if normal @ np.array([0, -math.sin(PITCH), -math.cos(PITCH)]) < 0:
+            normal = -normal
+        return np.minimum(scene["ambient"] + scene["diffuse"] * max(normal @ sun, 0), 1)
+
+    return shade
+
+
+def ground_faces(gnd: dict):
+    """(4 points, surface) of every ground tile and wall; corners are ordered SW, SE, NW, NE"""
+    h, faces = gnd["h"], gnd["faces"]
+    for row in range(gnd["height"]):
+        for column in range(gnd["width"]):
+            west, east, south, north = column * 2, column * 2 + 2, row * 2, row * 2 + 2
+            top, front, side = faces[row, column]
+            here = h[row, column]
+            if top >= 0:
+                yield np.array([(west, here[0], south), (east, here[1], south),
+                                (west, here[2], north), (east, here[3], north)]), gnd["surfaces"][top]
+            if front >= 0 and row + 1 < gnd["height"]:
+                after = h[row + 1, column]
+                yield np.array([(west, here[2], north), (east, here[3], north),
+                                (west, after[0], north), (east, after[1], north)]), gnd["surfaces"][front]
+            if side >= 0 and column + 1 < gnd["width"]:
+                after = h[row, column + 1]
+                yield np.array([(east, here[3], north), (east, here[1], south),
+                                (east, after[2], north), (east, after[0], south)]), gnd["surfaces"][side]
+
+
+def draw(folder: str, gnd: dict, scene: dict, camera: Camera) -> Image.Image:
+    textures = Textures(os.path.join(folder, "textures"))
+    canvas = Canvas(int(WIDTH * camera.scale), int(HEIGHT * camera.scale))
+    shade = light(scene)
+    inner = np.array([(1, 1), (7, 1), (1, 7), (7, 7)], float)   # the lightmap's border repeats its neighbors
+
+    for points, (uvs, texture, lightmap) in ground_faces(gnd):
+        pixels = textures.get(gnd["textures"][texture]) if texture >= 0 else None
+        if pixels is None:
+            continue
+        screen = camera.project(points)
+        color = shade(points[:3])
+        for corners in ([0, 1, 2], [1, 3, 2]):
+            canvas.triangle(screen[corners], uvs[corners], pixels, color,
+                            (inner[corners], gnd["shadow"][lightmap], gnd["color"][lightmap]))
+
+    # water: a flat, rippled sheet over whatever lies below its level (heights grow downwards)
+    print("ground done", flush=True)
+    step = 1000
+    size = canvas.depth.shape
+    for top in range(0, size[0], step):
+        ys, xs = np.mgrid[top:min(top + step, size[0]), 0:size[1]]
+        level = -scene["water"]
+        upward = (HEIGHT / 2 * camera.scale - ys) / (CELL * camera.scale) + camera.up
+        north = (upward - level * math.cos(PITCH)) / math.sin(PITCH)
+        east = (xs - WIDTH / 2 * camera.scale) / (CELL * camera.scale) + camera.x
+        depth = level * math.sin(PITCH) - north * math.cos(PITCH)
+        band = canvas.depth[top:top + step]
+        wet = depth > band
+        ripple = (np.sin(east * 1.7 + np.sin(north * 0.9) * 2) * np.sin(north * 2.3 + np.sin(east * 0.6) * 2))
+        water = np.array(WATER_COLOR) + (ripple[..., None] * 7)
+        below = canvas.color[top:top + step]
+        seabed = np.isfinite(band)[..., None]
+        mixed = np.where(seabed, water * 0.82 + below * 0.18, water)
+        below[wet] = mixed[wet].clip(0, 255).astype(np.uint8)
+        band[wet] = depth[wet]
+    print("water done", flush=True)
+
+    models, missing = {}, set()
+    offset = np.array([gnd["width"], 0, gnd["height"]], float)
+    for name, position, rotation, scale in scene["models"]:
+        if name not in models:
+            path = find(os.path.join(folder, "models"), name)
+            models[name] = list(model_faces(read_rsm(path))) if path else None
+            if path is None:
+                missing.add(name)
+        if models[name] is None:
+            continue
+        rx, ry, rz = np.radians(rotation)
+        place = (translate(position + offset) @ linear(axis_angle(np.array([0, 0, 1.0]), rz))
+                 @ linear(axis_angle(np.array([1.0, 0, 0]), rx)) @ linear(axis_angle(np.array([0, 1.0, 0]), ry))
+                 @ linear(np.diag(scale)))
+        for texture, points, uvs in models[name]:
+            pixels = textures.get(texture)
+            if pixels is None:
+                missing.add(texture)
+                continue
+            world = apply(place, points)
+            canvas.triangle(camera.project(world), uvs, pixels, shade(world))
+    print(f"models done: {len(scene['models'])} placed, missing files: {sorted(missing) or 'none'}", flush=True)
+    return Image.fromarray(canvas.color).resize((WIDTH, HEIGHT), Image.LANCZOS)
+
+
+# ---------- walking ----------
+def walk_mask(width, height, heights, types, camera: Camera) -> np.ndarray:
+    """Which image pixels are ground one can walk on, from the .gat cells (the nearest wins)"""
+    camera = Camera(camera.x, camera.up, 1)
+    mask = np.zeros((HEIGHT, WIDTH), bool)
+    depth = np.full((HEIGHT, WIDTH), -np.inf, np.float32)
+    for y in range(height):
+        for x in range(width):
+            if types[y, x] != 0:
+                continue
+            h = heights[y, x]
+            screen = camera.project(np.array([(x, h[0], y), (x + 1, h[1], y), (x, h[2], y + 1), (x + 1, h[3], y + 1)], float))
+            for corners in ([0, 1, 2], [1, 3, 2]):
+                hit = raster(screen[corners], WIDTH, HEIGHT)
+                if hit is None:
+                    continue
+                rows, columns, inside, weights = hit
+                near = sum(w * z for w, z in zip(weights, screen[corners][:, 2]))
+                seen = inside & (near > depth[rows, columns])
+                depth[rows, columns][seen] = near[seen]
+                mask[rows, columns][seen] = True
+    return mask
+
+
+def tile_center(column: int, row: int):
+    return ORIGIN_X + (column - row) * TILE_WIDTH / 2, ORIGIN_Y + (column + row) * TILE_HEIGHT / 2
+
+
+def walkable_tiles(mask: np.ndarray, spawn) -> list:
+    """The tiles standing on walkable ground, connected to the spawn point"""
+    free = set()
+    for column in range(-50, 320):
+        for row in range(-50, 320):
+            x, y = tile_center(column, row)
+            if not (12 <= x < WIDTH - 12 and 12 <= y < HEIGHT - 12):
+                continue
+            probes = [(x, y), (x - 8, y), (x + 8, y), (x, y - 4), (x, y + 4)]
+            if sum(bool(mask[int(py), int(px)]) for px, py in probes) >= 4:
+                free.add((column, row))
+    start = min(free, key=lambda tile: math.dist(tile_center(*tile), spawn))
+    reached, queue = {start}, [start]
+    while queue:
+        column, row = queue.pop()
+        for step in ((column + 1, row), (column - 1, row), (column, row + 1), (column, row - 1)):
+            if step in free and step not in reached:
+                reached.add(step)
+                queue.append(step)
+    print(f"tiles: {len(reached)} reachable of {len(free)}")
+    return sorted(reached)
+
+
+def coordinates(value: str):
+    x, y = value.split(",")
+    return float(x), float(y)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder")
+    parser.add_argument("name")
+    parser.add_argument("--image", required=True)
+    parser.add_argument("--grid", required=True)
+    parser.add_argument("--spawn", type=coordinates, required=True)
+    parser.add_argument("--point", action="append", default=[], help="NAME=x,y in game coordinates")
+    args = parser.parse_args()
+
+    base = os.path.join(args.folder, args.name)
+    width, height, heights, types = read_gat(base + ".gat")
+    gnd, scene = read_gnd(base + ".gnd"), read_rsw(base + ".rsw")
+
+    # center the view on the walkable area
+    ys, xs = np.nonzero(types == 0)
+    upward = ys * math.sin(PITCH) - heights[ys, xs].mean(1) * math.cos(PITCH)
+    camera = Camera((xs.min() + xs.max() + 1) / 2, float(upward.min() + upward.max()) / 2, SAMPLING)
+
+    draw(args.folder, gnd, scene, camera).save(args.image, quality=86)
+
+    def pixel(x: float, y: float):
+        h = heights[int(y), int(x)].mean()
+        screen = Camera(camera.x, camera.up, 1).project(np.array([(x + 0.5, h, y + 0.5)]))[0]
+        return round(float(screen[0])), round(float(screen[1]))
+
+    mask = walk_mask(width, height, heights, types, camera)
+    spawn = pixel(*args.spawn)
+    points = {name: pixel(*coordinates(at)) for name, at in (each.split("=") for each in args.point)}
+    os.makedirs(os.path.dirname(args.grid), exist_ok=True)
+    with open(args.grid, "w", encoding="utf-8") as file:
+        json.dump({"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
+                   "spawn": spawn, "tiles": walkable_tiles(mask, spawn)}, file, separators=(",", ":"))
+    print("spawn", spawn, "points", points)
+
+
+if __name__ == "__main__":
+    main()

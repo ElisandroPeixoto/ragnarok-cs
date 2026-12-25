@@ -1,5 +1,7 @@
 # Mapas e navegação
 
+**Teste em andamento:** o seed troca todos os mapas do jogo por uma única cidade, `izlude`, desenhada a partir dos arquivos do cliente por `tools/render_ro_map.py` (imagem em `assets/maps/izlude.jpg`, palco de 4800×3600 e tiles em `backend/core/maps_data/izlude.json`). Sem monstros nem saídas. As seções abaixo descrevem os mapas originais; para voltar a eles, reverta o commit de Izlude e rode o seed.
+
 ## Rotas de mapa
 
 O frontend tem uma única rota `/map/:mapId` (React Router); qualquer mapa do banco funciona sem reiniciar nada, e o backend não precisa estar no ar na hora de carregar o app. A navegação usa `useNavigate()`; ao voltar de uma batalha o app vai para `/map/<mapa da caçada>`.

@@ -242,7 +242,7 @@ function MapScreen({ map }: { map: GameMap }) {
             {indoor
               ? <div className="indoor-picture">{map.town_image
                   ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}{actions}</div>
-              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} corner={actions}
+              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} detail={map.grid ? map.grid.width / 1200 : 1} corner={actions}
                          onTap={map.grid ? onTap : undefined} onHover={map.grid ? onHover : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
