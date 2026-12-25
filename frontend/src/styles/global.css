@@ -283,12 +283,16 @@ input[type="text"], .creation input, .quantity-card input {
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; background: var(--float); border: 1px solid var(--border-strong); font-size: 11px; cursor: pointer; }
 .zoom-buttons { display: flex; gap: 6px; }
 .round { width: 30px; height: 30px; border-radius: 50%; background: var(--float); border: 1px solid var(--border-strong); display: grid; place-items: center; cursor: pointer; padding: 0; }
-.sit-button { position: absolute; right: 10px; bottom: 10px; z-index: 1001; min-height: 34px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
-.sit-button:disabled { opacity: 0.5; cursor: default; }
+.map-actions { position: absolute; right: 10px; bottom: 10px; z-index: 1001; display: flex; align-items: center; gap: 8px; cursor: default; }
+.map-actions .pill { min-height: 34px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
+.map-actions .pill:disabled { opacity: 0.5; cursor: default; }
+.map-actions .hunt-button { border-color: var(--accent); color: var(--accent); }
 .indoor-picture { position: relative; height: 340px; display: grid; place-items: center; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); }
 .indoor-picture img { max-height: 100%; object-fit: contain; }
-.monster-list { display: flex; flex-wrap: wrap; gap: 10px; }
-.monster-card { display: flex; align-items: center; gap: 8px; width: 180px; height: 84px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; text-align: center; flex: 1 1 160px; max-width: 220px; }
+.monster-list { display: flex; flex-direction: column; }
+.monster-row { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; border-bottom: 1px solid var(--border); }
+.monster-row:last-child { border-bottom: 0; }
+.monster-row strong { flex: 1; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(200px, 40%), 1fr)); gap: 10px; }
 .cards.cols-3 { grid-template-columns: repeat(auto-fill, minmax(max(200px, 30%), 1fr)); }
 .area-body { display: flex; flex-direction: column; gap: 14px; }
@@ -487,12 +491,9 @@ input[type="text"], .creation input, .quantity-card input {
 .setting-row .btn { min-width: 120px; }
 
 /* the Hunt button and why it is off */
-.hunt-action { display: flex; align-items: center; gap: 10px; }
-.hunt-warning { font-size: 13px; color: var(--defeat); }
+.hunt-warning { font-size: 12px; color: var(--defeat); background: var(--float); padding: 4px 8px; border-radius: var(--radius-sm); }
 
 /* monster details */
-.monster-card { position: relative; }
-.monster-card .monster-info { flex: 1; }
 .monster-details { flex: none; padding: 4px; }
 .monster-details-body { display: flex; flex-direction: column; gap: 12px; min-width: min(300px, 76vw); }
 .monster-details-head { display: flex; align-items: center; gap: 14px; font-size: 14px; }

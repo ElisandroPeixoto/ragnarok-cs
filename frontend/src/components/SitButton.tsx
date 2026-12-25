@@ -22,7 +22,7 @@ export function SitButton({ disabled = false, onError }: {
   };
   const Icon = character.sitting ? PersonStanding : Armchair;
   return (
-    <button type="button" className="pill sit-button" disabled={disabled || busy} onClick={toggle}
+    <button type="button" className="pill" disabled={disabled || busy} onClick={toggle}
             onPointerDown={(event) => event.stopPropagation()}>
       <Icon size={16} aria-hidden />{character.sitting ? "Stand" : "Sit"}
     </button>

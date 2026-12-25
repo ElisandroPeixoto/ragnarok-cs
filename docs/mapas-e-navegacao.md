@@ -12,7 +12,7 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 - **Lugares** (`lib/places.ts`): `area` (só um rótulo no mapa), `building` (rota instantânea) e `exit` (rota com seta). `buildRoutes` ordena saídas, prédios e conexões sem marcador.
 - **Viagem**: não há espera. O personagem anda até a saída e, ao chegar, o cliente chama `POST /characters/{id}/travel`; o servidor valida a rota, move o personagem e a tela do mapa novo abre. Outra ordem no meio do caminho cancela a ida.
 - **NPCs**: `role = "vendor"` mostra **Buy** (apagado) e **Sell** (`dialogs/TradeDialog.tsx`: arraste ou toque nos itens para a venda; o total vem do servidor em `inventory/sell`). `role = "sailor"` abre o `dialogs/PortDialog.tsx` com os destinos e tarifas de `GET /ports`.
-- **Monsters nearby** e **Hunt**: um card por monstro (`MonsterSprite`, `spawn_rate` como subtítulo e um ícone **Details**, que abre o `MonsterDetailsDialog` com nível, EXP base, comportamento, HP, AP base, ataque, defesa, acerto, esquiva etc.) e o botão Hunt, que chama `POST /battles/` e navega para `/battle/{id}`. Ao voltar da batalha o mapa abre o pop up de resultado.
+- **Monsters nearby** (coluna da direita) e **Hunt** (no mapa): uma linha por monstro (nome, `spawn_rate` e um ícone **Details**, que abre o `MonsterDetailsDialog` com nível, EXP base, comportamento, HP, AP base, ataque, defesa, acerto, esquiva etc.) e o botão Hunt, que chama `POST /battles/` e navega para `/battle/{id}`. Ao voltar da batalha o mapa abre o pop up de resultado.
 - **Zonas**: só `safe` mostra rótulo ("Safe Zone"); as outras ficam só no banco.
 
 ## Caminhar no mapa
@@ -23,6 +23,7 @@ Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabu
 - Andar até o tile de uma saída faz a viagem (ou entra no prédio). A seta em "Routes" e o rótulo da saída fazem o mesmo.
 - Clicar num NPC leva o personagem até o lado dele e abre o que ele oferece (vender, navegar).
 - A câmera acompanha o personagem enquanto ele anda. Arrastar o mapa solta a câmera até o próximo comando de andar.
+- **Monstros no mapa** (`components/MapMonsters.tsx`): 10, divididos entre os monstros da região conforme a chance de aparecer. Nascem em tiles aleatórios e passeiam (os de IA `passive`, como a Pupa, ficam parados). São só enfeite: quem é enfrentado continua sendo sorteado pelo servidor no **Hunt**, botão ao lado do Sit. À direita, "Monsters nearby" lista nome, percentual e detalhes.
 - Andar levanta o personagem sentado. O botão **Sit**/**Stand** fica no canto inferior direito do mapa.
 - A posição dentro do mapa é só visual e fica no navegador (`localStorage` `rcs_map_pos_<id>`); o servidor guarda apenas o mapa. Ao chegar num mapa, o personagem aparece na saída que leva de volta ao anterior.
 - Prédios (Novice Academy) não têm imagem de mapa e continuam sem caminhada.

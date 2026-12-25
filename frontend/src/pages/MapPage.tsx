@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowUpRight, Compass, Building2, Info, PawPrint, Route as RouteIcon, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Compass, Building2, Info, PawPrint, Route as RouteIcon, ShieldCheck, Swords } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
-import { MonsterSprite } from "../components/SheetSprite";
 import { SitButton } from "../components/SitButton";
 import { TownMap } from "../components/TownMap";
 import { MapWalkLayer } from "../components/MapWalkLayer";
@@ -215,7 +214,17 @@ function MapScreen({ map }: { map: GameMap }) {
 
   const isSelected = (place: Place) => place.id === routeKey;
 
-  const sit = <SitButton disabled={walker.walking} onError={setError} />;
+  const actions = (
+    <div className="map-actions" onPointerDown={(event) => event.stopPropagation()}>
+      {map.monsters.length > 0 && !character!.armed && <span className="hunt-warning" role="status">No weapon equipped</span>}
+      <SitButton disabled={walker.walking} onError={setError} />
+      {map.monsters.length > 0 && (
+        <button type="button" className="pill hunt-button" onClick={hunt} disabled={!character!.armed}>
+          <Swords size={16} aria-hidden />Hunt
+        </button>
+      )}
+    </div>
+  );
   const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={setSailor} />);
 
   return (
@@ -227,33 +236,15 @@ function MapScreen({ map }: { map: GameMap }) {
             <TitleCard map={map} />
             {indoor
               ? <div className="indoor-picture">{map.town_image
-                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}{sit}</div>
-              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} corner={sit}
+                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}{actions}</div>
+              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} corner={actions}
                          onTap={map.grid ? onTap : undefined} onHover={map.grid ? onHover : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
+                                  monsters={map.monsters}
                                   preview={preview} onNpc={visit} />
                   ) : undefined}
                 </TownMap>}
-            {map.monsters.length > 0 && (
-              <Window title="Monsters nearby" icon={PawPrint} className="monsters"
-                      bodyClassName="monster-list"
-                      action={<div className="hunt-action">
-                        {!character!.armed && <span className="hunt-warning" role="status">No weapon equipped</span>}
-                        <Button kind="gold" onClick={hunt} disabled={!character!.armed}>Hunt</Button>
-                      </div>}>
-                {map.monsters.map((monster) => (
-                  <div key={monster.name} className="monster-card">
-                    <MonsterSprite sheet={monster.sheet} width={51} height={64} />
-                    <div className="monster-info"><strong>{monster.name}</strong><div>{monster.spawn_rate}%</div></div>
-                    <button type="button" className="icon-btn monster-details" title="Details" aria-label={`Details of ${monster.name}`}
-                            onClick={() => setMonsterDetails(monster)}>
-                      <Info size={18} />
-                    </button>
-                  </div>
-                ))}
-              </Window>
-            )}
           </div>
           <div className="map-right">
             {/* outdoors the NPCs are on the map itself; a building shows only its picture, so they are listed */}
@@ -262,6 +253,19 @@ function MapScreen({ map }: { map: GameMap }) {
                 {map.npcs.length
                   ? <div className="cards cols-3">{npcCards(map.npcs)}</div>
                   : <span className="muted">No one around</span>}
+              </Window>
+            )}
+            {map.monsters.length > 0 && (
+              <Window title="Monsters nearby" icon={PawPrint} className="monsters" bodyClassName="monster-list">
+                {map.monsters.map((monster) => (
+                  <div key={monster.name} className="monster-row">
+                    <strong>{monster.name}</strong><span className="muted">{monster.spawn_rate}%</span>
+                    <button type="button" className="icon-btn monster-details" title="Details" aria-label={`Details of ${monster.name}`}
+                            onClick={() => setMonsterDetails(monster)}>
+                      <Info size={18} />
+                    </button>
+                  </div>
+                ))}
               </Window>
             )}
             <Window title="Routes" icon={RouteIcon} bodyClassName="routes">

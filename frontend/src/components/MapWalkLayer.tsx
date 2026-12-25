@@ -3,7 +3,8 @@ import { assetUrl } from "../lib/format";
 import { useSheet } from "../lib/sheets";
 import type { Tile } from "../lib/tileWalk";
 import { tileToPixel } from "../pages/battle/model";
-import type { Character, MapGrid, Npc } from "../types";
+import type { Character, MapGrid, MapMonster, Npc } from "../types";
+import { MapMonsters } from "./MapMonsters";
 import { SIT_CLIP, STAND_CLIP } from "./SheetSprite";
 import type { Walker } from "./useWalker";
 
@@ -22,6 +23,7 @@ interface Props {
   walker: Walker;
   character: Character;
   npcs: Npc[];
+  monsters: MapMonster[];
   /** the walkable tile under the mouse, or tapped once on a touch screen */
   preview: Tile | null;
   onNpc: (npc: Npc) => void;
@@ -37,8 +39,8 @@ function diamond(path: Path2D, tile: Tile, grid: MapGrid): void {
   path.closePath();
 }
 
-/** The pointed tile, the NPCs and the character, over the town map. */
-export function MapWalkLayer({ grid, rect, walker, character, npcs, preview, onNpc }: Props) {
+/** The pointed tile, the NPCs, the monsters and the character, over the town map. */
+export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, preview, onNpc }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const hero = useRef<HTMLDivElement>(null);
   const sheet = useSheet(character.sheet);
@@ -110,6 +112,7 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, preview, onN
           </button>
         );
       })}
+      <MapMonsters monsters={monsters} spriteScale={SPRITE_SCALE} grid={grid} rect={rect} scale={scale} />
       {sheet && (
         <div ref={hero} className="map-hero" role="img" aria-label={character.name}
              style={{ backgroundImage: `url(${assetUrl(sheet.src)})` }} />

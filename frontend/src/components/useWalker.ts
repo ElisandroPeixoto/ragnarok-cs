@@ -9,7 +9,7 @@ interface Walk { path: Tile[]; times: number[]; started: number }
 
 /** The sprite's direction for a step, by where it goes on screen. `straight` is set when that is exactly up, down,
  *  left or right; `facing` is then the closest diagonal, for sheets without straight walks. */
-function heading([fromCol, fromRow]: Tile, [toCol, toRow]: Tile, before: string): { facing: string; straight?: string } {
+export function heading([fromCol, fromRow]: Tile, [toCol, toRow]: Tile, before: string): { facing: string; straight?: string } {
   const [dc, dr] = [toCol - fromCol, toRow - fromRow];
   const [across, down] = [dc - dr, dc + dr];
   const side = across > 0 ? "e" : across < 0 ? "w" : before.endsWith("w") ? "w" : "e";
