@@ -182,6 +182,15 @@ def behind_buildings(scene: dict, vertices: np.ndarray) -> np.ndarray:
     return mask
 
 
+def inside_area(x: float, z: float, corners: list) -> bool:
+    """Whether the point is inside the polygon of (x, z) corners"""
+    inside = False
+    for (ax, az), (bx, bz) in zip(corners, corners[1:] + corners[:1]):
+        if (az > z) != (bz > z) and x < ax + (z - az) / (bz - az) * (bx - ax):
+            inside = not inside
+    return inside
+
+
 def walkable_tiles(scene: dict, vertices: np.ndarray, spawn) -> list:
     """The tiles inside the playable area, on land, clear of trunks and buildings, connected to the spawn point"""
     limit = scene["limite"]
@@ -198,6 +207,11 @@ def walkable_tiles(scene: dict, vertices: np.ndarray, spawn) -> list:
             if abs(east) > limit or not -limit <= south <= limit - (0 if island else CANOPY):
                 continue
             if island and ground_height(scene, east, south) <= 0.2:
+                continue
+            # a scenery with cliffs says where one walks: inside any of the `livre` polygons
+            if "livre" in scene and (not any(inside_area(east, south, area) for area in scene["livre"])
+                                     # on a cliff face the guess of the ground does not fall back on the pixel
+                                     or abs(project(np.array([[east, ground_height(scene, east, south), south]]))[0][1] - y) > 6):
                 continue
             if any(left - BODY <= east <= right + BODY and top - BODY <= south <= bottom + BODY
                    for left, right, top, bottom in scene.get("blocos", [])):

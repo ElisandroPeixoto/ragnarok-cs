@@ -216,12 +216,12 @@ MAPS = {
     # the island around the academy, drawn by tools/render_scene.py; the Sailor waits by the boat
     "novice_island": {
         "name": "Novice Island", "level_range": "", "zone": "safe",
-        "about": "The island where the academy stands. A boat leaves from the beach.",
+        "about": "A rocky crag with the academy at its heart. A boat waits at the foot of the cliff.",
         "town_image": "maps/novice_island.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Port", "kind": "area", "icon": "port", "x": 0.54, "y": 0.77},
-            {"name": "Training Grounds", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.547,
+            {"name": "Port", "kind": "area", "icon": "port", "x": 0.5, "y": 0.775},
+            {"name": "Training Grounds", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.5,
              "target": "training_grounds", "direction": "North"},
         ],
         "npcs": [
