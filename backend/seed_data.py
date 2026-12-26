@@ -174,13 +174,13 @@ FIRST_MAP = "training_grounds"   # where new characters start (CharacterModel.cu
 MAPS = {
     # inside maps drawn from the client's files (tools/render_ro_map.py)
     "training_grounds": {
-        "name": "Training Grounds", "level_range": "", "zone": "safe",
+        "name": "Novice Academy", "level_range": "", "zone": "safe",
         "about": "Where new adventurers arrive.",
         "town_image": "maps/new_1-2_evt.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Reception", "kind": "area", "icon": "square", "x": 0.483, "y": 0.466},
-            {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.425,
+            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.425,
              "target": "training_grounds_1f",
              "direction": "North"},
             {"name": "Novice Island", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.56,
@@ -193,13 +193,13 @@ MAPS = {
         "navigation": ["training_grounds_1f", "novice_island"],
     },
     "training_grounds_1f": {
-        "name": "Training Grounds 1F", "level_range": "", "zone": "safe",
+        "name": "Novice Academy 1F", "level_range": "", "zone": "safe",
         "about": "The academy's ground floor: the auditorium, its pulpit and the cafeteria.",
         "town_image": "maps/iz_ac01.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Cafeteria", "kind": "area", "icon": "square", "x": 0.687, "y": 0.778},
-            {"name": "Training Grounds", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.809,
+            {"name": "Novice Academy", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.809,
              "target": "training_grounds",
              "direction": "South"},
             {"name": "Pulpit", "kind": "area", "icon": "square", "x": 0.428, "y": 0.188},
@@ -221,7 +221,7 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Port", "kind": "area", "icon": "port", "x": 0.5, "y": 0.775},
-            {"name": "Training Grounds", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.5,
+            {"name": "Novice Academy", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.5,
              "target": "training_grounds", "direction": "North"},
         ],
         "npcs": [
@@ -238,7 +238,7 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Training Post", "kind": "area", "icon": "square", "x": 0.57, "y": 0.6},
-            {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
+            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
              "target": "training_grounds_1f", "direction": "South"},
             {"name": "Training Clearing 2", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.2,
              "target": "training_clearing_2", "direction": "North"},

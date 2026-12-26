@@ -19,7 +19,7 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 
 Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabuleiro de batalha (tiles de 48×24 num palco de 1200×900 sobre a imagem; oito direções, com diagonais (sem cortar canto bloqueado); menor caminho na tela, em velocidade constante. O combate continua com quatro).
 
-- Clique num tile livre para andar até ele. Só o tile apontado pelo mouse fica marcado (a grade e o caminho não aparecem); no toque, o primeiro toque marca e o segundo anda.
+- Clique num tile livre para andar até ele. O mapa não marca o tile apontado nem mostra a grade ou o caminho; no toque, um toque já anda.
 - Andar até o tile de uma saída faz a viagem (ou entra no prédio). Os botões de rota, dentro do mapa abaixo do zoom, e o rótulo da saída fazem o mesmo: o personagem caminha até a saída e viaja.
 - Clicar num NPC leva o personagem até o lado dele e abre o que ele oferece (vender, navegar).
 - A câmera acompanha o personagem enquanto ele anda. Arrastar o mapa solta a câmera até o próximo comando de andar.
@@ -39,15 +39,15 @@ python tools/render_ro_map.py <pasta do mapa> iz_ac01 --image assets/maps/iz_ac0
 
 | id | Nome | Zona | Arquivo do cliente | Lugares | NPCs | Conecta com |
 |---|---|---|---|---|---|---|
-| `training_grounds` | Training Grounds | `safe` | `new_1-2_evt` | Reception (área); 1F (saída, North); Novice Island (saída, South) | Hostess | `training_grounds_1f`, `novice_island` |
-| `novice_island` | Novice Island | `safe` | `novice_island` (cenário 3D) | Port (área, junto ao barco); Training Grounds (North) | Sailor | `training_grounds` |
-| `training_grounds_1f` | Training Grounds 1F | `safe` | `iz_ac01` | Cafeteria e Pulpit (áreas); Training Grounds (South); Training Clearing (North) | Academy Vendor, Trainer (no púlpito) | `training_grounds`, `training_clearing` |
+| `training_grounds` | Novice Academy | `safe` | `new_1-2_evt` | Reception (área); 1F (saída, North); Novice Island (saída, South) | Hostess | `training_grounds_1f`, `novice_island` |
+| `novice_island` | Novice Island | `safe` | `novice_island` (cenário 3D) | Port (área, junto ao barco); Novice Academy (North) | Sailor | `training_grounds` |
+| `training_grounds_1f` | Novice Academy 1F | `safe` | `iz_ac01` | Cafeteria e Pulpit (áreas); Novice Academy (South); Training Clearing (North) | Academy Vendor, Trainer (no púlpito) | `training_grounds`, `training_clearing` |
 | `training_clearing` | Training Clearing | `hostile_passive` | `clareira` (cenário 3D) | Training Post (área); 1F (saída, South); Training Clearing 2 (North) | Trainer | `training_grounds_1f`, `training_clearing_2` |
 | `training_clearing_2` | Training Clearing 2 | `hostile_passive` | `campo` (cenário 3D) | Training Clearing (saída, South) | nenhum | `training_clearing` |
 
 Só os dois campos de treino têm monstros e o botão **Hunt**: a Training Clearing (Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e a Training Clearing 2 (Poring 60%, Wilow 30%, Picky 10%; imagem `clareira_2`, com trilha de barro, `--canopy 0 --spawn 27,50`; a cena vem da pasta `training_clearing_2` das sprites, com seu `gerar_cena.py`). Sobre a primeira: o acesso a ela fica acima e à direita do Trainer, no púlpito do 1F (chão liberado no `render_ro_map.py` com `--floor 1180,355,1485,450 --floor 1180,450,1310,510 --floor 1365,450,1485,510 --floor 1180,510,1485,640`). A imagem dela é desenhada por `tools/render_scene.py <pasta clareira> --image assets/maps/clareira.jpg --grid backend/core/maps_data/clareira.json`, a partir de `cena.json`, `cena.bin` e texturas; os troncos bloqueiam a passagem. A Novice Island é um rochedo com a Academia no centro, desenhada por `tools/render_scene.py <pasta ilha_inicial>/cena --image assets/maps/novice_island.jpg --grid backend/core/maps_data/novice_island.json --width 1600 --unit 5.5 --south 15 --spawn 10,100`; a cena vem de `gerar_cena.py`, na pasta `ilha_inicial` das sprites (`python gerar_cena.py <Sprites Ragnarok> <tools do projeto>`). Anda-se só no topo do rochedo, na escada e no píer onde está o barco (os polígonos `livre` da cena); o prédio, os troncos, as pedras da beirada, a parede do rochedo e o mar não são caminháveis. O Sailor oferece Izlude e Alberta, ainda sem mapa (`core/ports.py`).
 
-Todo personagem novo começa em `novice_island`, ao lado do barco (o `spawn` da grade; quem chega do Training Grounds aparece na porta da Academia). Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para `training_grounds`.
+Todo personagem novo começa em `novice_island`, ao lado do barco (o `spawn` da grade; quem chega do Novice Academy aparece na porta da Academia). Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para `training_grounds`.
 
 ## Telas internas (prédios)
 

@@ -13,11 +13,10 @@ const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers e
 export interface CameraTarget { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, corner, below, detail = 1, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, follow, corner, below, detail = 1, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
-  onHover?: (point: [number, number] | null) => void;
   follow?: CameraTarget;
   /** how many times larger than usual the map is (see lib/zoom.ts) */
   detail?: number;
@@ -42,7 +41,6 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
   const chasing = useRef(false);
   const followRef = useRef(follow);
   followRef.current = follow;
-  const mouse = useRef<{ clientX: number; clientY: number } | null>(null);
 
   useEffect(() => {
     if (follow?.moving) chasing.current = true;
@@ -70,10 +68,6 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // the map moves under a still mouse: the aimed tile is read again
-  useEffect(() => {
-    if (mouse.current) onHover?.(toImage(mouse.current));
-  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // the labels start hidden and, once asked for, hide again on their own
   const [showPlaces, setShowPlaces] = useState(false);
 
@@ -137,13 +131,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
   };
   const onPointerMove = (event: React.PointerEvent) => {
     const known = pointers.current.get(event.pointerId);
-    if (!known) { // no button down: the mouse is only passing over
-      if (event.pointerType === "mouse") {
-        mouse.current = { clientX: event.clientX, clientY: event.clientY };
-        onHover?.(toImage(event));
-      }
-      return;
-    }
+    if (!known) return; // no button down: the mouse is only passing over
     const { width, height } = sizeRef.current;
     if (pointers.current.size === 1) {
       const dx = event.clientX - known.x;
@@ -181,7 +169,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
 
   return (
     <div className="town-frame" ref={frame} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-         onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onPointerLeave={() => { mouse.current = null; onHover?.(null); }} onClick={onClick}>
+         onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       <img className="town-image" src={assetUrl(image)} alt="" draggable={false}
            style={{ left, top, width: imageWidth, height: imageHeight }} />
       {children?.({ left, top, width: imageWidth, height: imageHeight, frameWidth: width, frameHeight: height })}

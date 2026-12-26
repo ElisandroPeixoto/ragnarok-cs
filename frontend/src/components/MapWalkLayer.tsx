@@ -28,46 +28,14 @@ interface Props {
   portals: { id: number; name: string; tile: Tile }[];
   onPortal: (tile: Tile) => void;
   monsters: MapMonster[];
-  /** the walkable tile under the mouse, or tapped once on a touch screen */
-  preview: Tile | null;
   onNpc: (npc: Npc) => void;
 }
 
-function diamond(path: Path2D, tile: Tile, grid: MapGrid): void {
-  const [x, y] = tileToPixel(tile[0], tile[1], grid);
-  const [halfW, halfH] = [grid.tile_width / 2, grid.tile_height / 2];
-  path.moveTo(x, y - halfH);
-  path.lineTo(x + halfW, y);
-  path.lineTo(x, y + halfH);
-  path.lineTo(x - halfW, y);
-  path.closePath();
-}
-
-/** The pointed tile, the NPCs, the monsters and the character, over the town map. */
-export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, preview, onNpc, portals, onPortal }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+/** The NPCs, the monsters and the character, over the town map. */
+export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, onNpc, portals, onPortal }: Props) {
   const hero = useRef<HTMLDivElement>(null);
   const sheet = useSheet(character.sheet);
   const scale = rect.width / grid.width; // screen pixels per stage pixel
-
-  useEffect(() => {
-    const element = canvas.current!;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const [width, height] = [Math.round(rect.frameWidth * ratio), Math.round(rect.frameHeight * ratio)];
-    if (element.width !== width || element.height !== height) [element.width, element.height] = [width, height];
-    const context = element.getContext("2d")!;
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, width, height);
-    context.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * rect.left, ratio * rect.top);
-
-    // only the tile being aimed at is marked
-    if (preview) {
-      const path = new Path2D();
-      diamond(path, preview, grid);
-      context.fillStyle = "rgba(60,220,90,0.45)";
-      context.fill(path);
-    }
-  }, [grid, rect, scale, preview]);
 
   // the character: moved and animated by hand, so walking does not re-render the page
   useEffect(() => {
@@ -99,7 +67,6 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, pr
 
   return (
     <>
-      <canvas ref={canvas} className="map-tiles" />
       {portals.map((portal) => {
         const [x, y] = tileToPixel(portal.tile[0], portal.tile[1], grid);
         return <WarpPortal key={portal.id} name={portal.name} x={rect.left + x * scale} y={rect.top + y * scale} scale={scale}

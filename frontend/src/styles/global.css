@@ -270,7 +270,6 @@ input[type="text"], .creation input, .quantity-card input {
    frame and holds them still */
 .town-frame * { transition: none !important; }
 /* walking over the map (components/MapWalkLayer.tsx): sprites stack by their height on the map, labels stay above */
-.map-tiles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .map-hero { position: absolute; pointer-events: none; background-repeat: no-repeat; }
 .map-npc { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .map-npc img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: auto; }

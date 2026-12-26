@@ -109,7 +109,6 @@ function MapScreen({ map }: { map: GameMap }) {
   const characterId = character!.id;
 
   const walker = useWalker(map, characterId);
-  const [preview, setPreview] = useState<Tile | null>(null);
 
   /** Walking on the map stands a seated character up, as travelling and hunting do. */
   const walkTo = (tile: Tile) => {
@@ -169,18 +168,9 @@ function MapScreen({ map }: { map: GameMap }) {
   } : undefined;
 
   const tileAt = (x: number, y: number): Tile => pixelToTile(x * map.grid!.width, y * map.grid!.height, map.grid!);
-  const onTap = (x: number, y: number, touch: boolean) => {
+  const onTap = (x: number, y: number) => {
     const tile = tileAt(x, y);
-    if (!walker.free.has(`${tile[0]},${tile[1]}`)) return setPreview(null);
-    // on touch the first tap shows the path and the second walks it, as on the battle board
-    if (touch && !(preview && sameTile(preview, tile))) return setPreview(tile);
-    setPreview(null);
-    goTo(tile);
-  };
-  const onHover = (point: [number, number] | null) => {
-    const tile = point && tileAt(...point);
-    const next = tile && walker.free.has(`${tile[0]},${tile[1]}`) ? tile : null;
-    setPreview((current) => (current && next && sameTile(current, next) ? current : next));
+    if (walker.free.has(`${tile[0]},${tile[1]}`)) goTo(tile);
   };
 
   /** Walks up to the NPC and then does what it offers. */
@@ -245,11 +235,11 @@ function MapScreen({ map }: { map: GameMap }) {
               ? <div className="indoor-picture">{map.town_image
                   ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="town-controls">{routeList}</div>{actions}</div>
               : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} detail={map.grid ? map.grid.width / 1200 : 1} corner={actions} below={routeList}
-                         onTap={map.grid ? onTap : undefined} onHover={map.grid ? onHover : undefined}>
+                         onTap={map.grid ? onTap : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
                                   monsters={map.monsters} portals={portals} onPortal={goTo}
-                                  preview={preview} onNpc={visit} />
+                                  onNpc={visit} />
                   ) : undefined}
                 </TownMap>}
           </div>

@@ -120,7 +120,7 @@ Função: `destroy_item`. Status: **200** ou **404** (`Character not found` / `I
 Função: `get_maps`. Status: **200**. Resposta: lista de `MapSchemaSummary`.
 
 ```json
-[ { "id": "training_grounds", "name": "Training Grounds" },
+[ { "id": "training_grounds", "name": "Novice Academy" },
   { "id": "training_field_1", "name": "Training Field 1" } ]
 ```
 
@@ -143,7 +143,7 @@ A consulta carrega de forma antecipada (`selectinload`) os NPCs, os lugares (com
   "about": "...",
   "zone": "hostile_passive",
   "places": [
-    { "id": 18, "name": "Training Grounds", "kind": "area", "icon": "training",
+    { "id": 18, "name": "Novice Academy", "kind": "area", "icon": "training",
       "x": 0.3, "y": 0.66, "direction": null, "target": null },
     { "id": 19, "name": "Academy Square", "kind": "exit", "icon": "exit",
       "x": 0.63, "y": 0.9, "direction": "Southeast",
