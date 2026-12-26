@@ -416,7 +416,10 @@ input[type="text"], .creation input, .quantity-card input {
 .skill-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .skill-card:disabled { opacity: 0.4; cursor: default; }
 .skill-card.unlearned .skill-icon { filter: grayscale(1); opacity: 0.6; }
-.skills-page { max-width: 900px; width: 100%; }
+.skills-page, .party-page { max-width: 900px; width: 100%; }
+.party-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.party-row { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--inner); }
+.party-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .skill-rows { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .skill-row { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--inner); }
 .skill-row.unlearned .skill-icon { filter: grayscale(1); opacity: 0.6; }

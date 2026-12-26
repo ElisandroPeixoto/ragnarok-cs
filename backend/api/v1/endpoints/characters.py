@@ -8,7 +8,8 @@ from models.battle_record_model import BattleRecordModel
 from schemas.battle_record_schema import BattleRecordSchema
 from core.battle_history import RECORDS_KEPT
 from models.maps_model import MapModel
-from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes, CharacterSkillLevels
+from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes, CharacterSkillLevels, CharacterParty
+from core.party import MAX_COMPANIONS
 from core import skills as skill_rules
 from core import attributes as rules
 from core.deps import get_session
@@ -121,6 +122,26 @@ async def put_skills(character_id: int, body: CharacterSkillLevels, db: AsyncSes
     return await db.get(CharacterModel, character_id, populate_existing=True)
 
 
+# PUT Character party
+"""The companions of this character's hunts (up to MAX_COMPANIONS other characters). Unfinished hunts are abandoned"""
+@router.put("/{character_id}/party", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def put_party(character_id: int, body: CharacterParty, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    members = list(dict.fromkeys(body.members))
+    if len(members) > MAX_COMPANIONS:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=f"A party has at most {MAX_COMPANIONS + 1} characters")
+    for member_id in members:
+        if member_id == character_id or await db.get(CharacterModel, member_id) is None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown party member")
+    battle_engine.discard_for(character_id)
+    character.party = members
+    await db.commit()
+    return await db.get(CharacterModel, character_id, populate_existing=True)
+
+
 # DELETE Character
 """Delete a character by ID"""
 @router.delete("/{character_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -132,6 +153,11 @@ async def delete_character(character_id: int, db: AsyncSession = Depends(get_ses
     await db.execute(delete(CharacterItemModel).where(CharacterItemModel.character_id == character_id))
     await db.execute(delete(BattleRecordModel).where(BattleRecordModel.character_id == character_id))
     await db.delete(character)
+    battle_engine.discard_for(character_id)
+    # out of every party too: the database may give the id to a new character
+    for other in (await db.execute(select(CharacterModel))).scalars().unique().all():
+        if character_id in (other.party or []):
+            other.party = [member for member in other.party if member != character_id]
     await db.commit()
 
 

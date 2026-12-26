@@ -25,6 +25,10 @@ class CharacterAttributes(BaseModel):
     luk: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
 
 
+class CharacterParty(BaseModel):
+    members: list[int]
+
+
 class CharacterSkillLevels(BaseModel):
     levels: dict[str, int]
 
@@ -64,6 +68,7 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     stats: dict[str, float]     # derived values (core/attributes.py)
     skills: list[CharacterSkill] = []
     skill_points: int           # still free to spend
+    party: list[int] = []       # the companions' ids
     sheet: str | None = None    # "<body sheet>+<head sheet>" (core/sprites.py)
     head: str | None = None     # the head sheet alone, for the face pictures
     gender: str = "male"

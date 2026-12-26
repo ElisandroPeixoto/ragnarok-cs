@@ -3,7 +3,7 @@ import { LogOut, Play, ScrollText, Timer, Zap } from "lucide-react";
 import { HeadAvatar, MonsterSprite } from "../../components/SheetSprite";
 import { Button } from "../../components/ui";
 import { assetUrl } from "../../lib/format";
-import { usableAp } from "../../lib/ap";
+import { skillOf, usableAp } from "../../lib/ap";
 import type { BattleUnit, LogEntry, Skill } from "../../types";
 import type { Ui } from "./useBattle";
 
@@ -65,13 +65,15 @@ export function UnitsPanel({ ui }: { ui: Ui }) {
 export function SkillsPanel({ ui, selected, enabled, onSelect }: {
   ui: Ui; selected: string | null; enabled: boolean; onSelect: (name: string) => void;
 }) {
-  const hero = ui.units.hero;
+  const current = ui.units[ui.currentUnit];
+  const hero = current?.team === "player" ? current : ui.units.hero;
+  const party = Object.values(ui.units).filter((unit) => unit.team === "player").length > 1;
   return (
     <div className="panel skills-panel">
-      <PanelHeader icon={Zap} title="Skills" note={<strong className="ap-note">AP: {hero.ap}{hero.bonus_ap ? <span className="bonus-ap"> +{hero.bonus_ap}</span> : null}</strong>} />
+      <PanelHeader icon={Zap} title={party ? `Skills · ${hero.name}` : "Skills"} note={<strong className="ap-note">AP: {hero.ap}{hero.bonus_ap ? <span className="bonus-ap"> +{hero.bonus_ap}</span> : null}</strong>} />
       <div className="skill-list">
         {hero.skills.map((name, index) => {
-          const skill: Skill = ui.state.skills[name];
+          const skill: Skill = skillOf(ui.state, hero, name);
           const usable = enabled && usableAp(hero, skill) >= skill.ap_cost;
           return (
             <button key={name} className={`skill-card ${selected === name ? "selected" : ""}`} disabled={!usable}

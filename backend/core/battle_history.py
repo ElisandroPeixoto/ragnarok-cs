@@ -11,14 +11,14 @@ from core import battle_engine as engine
 RECORDS_KEPT = 10
 
 
-def attack_stats(log: list[dict], hero_name: str) -> dict:
+def attack_stats(log: list[dict], hero_names: set[str]) -> dict:
     """How many attacks each side made, and how they went (the log's "attack" entries)"""
     stats = {"hero_hits": 0, "hero_misses": 0, "hero_criticals": 0,
              "monster_hits": 0, "monster_misses": 0, "monster_criticals": 0}
     for entry in log:
         if entry["kind"] != "attack":
             continue
-        side = "hero" if entry.get("actor") == hero_name else "monster"
+        side = "hero" if entry.get("actor") in hero_names else "monster"
         if entry.get("miss"):
             stats[f"{side}_misses"] += 1
         else:
@@ -44,10 +44,10 @@ async def record_battle(db: AsyncSession, battle: engine.Battle, outcome: str, e
         map_name=game_map.name if game_map else battle.map_id, outcome=outcome, rounds=battle.round,
         duration=int(time.monotonic() - battle.created), damage_dealt=sum(m["damage"] for m in monsters),
         damage_taken=battle.damage_taken, exp_gained=exp_gained, exp_lost=exp_lost, level_up=level_up,
-        hp_start=hero["hp"] + battle.damage_taken, hp_end=hero["hp"],   # nothing heals during a hunt
+        hp_start=hero["hp_start"], hp_end=hero["hp"],   # the leader's; the damage numbers are the whole party's
         monsters=monsters,
         drops=[{"name": d["name"], "icon": d["icon"], "amount": d["amount"]} for d in (drops or [])],
-        stats=attack_stats(battle.log, hero["name"]), log=list(battle.log),
+        stats=attack_stats(battle.log, {unit["name"] for unit in battle.heroes()}), log=list(battle.log),
     ))
     await db.flush()
     keep = (await db.execute(select(BattleRecordModel.id).where(BattleRecordModel.character_id == battle.character_id)

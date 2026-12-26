@@ -32,6 +32,7 @@ class CharacterModel(DBBaseModel):
     stat_luk: int = Column(Integer, nullable=False, default=1)
     # skill name -> level, only the learned ones (core/skills.py); the free points follow from the level
     skill_levels: dict = Column(JSON, nullable=False, default=dict)
+    party: list = Column(JSON, nullable=False, default=list)   # ids of the companions (core/party.py)
     max_sp: int = Column(Integer, nullable=False, default=10)
     gender: str = Column(String(10), nullable=False, default="male")
     hair: int = Column(Integer, nullable=False, default=1)           # the head sheet: <hair>_<gender>

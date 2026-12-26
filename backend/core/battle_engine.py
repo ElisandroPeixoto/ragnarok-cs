@@ -94,7 +94,8 @@ class Battle:
     settled: bool = False
     background_image: str | None = None                   # the map's picture, faded behind the battle screen
     events: list = field(default_factory=list)            # events of the action being processed
-    walls: list = field(default_factory=list)             # Fire Wall tiles: {"col", "row", "until", "damage"}
+    walls: list = field(default_factory=list)             # Fire Wall tiles: {"col", "row", "until", "damage", "caster"}
+    members: set = field(default_factory=set)             # the ids of the characters fighting
 
     # ----- getters -----
     @property
@@ -110,6 +111,9 @@ class Battle:
             if unit["hp"] > 0 and unit["col"] == col and unit["row"] == row:
                 return unit_id
         return None
+
+    def heroes(self) -> list[dict]:
+        return [unit for unit in self.units.values() if unit["team"] == "player"]
 
     def hero_turn(self) -> bool:
         return self.winner is None and self.current_unit()["team"] == "player"
@@ -133,13 +137,20 @@ def _place_unit(unit: dict, taken: set) -> bool:
     return True
 
 
-def new_battle(character_id: int, map_id: str, hero: dict, skills: dict, monsters: list[dict]) -> Battle:
-    """The hero plus the hunt's monsters (already rolled), each on a random free tile of its side."""
-    units = {"hero": copy.deepcopy(hero)}
+def new_battle(character_id: int, map_id: str, heroes: list[dict], skills: dict, monsters: list[dict]) -> Battle:
+    """The party (the character in use first) plus the hunt's monsters (already rolled), each on a random free tile of
+    its side. The heroes play first, one at a time: `hero` is the leader, `hero_2`... the companions."""
+    units = {}
     battle = Battle(character_id=character_id, map_id=map_id, units=units, skills=skills)
     taken = set(BLOCKED)
-    _place_unit(units["hero"], taken)
-    battle.turn_order = ["hero"]
+    for number, hero in enumerate(heroes, start=1):
+        unit_id = "hero" if number == 1 else f"hero_{number}"
+        units[unit_id] = copy.deepcopy(hero)
+        units[unit_id].update(ap=0, bonus_ap=0, ap_cap=max(rules.AP_CAP, units[unit_id]["max_ap"]),
+                              hp_start=units[unit_id]["hp"])
+        _place_unit(units[unit_id], taken)
+        battle.turn_order.append(unit_id)
+        battle.members.add(units[unit_id].get("character_id", character_id))
     for number, monster in enumerate(monsters, start=1):
         unit = copy.deepcopy(monster)
         if not _place_unit(unit, taken):
@@ -149,8 +160,7 @@ def new_battle(character_id: int, map_id: str, hero: dict, skills: dict, monster
         battle.turn_order.append(unit_id)
         battle.monster_names[unit_id] = unit["name"]
         battle.monster_damage[unit_id] = 0
-    units["hero"].update(ap=0, bonus_ap=0)   # the refill adds to what is left
-    _refill_ap(units["hero"])
+    _refill_ap(units["hero"])   # the others are filled when their first turn comes
     battle.turn_deadline = time.monotonic() + TURN_DURATION
     return battle
 
@@ -158,7 +168,7 @@ def new_battle(character_id: int, map_id: str, hero: dict, skills: dict, monster
 def discard_for(character_id: int) -> None:
     """Drops the character's unfinished hunts, so that an old one can no longer touch their HP"""
     for battle_id, battle in list(BATTLES.items()):
-        if battle.character_id == character_id and battle.winner is None:
+        if battle.winner is None and (battle.character_id == character_id or character_id in battle.members):
             del BATTLES[battle_id]
 
 
@@ -316,6 +326,11 @@ def _bonus(unit: dict, name: str) -> int:
     return unit.get("bonus", {}).get(name, skill_rules.bonus_at(name, 1))
 
 
+def skill_of(battle: Battle, unit: dict, name: str) -> dict | None:
+    """The skill as this unit uses it: each hero has its own levels"""
+    return unit.get("skill_data", {}).get(name) or battle.skills.get(name)
+
+
 def area_targets(battle: Battle, caster_id: str) -> list[str]:
     """Living enemies on the tiles around the caster"""
     caster = battle.units[caster_id]
@@ -373,7 +388,7 @@ def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str
         return False, "not this unit's turn"
     attacker = battle.units[attacker_id]
     target = battle.units.get(target_id)
-    skill = battle.skills.get(skill_name)
+    skill = skill_of(battle, attacker, skill_name)
     if skill is None or skill_name not in attacker.get("skills", []):
         return False, "unit does not know this skill"
     kind = skill.get("target", "enemy")
@@ -411,7 +426,8 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
     ok, reason = can_attack(battle, attacker_id, target_id, skill_name)
     if not ok:
         return {"ok": False, "reason": reason}
-    attacker, skill = battle.units[attacker_id], battle.skills[skill_name]
+    attacker = battle.units[attacker_id]
+    skill = skill_of(battle, attacker, skill_name)
     spend_ap(attacker, skill["ap_cost"], skill_name)
     if skill_name in skill_rules.EFFECT_SKILLS:
         _apply_effect(battle, attacker_id, target_id, skill_name)
@@ -441,7 +457,7 @@ def _face(attacker: dict, target: dict) -> None:
 def _apply_effect(battle: Battle, caster_id: str, target_id: str, skill_name: str) -> None:
     caster, target = battle.units[caster_id], battle.units[target_id]
     target.setdefault("effects", {})[skill_name] = battle.round + skill_rules.DURATION   # the round it is gone
-    bonus = battle.skills[skill_name].get("bonus") or skill_rules.bonus_at(skill_name, 1)
+    bonus = skill_of(battle, caster, skill_name).get("bonus") or skill_rules.bonus_at(skill_name, 1)
     target.setdefault("bonus", {})[skill_name] = bonus
     _face(caster, target)
     if skill_name == "Safety Wall":
@@ -463,7 +479,8 @@ def _raise_wall(battle: Battle, caster_id: str, tile: tuple[int, int], skill_nam
     tiles = [(tile[0] + side[0] * n, tile[1] + side[1] * n) for n in width]
     tiles = [each for each in tiles if inside(*each) and each not in BLOCKED and battle.unit_at(*each) is None]
     battle.walls = [wall for wall in battle.walls if (wall["col"], wall["row"]) not in tiles]
-    battle.walls += [{"col": col, "row": row, "until": until, "damage": battle.skills[skill_name]["damage"]}
+    battle.walls += [{"col": col, "row": row, "until": until, "damage": skill_of(battle, caster, skill_name)["damage"],
+                      "caster": caster_id}
                      for col, row in tiles]
     caster["facing"] = facing_for(delta_col, delta_row) or caster["facing"]
     entry = battle.add_log("skill", actor=caster["name"], skill=skill_name, target=None)
@@ -476,15 +493,16 @@ def wall_tiles(battle: Battle) -> list[list[int]]:
 
 
 def _burn(battle: Battle, target_id: str, wall: dict) -> None:
-    hero, target = battle.units["hero"], battle.units[target_id]
+    hero, target = battle.units[wall["caster"]], battle.units[target_id]
     damage = roll_spell(hero, target, wall["damage"])
-    _hurt(battle, "hero", target_id, "Fire Wall", damage, False, False, ambient=True)
+    _hurt(battle, wall["caster"], target_id, "Fire Wall", damage, False, False, ambient=True)
     _check_end(battle)
 
 
 def _strike(battle: Battle, attacker_id: str, target_id: str, skill_name: str, first: bool = True) -> None:
     """One hit (the AP is already paid); `first` marks the chosen target of a skill that hits several"""
-    attacker, target, skill = battle.units[attacker_id], battle.units[target_id], battle.skills[skill_name]
+    attacker, target = battle.units[attacker_id], battle.units[target_id]
+    skill = skill_of(battle, attacker, skill_name)
     blocked = False
     if skill_name in skill_rules.SPELLS:
         damage, miss, critical = roll_spell(attacker, target, skill["damage"]), False, False
@@ -526,7 +544,8 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
         entries.append(battle.add_log("defeat", target=target["name"]))
         if attacker["team"] == "player" and target["team"] == "enemy":
             battle.kills.append(target["name"])
-            entries.append(battle.add_log("exp", actor=attacker["name"], exp=target.get("exp_reward", 0)))
+            if len(battle.heroes()) == 1:   # a party splits the EXP: the result shows each one's share
+                entries.append(battle.add_log("exp", actor=attacker["name"], exp=target.get("exp_reward", 0)))
     battle.events.append({
         "type": "attack", "attacker": attacker_id, "target": target_id, "skill": skill_name,
         "damage": damage, "miss": miss, "critical": critical, "from_player": attacker["team"] == "player", "dead": dead,
@@ -539,7 +558,8 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
 
 def attack_tiles(battle: Battle, unit_id: str, skill_name: str) -> list[tuple[int, int]]:
     """Tiles the skill reaches from the unit's position (the client highlights them)."""
-    unit, skill = battle.units[unit_id], battle.skills[skill_name]
+    unit = battle.units[unit_id]
+    skill = skill_of(battle, unit, skill_name)
     kind = skill.get("target", "enemy")
     if skill_name in skill_rules.SPELLS:
         tiles = [(col, row) for col in range(COLUMNS) for row in range(ROWS)
@@ -636,7 +656,7 @@ def end_hero_turn(battle: Battle) -> list[dict]:
     """The hero passes (or the clock ran out): the monsters play, then the hero's next turn starts. Returns the events."""
     battle.events = []
     if battle.winner is None and battle.hero_turn():
-        _end_turn(battle)
+        _end_turn(battle)   # the next hero, or the monsters
         _run_enemies(battle)
     events, battle.events = battle.events, []
     _restart_clock(battle, events)
@@ -657,10 +677,11 @@ def hero_action(battle: Battle, action: str, **params) -> list[dict]:
     if time.monotonic() > battle.turn_deadline + TURN_GRACE:
         raise BattleError("turn expired", 409)
     battle.events = []
+    actor = battle.current_unit_id
     if action == "move":
-        result = perform_move(battle, "hero", params["col"], params["row"])
+        result = perform_move(battle, actor, params["col"], params["row"])
     else:
-        result = perform_attack(battle, "hero", params["target_id"], params["skill"])
+        result = perform_attack(battle, actor, params["target_id"], params["skill"])
     events, battle.events = battle.events, []
     if not result["ok"]:
         raise BattleError(result["reason"])
@@ -828,9 +849,10 @@ def snapshot(battle: Battle, sheets: dict | None = None) -> dict:
         "reachable": {}, "attack_tiles": {}, "walls": wall_tiles(battle),
     }
     if battle.hero_turn():
-        hero = battle.units["hero"]
+        actor = battle.current_unit_id
+        hero = battle.units[actor]
         state["reachable"] = {f"{col},{row}": [list(tile) for tile in path]
-                              for (col, row), path in reachable_tiles(battle, "hero").items()}
-        state["attack_tiles"] = {name: [list(tile) for tile in attack_tiles(battle, "hero", name)]
+                              for (col, row), path in reachable_tiles(battle, actor).items()}
+        state["attack_tiles"] = {name: [list(tile) for tile in attack_tiles(battle, actor, name)]
                                  for name in hero["skills"]}
     return state

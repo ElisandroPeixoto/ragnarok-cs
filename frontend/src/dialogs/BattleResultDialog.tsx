@@ -17,6 +17,22 @@ function DropRow({ drop, lost }: { drop: Drop; lost?: boolean }) {
   );
 }
 
+/** What each companion got (or lost) */
+function Party({ party }: { party: BattleResult["party"] }) {
+  if (!party.length) return null;
+  return (
+    <>
+      <div>Party</div>
+      <div className="indent">
+        {party.map((member) => (
+          <Row key={member.name} small label={`${member.name}${member.fallen ? " (fallen)" : ""}`}
+               value={member.lost ? `-${member.lost} EXP` : `+${member.gained} EXP${member.level_up ? ` · Level ${member.level_up}` : ""}`} />
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** Pop up shown on the map after a battle (the backend worked out every number). */
 export function BattleResultDialog({ result, onClose }: { result: BattleResult; onClose: () => void }) {
   const { victory } = result;
@@ -36,6 +52,7 @@ export function BattleResultDialog({ result, onClose }: { result: BattleResult; 
           <>
             <Row label="EXP gained" value={`+${result.exp_gained}`} color="var(--victory)" />
             {result.level_up && <Row label="Level up" value={`Level ${result.level_up}`} color="var(--victory)" />}
+            <Party party={result.party} />
             <hr />
             <div>Items</div>
             <div className="indent">
@@ -50,7 +67,12 @@ export function BattleResultDialog({ result, onClose }: { result: BattleResult; 
               </>
             )}
           </>
-        ) : <Row label="EXP lost" value={`-${result.exp_lost}`} color="var(--defeat)" />}
+        ) : (
+          <>
+            <Row label="EXP lost" value={`-${result.exp_lost}`} color="var(--defeat)" />
+            <Party party={result.party} />
+          </>
+        )}
       </div>
     </Dialog>
   );

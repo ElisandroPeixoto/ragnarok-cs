@@ -41,6 +41,8 @@ export interface Character {
   stats: CharacterStats;
   skills: CharacterSkill[];
   skill_points: number;
+  /** the companions' ids */
+  party: number[];
   zeny: number;
   current_map: string;
   current_map_id: string;
@@ -256,6 +258,8 @@ export interface BattleUnit {
   /** ASPD charge towards the next extra AP, out of 50 */
   ap_charge?: number;
   skills: string[];
+  /** a hero's own skills at its levels; what is not here is in BattleState.skills */
+  skill_data?: Record<string, Skill>;
   /** skill name -> the round the effect is gone */
   effects?: Record<string, number>;
   col: number;
@@ -370,6 +374,8 @@ export interface BattleResult {
   level_up: number | null;
   drops: Drop[];
   drops_lost: Drop[];
+  /** the companions' share */
+  party: { name: string; gained: number; lost: number; fallen: boolean; level_up: number | null }[];
   character: Character;
 }
 

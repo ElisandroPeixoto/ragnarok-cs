@@ -1,4 +1,4 @@
-import { usableAp } from "../../lib/ap";
+import { skillOf, usableAp } from "../../lib/ap";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
@@ -44,10 +44,14 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
   const heroTurn = !!ui && !ui.winner && ui.units[ui.currentUnit]?.team === "player";
   const canAct = heroTurn && !ui!.locked;
 
+  // whoever of the party is playing (between turns, the leader)
+  const hero = ui ? (heroTurn ? ui.units[ui.currentUnit] : ui.units.hero) : null;
+  useEffect(() => setSelected(null), [ui?.currentUnit]);
+
   const selectSkill = useCallback((name: string) => {
-    if (!ui || !canAct || usableAp(ui.units.hero, ui.state.skills[name]) < ui.state.skills[name].ap_cost) return;
+    if (!ui || !hero || !canAct || usableAp(hero, skillOf(ui.state, hero, name)) < skillOf(ui.state, hero, name).ap_cost) return;
     setSelected((current) => (current === name ? null : name));
-  }, [ui, canAct]);
+  }, [ui, hero, canAct]);
 
   const onEndTurn = useCallback(() => { if (canAct) { setSelected(null); endTurn(); } }, [canAct, endTurn]);
 
@@ -58,12 +62,12 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
       if (event.target instanceof Element && event.target.closest("input, textarea")) return;
       if (event.code === "Space") { event.preventDefault(); onEndTurn(); return; }
       const index = SKILL_KEYS.indexOf(event.key.toUpperCase());
-      const skills = ui.units.hero.skills;
+      const skills = hero?.skills ?? [];
       if (index >= 0 && index < skills.length) selectSkill(skills[index]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ui, onEndTurn, selectSkill]);
+  }, [ui, hero, onEndTurn, selectSkill]);
 
   const leave = () => {
     if (ui?.winner) return; // the battle already ended and is going back to the map by itself
@@ -74,9 +78,10 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
   const attackTiles = useMemo(() => (selected && canAct ? ui!.state.attack_tiles[selected] ?? [] : null), [selected, canAct, ui]);
 
   // area and self skills are cast by clicking any highlighted tile
-  const selfCast = !!selected && ["self", "area"].includes(ui?.state.skills[selected]?.target ?? "");
+  const target = selected && ui && hero ? skillOf(ui.state, hero, selected)?.target : undefined;
+  const selfCast = target === "self" || target === "area";
 
-  const groundCast = !!selected && ui?.state.skills[selected]?.target === "ground";
+  const groundCast = target === "ground";
 
   if (error) return <Centered><p>{error}</p><Button onClick={() => leaveTo(mapId)}>Back</Button></Centered>;
   if (!ui) return <Centered><Spinner /></Centered>;

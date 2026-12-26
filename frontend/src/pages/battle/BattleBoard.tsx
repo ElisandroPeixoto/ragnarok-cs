@@ -246,7 +246,9 @@ function BattleBoardView(props: Props) {
         const base = new Path2D();
         diamond(base, pos[0], pos[1], board, 4);
         context.globalAlpha = 0.45; context.fillStyle = color; context.fill(base);
-        context.globalAlpha = 1; context.strokeStyle = color; context.lineWidth = 3; context.stroke(base);
+        // the one playing, in a party, gets a white rim
+        context.globalAlpha = 1; context.strokeStyle = unit.id === p.currentUnit && unit.team !== "enemy" ? "#fff" : color;
+        context.lineWidth = 3; context.stroke(base);
       }
       for (const { unit, pos } of visuals) {
         const sheet = p.model.current.sheets[unit.sheet];

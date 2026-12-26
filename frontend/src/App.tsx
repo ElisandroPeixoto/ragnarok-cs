@@ -8,6 +8,7 @@ import Start from "./pages/Start";
 const CharSelection = lazy(() => import("./pages/CharSelection"));
 const CharCreation = lazy(() => import("./pages/CharCreation"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Party = lazy(() => import("./pages/Party"));
 const Skills = lazy(() => import("./pages/Skills"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const BattleHistory = lazy(() => import("./pages/BattleHistory"));
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/characters" element={<CharSelection />} />
         <Route path="/characters/new" element={<CharCreation />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/party" element={<Party />} />
         <Route path="/skills" element={<Skills />} />
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/battles" element={<BattleHistory />} />

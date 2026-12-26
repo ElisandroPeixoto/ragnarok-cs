@@ -34,28 +34,50 @@ async def drop_items(db: AsyncSession, character_id: int, killed: list[MonsterMo
     return drops, drops_lost
 
 
-async def settle_hunt(db: AsyncSession, character: CharacterModel, victory: bool, kills: list[str]) -> dict:
-    """Victory: the EXP of every monster killed (by level difference), level-ups and the drops. Defeat: -20% of the
-    EXP accumulated in the current level (the level never drops) and nothing for the kills.
-    Returns {"gained", "lost", "drops", "drops_lost", "level_before"}; the character is already updated."""
+def _apply(character: CharacterModel, gained: int, died_hunt: bool) -> int:
+    """Adds the EXP and levels up, or takes the death penalty. Returns the EXP lost."""
     level_before = character.level
-    gained, drops, drops_lost = 0, [], []
-    if victory:
-        monsters = {}
-        for name in set(kills):
-            monsters[name] = (await db.execute(select(MonsterModel).where(MonsterModel.name == name))).scalar_one()
-        gained = sum(exp_gain(character.level, monsters[name].level, monsters[name].base_exp) for name in kills)
-        drops, drops_lost = await drop_items(db, character.id, [monsters[name] for name in kills])
     total = min(character.exp + gained, MAX_EXP)
     level = level_for_exp(total)
     lost = 0
-    if not victory:
+    if died_hunt:
         progress = exp_progress(level, total)
         lost = progress - exp_after_death(progress)
     character.exp = total - lost
     character.level = level
     if level > level_before:
         character.hp = character.max_hp   # a level up fills the HP (max HP follows the new level)
+    return lost
+
+
+async def settle_hunt(db: AsyncSession, fighters: list[tuple[CharacterModel, bool]], victory: bool,
+                      kills: list[str]) -> dict:
+    """`fighters`: (character, still standing), the leader first. Victory: the EXP of every monster killed (by level
+    difference), split between those standing, with level-ups; the drops go to the leader. The fallen of a won hunt
+    neither gain nor lose. Defeat: everyone loses 20% of the EXP accumulated in the current level (the level never
+    drops). Returns the leader's numbers ({"gained", "lost", "drops", "drops_lost", "level_before"}) and `party`, the
+    companions'; the characters are already updated."""
+    leader = fighters[0][0]
+    drops, drops_lost, monsters = [], [], {}
+    if victory:
+        for name in set(kills):
+            monsters[name] = (await db.execute(select(MonsterModel).where(MonsterModel.name == name))).scalar_one()
+        drops, drops_lost = await drop_items(db, leader.id, [monsters[name] for name in kills])
+    standing = sum(alive for _, alive in fighters)
+    results = []
+    for character, alive in fighters:
+        level_before = character.level
+        gained = 0
+        if victory and alive:
+            gained = sum(exp_gain(character.level, monsters[name].level, monsters[name].base_exp)
+                         for name in kills) // standing
+        lost = _apply(character, gained, not victory)
+        results.append({"name": character.name, "gained": gained, "lost": lost, "fallen": not alive,
+                        "level_before": level_before,
+                        "level_up": character.level if character.level > level_before else None})
     await db.commit()
-    await db.refresh(character)
-    return {"gained": gained, "lost": lost, "drops": drops, "drops_lost": drops_lost, "level_before": level_before}
+    mine = results[0]
+    return {"gained": mine["gained"], "lost": mine["lost"], "drops": drops, "drops_lost": drops_lost,
+            "level_before": mine["level_before"],
+            "party": [{key: entry[key] for key in ("name", "gained", "lost", "fallen", "level_up")}
+                      for entry in results[1:]]}

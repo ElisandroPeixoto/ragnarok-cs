@@ -25,6 +25,7 @@ from core.battle_history import record_battle
 from core.starter import has_weapon
 from core.attributes import ASPD_PER_AP
 from core import skills as skill_rules
+from core.party import companions, can_fight
 from core.inventory_rules import is_usable_weapon
 
 router = APIRouter()
@@ -52,13 +53,17 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
     recovery = learned.get("Increase SP Recovery")
     return {
         **combat_values(character.stats, character.attributes["luk"]),
+        "character_id": character.id,
+        # this hero's skills at the levels learned (two of a class can differ)
+        "skill_data": {link.skill.name: hero_skill(link.skill, learned[link.skill.name]) for link in job.skill_links
+                       if link.skill.name in learned},
         "name": character.name, "job": job.name, "team": "player", "level": character.level,
         "sheet": character.sheet, "head": character.head,
         # the type of the weapon in hand ("dagger"): the client picks the attack and hit sounds by it
         "weapon": next((entry.item.type.lower() for entry in sorted(character.carried, key=lambda e: e.slot, reverse=True)
                         if is_usable_weapon(entry.slot, entry.item.type, entry.item.job, character.job)), None),
         "offset_x": job.offset_x, "offset_y": job.offset_y,
-        "hp": character.hp, "max_hp": character.max_hp,
+        "hp": character.hp_now, "max_hp": character.max_hp,
         "ap": character.base_ap, "max_ap": character.base_ap,
         "skills": [link.skill.name for link in job.skill_links if link.skill.target != "passive"
                    and (link.skill.name in skill_rules.INNATE or link.skill.name in learned)],
@@ -121,16 +126,23 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
         await db.commit()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="No HP left: sit down to recover first")
 
+    # the companions that can fight join wherever they are; each one brings one more monster
+    party = [character]
+    for member in await companions(db, character):
+        if can_fight(member):
+            stand_up(member)
+            party.append(member)
+    jobs = [job, *[await db.get(JobModel, member.job) for member in party[1:]]]
     rolled = random.choices(spawns, weights=[spawn.spawn_rate for spawn in spawns],
-                            k=random.randint(MIN_MONSTERS, MAX_MONSTERS))
+                            k=random.randint(MIN_MONSTERS, MAX_MONSTERS) + len(party) - 1)
     skills = {link.skill.name: skill_to_dict(link.skill)
-              for owner in (job, *[spawn.monster for spawn in spawns]) for link in owner.skill_links}
-    for name, level in character.learned_skills.items():
-        skills[name] = hero_skill(next(link.skill for link in job.skill_links if link.skill.name == name), level)
-    live = engine.new_battle(character.id, game_map.id, hero_unit(character, job), skills,
+              for owner in (*jobs, *[spawn.monster for spawn in spawns]) for link in owner.skill_links}
+    heroes = [hero_unit(member, member_job) for member, member_job in zip(party, jobs)]
+    live = engine.new_battle(character.id, game_map.id, heroes, skills,
                              [monster_unit(spawn.monster, character.level) for spawn in rolled])
     live.background_image = game_map.background_image
-    engine.discard_for(character.id)
+    for member in party:
+        engine.discard_for(member.id)
     engine.register(live)
     await db.commit()
     sheets = sheets_for({unit["sheet"] for unit in live.units.values()})
@@ -154,8 +166,9 @@ async def play(db: AsyncSession, battle_id: str, action) -> dict:
     except engine.BattleError as error:
         raise HTTPException(status_code=error.status, detail=error.reason)
     if battle.damage_taken != damage_before:
-        await db.execute(update(CharacterModel).where(CharacterModel.id == battle.character_id)
-                         .values(hp=battle.units["hero"]["hp"]))
+        for hero in battle.heroes():
+            await db.execute(update(CharacterModel).where(CharacterModel.id == hero["character_id"])
+                             .values(hp=hero["hp"]))
         await db.commit()
     return reply(battle, events)
 
@@ -199,7 +212,13 @@ async def finish(battle_id: str, db: AsyncSession = Depends(get_session)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
     battle.settled = True
     victory = battle.winner == "victory"
-    outcome = await settle_hunt(db, character, victory, battle.kills if victory else [])
+    fighters = []   # (character, still standing), the leader first
+    for hero in battle.heroes():
+        member = character if hero["character_id"] == character.id else await db.get(CharacterModel, hero["character_id"])
+        if member is not None:
+            fighters.append((member, hero["hp"] > 0))
+    outcome = await settle_hunt(db, fighters, victory, battle.kills if victory else [])
+    character = await db.get(CharacterModel, battle.character_id, populate_existing=True)
     report = engine.damage_report(battle)
     level_up = character.level if character.level > outcome["level_before"] else None
     await record_battle(db, battle, battle.winner, exp_gained=outcome["gained"], exp_lost=outcome["lost"],
@@ -215,6 +234,7 @@ async def finish(battle_id: str, db: AsyncSession = Depends(get_session)):
         "level_up": level_up,
         "drops": outcome["drops"],
         "drops_lost": outcome["drops_lost"],
+        "party": outcome["party"],
         "character": CharacterSchemaResponse.model_validate(character),
     }
 

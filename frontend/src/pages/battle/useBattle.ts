@@ -60,7 +60,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
 
   const begin = useCallback((state: BattleState) => {
     rememberSheets(state.sheets);
-    preloadSkillEffects(state.units.hero?.skills ?? []);
+    preloadSkillEffects(Object.values(state.units).filter((unit) => unit.team === "player").flatMap((unit) => unit.skills));
     syncModel(state);
     setUi(toUi(state, false, performance.now()));
   }, [syncModel]);
