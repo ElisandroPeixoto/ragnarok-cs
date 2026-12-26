@@ -1,8 +1,9 @@
 /** Skill effects: assets/effects/skills/<skill>/, see the README there. An effect is an optional sound (<id>.wav) and
  *  an optional picture (<id>.json + its sheet). The id says where and when it plays: <skill>_cast on the caster as the
  *  skill is used, <skill>_hit on the target when the blow lands, plain <skill> on the unit that receives it.
- *  A missing file just shows nothing. */
+ *  A missing file just shows nothing, and is not asked for. */
 import { audioVolume, isAudioOn } from "./audioSettings";
+import { hasEffectFile } from "./effectFiles";
 import { assetUrl } from "./format";
 
 export interface SkillEffect {
@@ -28,9 +29,11 @@ const sounds = new Map<string, HTMLAudioElement>();
 const lastPlayed = new Map<string, number>();
 const folderOf = (id: string) => id.replace(/_(cast|hit|fly|path|loop)$/, "");
 const soundOf = (id: string) => {
+  const path = `effects/skills/${folderOf(id)}/${id}.wav`;
+  if (!hasEffectFile(path)) return null;
   let audio = sounds.get(id);
   if (!audio) {
-    audio = new Audio(assetUrl(`effects/skills/${folderOf(id)}/${id}.wav`));
+    audio = new Audio(assetUrl(path));
     audio.preload = "auto";
     sounds.set(id, audio);
   }
@@ -43,7 +46,9 @@ export function preloadSkillEffects(names: string[]): void {
     soundOf(id);
     if (effects.has(id)) continue;
     effects.set(id, null);
-    fetch(assetUrl(`effects/skills/${folderOf(id)}/${id}.json`)!)
+    const path = `effects/skills/${folderOf(id)}/${id}.json`;
+    if (!hasEffectFile(path)) continue;
+    fetch(assetUrl(path)!)
       .then((response) => (response.ok ? response.json() : null))
       .then((data: Omit<SkillEffect, "image"> | null) => {
         if (!data) return;
@@ -64,6 +69,7 @@ export function playSkillSound(id: string, delayMs = 0): void {
   if (now - (lastPlayed.get(id) ?? -1000) < 150) return;
   lastPlayed.set(id, now);
   const source = soundOf(id);
+  if (!source) return;
   window.setTimeout(() => {
     if (!isAudioOn("sounds")) return;
     const copy = source.cloneNode() as HTMLAudioElement;

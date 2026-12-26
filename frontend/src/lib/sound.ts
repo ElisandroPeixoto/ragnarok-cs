@@ -1,7 +1,8 @@
 /** Sound effects: assets/effects/sounds/<who>/<who>_<what>.wav
  *  (who = "hero" or a monster's sprite folder). A file that
- *  is not there just stays silent. The mute choice is kept in this browser. */
+ *  is not there just stays silent, and is not asked for. The mute choice is kept in this browser. */
 import { audioVolume, isAudioOn, useAudioOn } from "./audioSettings";
+import { hasEffectFile } from "./effectFiles";
 import { assetUrl } from "./format";
 
 export type SoundAction = "attack" | "damage" | "die" | "move";
@@ -18,10 +19,11 @@ export function playWeaponSound(weapon: string, moment: "attack" | "hit", delayM
 }
 
 function playFile(folder: string, name: string, delayMs: number): void {
-  if (!isAudioOn("sounds")) return;
+  const path = `effects/sounds/${folder}/${name}.wav`;
+  if (!isAudioOn("sounds") || !hasEffectFile(path)) return;
   let audio = loaded.get(name);
   if (!audio) {
-    audio = new Audio(assetUrl(`effects/sounds/${folder}/${name}.wav`));
+    audio = new Audio(assetUrl(path));
     audio.preload = "auto";
     loaded.set(name, audio);
   }
