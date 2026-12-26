@@ -251,9 +251,10 @@ input[type="text"], .creation input, .quantity-card input {
 /* ---------- map ---------- */
 .zone-pill { padding: 6px 12px; border-radius: var(--radius-sm); background: var(--inner); }
 .zone-tag { display: inline-flex; align-items: center; gap: 2px; color: var(--safe); font-size: 12px; }
-.map-grid { display: grid; grid-template-columns: minmax(0, 800px) minmax(320px, 1fr); gap: var(--gap); align-items: start; }
+.map-page { max-width: 1900px; }
+.map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--gap); align-items: start; }
 .map-grid.indoor { grid-template-columns: 340px minmax(0, 1fr); }
-.map-grid.alone { grid-template-columns: minmax(0, 800px); }
+.map-grid.alone { grid-template-columns: minmax(0, 1fr); }
 .map-left, .map-right { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .title-card { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); padding: 10px 14px; box-shadow: var(--shadow); }
 .title-card h1 { font-size: 20px; font-weight: 650; }
@@ -261,7 +262,7 @@ input[type="text"], .creation input, .quantity-card input {
 .title-card .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text); }
 .title-card .zone-pill { flex: none; }
 .title-card .parent { display: flex; align-items: center; gap: 4px; }
-.town-frame { isolation: isolate; position: relative; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+.town-frame { isolation: isolate; position: relative; width: 100%; height: calc(100dvh - 130px); min-height: 420px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
   background: var(--surface); touch-action: none; user-select: none; cursor: grab; }
 .town-frame.empty { background: var(--surface); cursor: default; }
 .town-image { position: absolute; max-width: none; pointer-events: none; }
@@ -445,6 +446,10 @@ input[type="text"], .creation input, .quantity-card input {
   .log-panel { height: 180px; }
 }
 @media (max-width: 760px) {
+  /* a tall map for playing in portrait, leaving the character card and the title above the tab bar */
+  .town-frame { height: calc(100dvh - 262px - env(safe-area-inset-bottom)); min-height: 320px; }
+  .map-routes { max-width: 140px; }
+  .map-route strong { font-size: 11px; }
   .top-character { display: flex; margin-bottom: var(--gap); }
   .profile-grid { grid-template-columns: 1fr; }
   :root { --slot: 56px; --gap: 12px; }

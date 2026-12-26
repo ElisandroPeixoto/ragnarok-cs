@@ -33,8 +33,10 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
   /** The default zoom, centered on who is being followed */
   const homeView = (): zoomLib.View => {
     const [x, y] = follow?.at() ?? [0.5, 0.5];
-    return zoomLib.clampView(zoomLib.DEFAULT_ZOOM * detail, x, y, detail);
+    return zoomLib.clampView(zoomLib.DEFAULT_ZOOM * detail, x, y, sizeRef.current.width, sizeRef.current.height, detail);
   };
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
   const [view, setView] = useState<zoomLib.View>(homeView);
   // the camera chases the character from the moment it walks until it catches up, unless the map is dragged away
   const chasing = useRef(false);
@@ -55,12 +57,13 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
       const [x, y] = target.at();
       setView((current) => {
         const [zoom, cx, cy] = current;
-        const [, tx, ty] = zoomLib.clampView(zoom, x, y, detail);
+        const { width, height } = sizeRef.current;
+        const [, tx, ty] = zoomLib.clampView(zoom, x, y, width, height, detail);
         if (Math.abs(tx - cx) + Math.abs(ty - cy) < 0.0005) {
           if (!target.moving) chasing.current = false;
           return current;
         }
-        return zoomLib.clampView(zoom, cx + (tx - cx) * CAMERA_EASE, cy + (ty - cy) * CAMERA_EASE, detail);
+        return zoomLib.clampView(zoom, cx + (tx - cx) * CAMERA_EASE, cy + (ty - cy) * CAMERA_EASE, width, height, detail);
       });
     };
     frame = requestAnimationFrame(step);
@@ -73,15 +76,15 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // the labels start hidden and, once asked for, hide again on their own
   const [showPlaces, setShowPlaces] = useState(false);
-  const sizeRef = useRef(size);
-  sizeRef.current = size;
 
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
     const observer = new ResizeObserver(() => setSize({ width: element.clientWidth, height: element.clientHeight }));
     observer.observe(element);
-    setSize({ width: element.clientWidth, height: element.clientHeight });
+    sizeRef.current = { width: element.clientWidth, height: element.clientHeight };
+    setSize(sizeRef.current);
+    setView(homeView());
     return () => observer.disconnect();
   }, [image]);
 
