@@ -12,7 +12,7 @@ const FPS = 30; // the board redraws ~30 times a second (sprites run at 6-12 fps
 const EDGE_WIDTH = 7; // the thick line around the whole grid
 
 const COLORS = {
-  tile: "rgba(24,62,18,0.30)", line: "#C4C4C4", edge: "#24421A", valid: "rgba(63,116,199,0.40)", invalid: "rgba(192,69,60,0.40)",
+  tile: "rgba(150,225,110,0.30)", line: "#C4C4C4", edge: "#24421A", valid: "rgba(63,116,199,0.40)", invalid: "rgba(192,69,60,0.40)",
   attack: "rgba(229,72,77,0.35)", byPlayer: "#FFFFFF", byEnemy: "#FF1A1A",
 };
 
