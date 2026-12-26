@@ -42,10 +42,10 @@ python tools/render_ro_map.py <pasta> new_1-2_evt --image assets/maps/new_1-2_ev
 python tools/render_ro_map.py <pasta> iz_ac01 --image assets/maps/iz_ac01.jpg --grid backend/core/maps_data/iz_ac01.json --spawn 100,42 --no-water --front assets/maps/iz_ac01_front.webp --floor 1180,355,1485,450 --floor 1180,450,1310,510 --floor 1365,450,1485,510 --floor 1180,510,1485,640
 ```
 
-Izlude é desenhada com mar e com camadas por cima do personagem só para o que é alto (`--tall 4`, em células; o padrão é 1):
+O mar de Izlude é animado como o da Novice Island, com a mesma `water.webp`: `--cutout` grava o mapa com o mar aberto transparente, `--water` diz qual animação vai por baixo e `--water-tile` o tamanho de cada repetição (220). Izlude é desenhada com mar e com camadas por cima do personagem só para o que é alto (`--tall 4`, em células; o padrão é 1):
 
 ```bash
-python tools/render_ro_map.py <pasta izlude> izlude --image assets/maps/izlude.jpg --grid backend/core/maps_data/izlude.json --spawn 188,209 --front assets/maps/izlude_front.webp --tall 4
+python tools/render_ro_map.py <pasta izlude> izlude --image assets/maps/izlude.jpg --grid backend/core/maps_data/izlude.json --spawn 188,209 --front assets/maps/izlude_front.webp --tall 4 --cutout assets/maps/izlude_over.webp --water assets/maps/water.webp
 ```
 
 ## Mapas existentes (seed)

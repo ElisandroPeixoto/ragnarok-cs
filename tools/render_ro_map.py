@@ -267,6 +267,7 @@ class Canvas:
         self.depth = np.full((height, width), -np.inf, np.float32)
         self.owner = np.full((height, width), -1, np.int32)   # which model each pixel shows (-1: ground)
         self.drawing = -1
+        self.sea = np.zeros((height, width), bool)            # where the water was painted
 
     def triangle(self, screen, uvs, texture, shade, lightmap=None, spare=None):
         """`lightmap` is (3 lightmap coordinates in pixels, shadow 8x8, color 8x8x3) for the ground; `spare` marks
@@ -381,6 +382,7 @@ def draw(folder: str, gnd: dict, scene: dict, camera: Camera, sea: bool, floor=N
         mixed = np.where(seabed, water * 0.82 + below * 0.18, water)
         below[wet] = mixed[wet].clip(0, 255).astype(np.uint8)
         band[wet] = depth[wet]
+        canvas.sea[top:top + step] = wet
     print("water done", flush=True)
 
     models, missing = {}, set()
@@ -409,6 +411,13 @@ def draw(folder: str, gnd: dict, scene: dict, camera: Camera, sea: bool, floor=N
             canvas.triangle(camera.project(world), uvs, pixels, shade(world))
     print(f"models done: {len(scene['models'])} placed, missing files: {sorted(missing) or 'none'}", flush=True)
     return Image.fromarray(canvas.color).resize((WIDTH, HEIGHT), Image.LANCZOS), canvas
+
+
+def cutout(canvas: Canvas) -> Image.Image:
+    """The picture with the open sea see-through (the water nothing stands in front of), to lay over an animated one"""
+    alpha = np.where(canvas.sea & (canvas.owner < 0), 0, 255).astype(np.uint8)
+    picture = Image.fromarray(np.dstack([canvas.color, alpha]), "RGBA").convert("RGBa")
+    return picture.resize((WIDTH, HEIGHT), Image.LANCZOS).convert("RGBA")
 
 
 # ---------- what covers the character ----------
@@ -561,6 +570,9 @@ def main():
     parser.add_argument("--front", help="also write the tall things (.webp) the character walks behind or under")
     parser.add_argument("--tall", type=float, default=TALL,
                         help="height above the floor, in cells, from which something covers the character (--front)")
+    parser.add_argument("--cutout", help="also write the picture with the open sea see-through (.webp), for an animated sea")
+    parser.add_argument("--water", help="the animated sea (.webp in assets/maps) laid under --cutout; goes with it")
+    parser.add_argument("--water-tile", type=float, default=220, help="stage pixels one repetition of the sea covers")
     parser.add_argument("--floor", type=lambda text: [int(v) for v in text.split(",")], action="append", default=[],
                         help="x0,y0,x1,y1 in stage pixels: ground to walk on that the .gat blocks (may repeat)")
     args = parser.parse_args()
@@ -602,10 +614,16 @@ def main():
         atlas, parts = front_layers(canvas, objects, camera, heights, tiles, args.tall)
         atlas.save(args.front, quality=90)
         front = {"image": "maps/" + os.path.basename(args.front), "size": atlas.size, "parts": parts}
+    water = None
+    if args.cutout:
+        cutout(canvas).save(args.cutout, quality=86)
+        water = {"over": "maps/" + os.path.basename(args.cutout), "animation": "maps/" + os.path.basename(args.water),
+                 "tile": args.water_tile}
     os.makedirs(os.path.dirname(args.grid), exist_ok=True)
     with open(args.grid, "w", encoding="utf-8") as file:
         json.dump({"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
-                   "spawn": spawn, **({"front": front} if front else {}), "tiles": tiles},
+                   "spawn": spawn, **({"front": front} if front else {}),
+                   **({"water": water} if water else {}), "tiles": tiles},
                   file, separators=(",", ":"))
     print("spawn", spawn, "points", points)
 
