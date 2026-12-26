@@ -83,6 +83,8 @@ def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = N
                 uv = np.mod(uv, 1.0001)
                 if not part.get("repeteV", True):
                     uv[:, 1] = (w @ corners[:, 4]).clip(0, 1)
+            elif part.get("cor"):        # a sea picture of its own: it repeats without a seam
+                uv = np.mod(uv, 1.0)
             else:                        # the ground mirrors its textures, which hides the seam
                 uv = 1 - np.abs(np.mod(uv, 2) - 1)
             texels = texture[(uv[:, 1] * (tall - 1) + 0.5).astype(int).clip(0, tall - 1),
@@ -99,6 +101,8 @@ def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = N
                 deep = (-floor / 12).clip(0, 1)[:, None]
                 ripple = (texels[:, :3].mean(1) / 255 - 0.3)[:, None]
                 water = np.array([0.25, 0.72, 0.74]) * (1 - deep) + np.array([0.07, 0.3, 0.5]) * deep + ripple * 0.55
+                if part.get("cor"):  # the picture's own colors, turning turquoise over the shallows
+                    water = texels[:, :3] / 255 * (0.9 - 0.1 * deep) + np.array([0.08, 0.3, 0.22]) * (1 - deep)
                 wave = floor + 0.45 * np.sin(w @ corners[:, 0] * 0.07 + w @ corners[:, 2] * 0.05)
                 t = ((wave + 1.5) / 1.1).clip(0, 1)
                 foam = t * t * (3 - 2 * t) * (floor >= -4)
