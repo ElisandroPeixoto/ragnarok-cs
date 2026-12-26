@@ -217,7 +217,7 @@ def walkable_tiles(scene: dict, vertices: np.ndarray, spawn) -> list:
 
 
 def main():
-    global WIDTH, HEIGHT, ORIGIN_X, ORIGIN_Y, UNIT, SOUTH
+    global WIDTH, HEIGHT, ORIGIN_X, ORIGIN_Y, UNIT, SOUTH, CANOPY
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder")
     parser.add_argument("--image", required=True)
@@ -225,10 +225,13 @@ def main():
     parser.add_argument("--width", type=int, default=WIDTH, help="the stage's width (it is 4:3)")
     parser.add_argument("--unit", type=float, default=UNIT, help="stage pixels per scene unit")
     parser.add_argument("--south", type=float, default=SOUTH, help="the scene's z in the middle of the stage")
+    parser.add_argument("--canopy", type=float, default=CANOPY,
+                        help="flat sceneries: how much of the south edge is hidden under tall trees (0 = low border)")
     parser.add_argument("--spawn", default="0,0", help="x,z of the scene where the character arrives")
     args = parser.parse_args()
     WIDTH, HEIGHT, UNIT, SOUTH = args.width, args.width * 3 // 4, args.unit, args.south
     ORIGIN_X, ORIGIN_Y = WIDTH // 2, -WIDTH // 4
+    CANOPY = args.canopy
 
     draw(args.folder).save(args.image, quality=86)
     scene, vertices = load(args.folder)

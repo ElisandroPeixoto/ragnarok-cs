@@ -239,12 +239,29 @@ MAPS = {
             {"name": "Training Post", "kind": "area", "icon": "square", "x": 0.57, "y": 0.6},
             {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
              "target": "training_grounds_1f", "direction": "South"},
+            {"name": "Training Clearing 2", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.2,
+             "target": "training_clearing_2", "direction": "North"},
         ],
         "npcs": [
             ("Trainer", "npcs/trainer.gif", "Training Post", "Show me what you have learned."),
         ],
         "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
-        "navigation": ["training_grounds_1f"],
+        "navigation": ["training_grounds_1f", "training_clearing_2"],
+    },
+    # the second hunting ground (tools/render_scene.py), reached from the first
+    "training_clearing_2": {
+        "name": "Training Clearing 2", "level_range": "1 - 10", "zone": "hostile_passive",
+        "about": "An open field crossed by a stone path.",
+        "town_image": "maps/clareira_2.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Training Clearing", "kind": "exit", "icon": "exit", "x": 0.6, "y": 0.75,
+             "target": "training_clearing", "direction": "South"},
+        ],
+        "npcs": [
+        ],
+        "monsters": [("Poring", 60), ("Wilow", 30), ("Picky", 10)],   # spawn chances, in percent
+        "navigation": ["training_clearing"],
     },
 }
 

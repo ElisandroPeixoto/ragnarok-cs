@@ -13,6 +13,7 @@ MAPS = {
     "training_grounds": "new_1-2_evt.json",
     "training_grounds_1f": "iz_ac01.json",
     "training_clearing": "clareira.json",
+    "training_clearing_2": "clareira_2.json",
     "novice_island": "novice_island.json",
 }
 
