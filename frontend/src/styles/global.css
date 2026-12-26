@@ -386,7 +386,8 @@ input[type="text"], .creation input, .quantity-card input {
 }
 .battle-board { grid-area: board; min-width: 0; position: relative; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; line-height: 0; align-self: start; background: var(--surface); }
 /* the board is a window onto the canvas: zooming widens the canvas and the window scrolls (drag, or pinch to zoom) */
-.board-scroll { aspect-ratio: 1100 / 700; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: thin; }
+.board-scroll { display: flex; aspect-ratio: 1100 / 700; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: thin; }
+.board-zoomed { flex: none; margin: auto 0; } /* centered when zoomed out below the window height */
 .board-canvas { width: 100%; height: auto; display: block; touch-action: pan-x pan-y; }
 .board-zoom { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
 .board-zoom button { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--float); color: var(--text); cursor: pointer; }
@@ -492,6 +493,11 @@ input[type="text"], .creation input, .quantity-card input {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* a phone or tablet held upright: a tall battlefield; vertical swipes it cannot use move the page */
+@media (max-width: 1200px) and (orientation: portrait) {
+  .board-scroll { aspect-ratio: auto; height: 60dvh; min-height: 300px; overscroll-behavior-y: auto; }
 }
 
 /* battle sound on/off, over the board's corner */

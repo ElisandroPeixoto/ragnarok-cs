@@ -284,14 +284,18 @@ function BattleBoardView(props: Props) {
   );
 }
 
-const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
-const clampZoom = (value: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
 
 /** The board with zoom controls: + / - / reset buttons and a two-finger pinch. The canvas is widened inside a scrolling window
- *  (so a phone can see the tiles larger and drag around); zooming keeps the middle of the view where it was. */
+ *  (so a phone can see the tiles larger and drag around); zooming keeps the middle of the view where it was. On a screen held
+ *  upright the window is tall (global.css): the board fills its height, cut at the sides, and the view follows who is playing;
+ *  zooming out reaches the whole board again. */
 function ZoomableBoard(props: Props) {
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(1); // times the default size
+  const [fill, setFill] = useState(1); // how many times wider than the window the board is by default: 1 in a board-shaped one
+  const [boardWidth, setBoardWidth] = useState(0); // the board as laid out, known only after the browser places it
+  const minZoom = 1 / fill;
+  const clampZoom = (value: number) => Math.max(minZoom, Math.min(MAX_ZOOM, value));
   const scroller = useRef<HTMLDivElement>(null);
   const anchor = useRef<[number, number]>([0.5, 0.5]); // the point of the board (0-1) kept at the center while zooming
   const pinch = useRef<{ distance: number; zoom: number } | null>(null);
@@ -311,6 +315,36 @@ function ZoomableBoard(props: Props) {
     element.scrollTop = anchor.current[1] * element.scrollHeight - element.clientHeight / 2;
   }, [zoom]);
 
+  useLayoutEffect(() => {
+    const element = scroller.current!;
+    const { width, height } = props.board;
+    const measure = () => {
+      if (element.offsetWidth) setFill(Math.max(1, (element.offsetHeight * width) / height / element.offsetWidth));
+    };
+    const observer = new ResizeObserver(() => {
+      measure();
+      setBoardWidth((element.firstElementChild as HTMLElement).offsetWidth);
+    });
+    observer.observe(element);
+    observer.observe(element.firstElementChild!);
+    measure();
+    return () => observer.disconnect();
+  }, [props.board]);
+
+  // a window narrower than the board: it shows whoever is playing and as much of the other side as fits beside them
+  const actor = props.units[props.currentUnit];
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element || !actor || element.scrollWidth <= element.clientWidth) return;
+    const across = ([col, row]: [number, number]) => (tileToPixel(col, row, props.board)[0] / props.board.width) * element.scrollWidth;
+    const others = Object.values(props.units).filter((unit) => unit.team !== actor.team && unit.hp > 0);
+    const own = across([actor.col, actor.row]);
+    const theirs = others.length ? others.reduce((sum, unit) => sum + across([unit.col, unit.row]), 0) / others.length : own;
+    const reach = element.clientWidth * 0.38; // the actor never gets closer than this to the window's edge
+    const middle = Math.max(own - reach, Math.min(own + reach, (own + theirs) / 2));
+    element.scrollTo({ left: middle - element.clientWidth / 2, behavior: "smooth" });
+  }, [props.currentUnit, actor?.col, actor?.row, boardWidth]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const distance = (touches: React.TouchList) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
   const onTouchStart = (event: React.TouchEvent) => {
     if (event.touches.length === 2) pinch.current = { distance: distance(event.touches), zoom };
@@ -324,11 +358,11 @@ function ZoomableBoard(props: Props) {
   return (
     <>
       <div className="board-scroll" ref={scroller} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-        <div style={{ width: `${zoom * 100}%` }}><BattleBoardView {...props} /></div>
+        <div className="board-zoomed" style={{ width: `${fill * zoom * 100}%` }}><BattleBoardView {...props} /></div>
       </div>
       <div className="board-zoom">
         <button type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => zoomTo(zoom * 1.4)}><Plus size={18} /></button>
-        <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => zoomTo(zoom / 1.4)}><Minus size={18} /></button>
+        <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= minZoom} onClick={() => zoomTo(zoom / 1.4)}><Minus size={18} /></button>
         <button type="button" aria-label="Reset zoom" title="Reset zoom" disabled={zoom === 1} onClick={() => zoomTo(1)}><Maximize2 size={16} /></button>
       </div>
     </>
