@@ -32,10 +32,16 @@ def project(points: np.ndarray) -> np.ndarray:
                      up * math.sin(PITCH) + south * math.cos(PITCH)], 1)
 
 
-def draw(folder: str) -> Image.Image:
+def load(folder: str) -> tuple[dict, np.ndarray]:
     with open(os.path.join(folder, "cena.json"), encoding="utf-8") as file:
         scene = json.load(file)
-    vertices = np.fromfile(os.path.join(folder, "cena.bin"), "<f4").reshape(-1, 9)   # position, uv, normal, alpha
+    return scene, np.fromfile(os.path.join(folder, "cena.bin"), "<f4").reshape(-1, 9)   # position, uv, normal, alpha
+
+
+def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = None) -> Image.Image:
+    """The scenery as a picture; `scene` and `vertices` replace the folder's own (the textures stay)"""
+    if scene is None:
+        scene, vertices = load(folder)
     scale = SAMPLING                      # stage pixels drawn per stage pixel (1.5x the final image)
     width, height = WIDTH * scale, HEIGHT * scale
     color = np.empty((height, width, 3), np.float32)

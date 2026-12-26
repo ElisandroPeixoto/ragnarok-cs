@@ -108,7 +108,7 @@ Observações:
 | `characters_badges/` | avatares redondos por job |
 | `sprites/characters/<sexo>/{jobs,heads}/`, `sprites/monsters/<nome>/` | sprite sheets (`<nome>_sheet.png` + `<nome>.json`): corpos e cabeças dos personagens, e os monstros |
 | `skills/` | ícones das skills |
-| `battle_boards/` | fundo do tabuleiro de batalha |
+| `battle_boards/` | fundo do tabuleiro de batalha (`training_clearing.jpg`, desenhado por `tools/render_battle_board.py <pasta clareira> --image ...` com o cenário da Training Clearing) |
 | `icons/` | ícone do zeny |
 | `fonts/` | fonte Cinzel |
 | raiz | `Logo_bg.png`, `background.png`, `Icon.png` |

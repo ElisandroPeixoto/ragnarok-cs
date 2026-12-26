@@ -20,7 +20,7 @@ WALK_SECONDS_PER_TILE = 0.35   # how long a tile takes to walk on the client: us
 ENEMY_ACTION_SECONDS = 0.7     # pause the client leaves between the monsters' actions
 
 BOARD = {
-    "background_image": "battle_boards/forest_battlefield.jpg",
+    "background_image": "battle_boards/training_clearing.jpg",
     "width": 1100, "height": 700,
     "columns": 10, "rows": 10,
     "tile_width": 96, "tile_height": 48,
