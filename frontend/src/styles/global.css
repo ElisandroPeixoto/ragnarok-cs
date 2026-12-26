@@ -145,7 +145,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .side-character { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); flex: none; }
 .side-character .status-bar { flex: 1 0 100%; }
 .side-character .status-bar-row { font-size: 11px; margin-bottom: 3px; }
-.top-character { display: none; }
+.top-bar, .side-close { display: none; }
 .side-avatar { width: 38px; height: 38px; flex: none; border-radius: var(--radius-sm); background-color: var(--inner); padding: 3px; }
 .side-who { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; }
 .side-who strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
@@ -171,7 +171,6 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .sidebar.collapsed .status-bar-row, .sidebar.collapsed .side-who, .sidebar.collapsed .side-heading, .sidebar.collapsed .menu-label { display: none; }
 .sidebar.collapsed .side-item { justify-content: center; padding-left: 0; padding-right: 0; }
 .sidebar.collapsed .side-item.active::after { right: 4px; top: 8px; width: 6px; height: 6px; }
-.tabbar { display: none; }
 .theme-corner {
   position: absolute; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
   border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 12px; color: var(--muted);
@@ -452,30 +451,23 @@ input[type="text"], .creation input, .quantity-card input {
   .log-panel { height: 180px; }
 }
 @media (max-width: 760px) {
-  /* a tall map for playing in portrait, leaving the character card and the title above the tab bar */
-  .town-frame { height: calc(100dvh - 262px - env(safe-area-inset-bottom)); min-height: 320px; }
+  /* a tall map for playing in portrait, leaving room for the character card and the title */
+  .town-frame { height: calc(100dvh - 200px - env(safe-area-inset-bottom)); min-height: 320px; }
   .map-routes { max-width: 140px; }
   .map-route strong { font-size: 11px; }
-  .top-character { display: flex; margin-bottom: var(--gap); }
+  .top-bar { display: flex; gap: 8px; margin-bottom: var(--gap); }
+  .top-character { flex: 1; min-width: 0; }
+  .menu-button { flex: none; width: 56px; margin-left: auto; display: grid; place-items: center; padding: 0; cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
   .profile-grid { grid-template-columns: 1fr; }
   :root { --slot: 56px; --gap: 12px; }
   .sidebar { display: none; }
-  .tabbar {
-    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--sidebar);
-    border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
-    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  }
-  .tabbar::-webkit-scrollbar { display: none; }
-  .tab-item {
-    position: relative; flex: 1 0 76px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px 7px;
-    background: none; border: 0; font-size: 11px; font-weight: 500; color: var(--muted); text-decoration: none; white-space: nowrap; cursor: pointer;
-  }
-  .tab-item.active { color: var(--text); }
-  .tab-item.active::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 2px; border-radius: 0 0 2px 2px; background: var(--accent); }
-  .tab-item.disabled { opacity: 0.4; cursor: default; }
-  .game-main { padding: 10px 8px calc(74px + env(safe-area-inset-bottom)); }
-  .game-layout.battle .tabbar { display: none; }
-  .game-layout.battle .game-main { padding-bottom: 12px; }
+  /* the menu opened from the button: the side bar over the whole screen, above the map's labels and buttons */
+  .sidebar.phone-open { display: flex; position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 20000; overscroll-behavior: contain; border: 0; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .phone-open .side-close { display: grid; place-items: center; align-self: flex-end; flex: none; width: 40px; height: 40px; padding: 0; cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+  .phone-open .side-item { min-height: 46px; font-size: 15px; }
+  .phone-open .side-toggle { display: none; }
+  .game-main { padding: 10px 8px calc(12px + env(safe-area-inset-bottom)); }
+  .game-layout.battle .menu-button { display: none; }
   .page-title { font-size: 22px; margin-top: 36px; }
   .slots { grid-template-columns: repeat(2, 150px); }
   .cards, .cards.cols-3 { grid-template-columns: 1fr; }

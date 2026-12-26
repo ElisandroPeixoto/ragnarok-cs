@@ -94,7 +94,7 @@ Observações:
 - **Sprites no DOM** usam `SheetSprite` (CSS background + Web Animations API com `steps()`); o JSON do sheet vem de `GET /api/v1/sprites/{name}`.
 - **Tema**: visual plano e minimalista (cards com borda fina e um destaque amarelo), com **modo claro e escuro**, todo em `src/styles/global.css` com variáveis CSS. O tema vem de `<html data-theme>`: começa pela preferência do sistema, é trocado pelo botão no menu (ou no canto das telas iniciais) e fica salvo em `localStorage` (`rcs_theme`).
 - **Menu**: barra lateral com o card do personagem, itens agrupados e ícones [Material Icons](https://fonts.google.com/icons) (`components/MenuIcon.tsx`, pacote `@material-design-icons/svg`). Aberta a partir de 1000 px; a escolha de recolher fica salva (`rcs_sidebar`).
-- **Responsivo**: breakpoints em 1100, 900 e 760 px; abaixo de 760 px a barra lateral vira barra de abas inferior. Na batalha, em toque, o primeiro toque mostra o caminho e o segundo anda.
+- **Responsivo**: breakpoints em 1100, 900 e 760 px; abaixo de 760 px a barra lateral some e um botão ao lado do card do personagem a abre em tela cheia. Na batalha, em toque, o primeiro toque mostra o caminho e o segundo anda.
 - **Atalhos da batalha**: Q/W/E/R/T escolhem a skill, Espaço encerra o turno.
 
 ## Assets

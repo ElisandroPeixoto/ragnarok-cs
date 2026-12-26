@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
+import { X } from "lucide-react";
 import { assetUrl, formatZeny } from "../lib/format";
 import { SettingsDialog } from "../dialogs/SettingsDialog";
 import { useSession } from "../state/session";
@@ -8,7 +9,7 @@ import { HeadAvatar } from "./SheetSprite";
 import { StatusBar } from "./ui";
 import type { Character } from "../types";
 
-interface Item { icon: MenuIconName; label: string; short?: string; to?: string }
+interface Item { icon: MenuIconName; label: string; to?: string }
 
 // stands for the page of the map the character is on, filled in when the menu is drawn
 const CURRENT_MAP = "/map";
@@ -17,7 +18,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "Character", items: [
     { icon: "person", label: "Profile", to: "/profile" },
     { icon: "backpack", label: "Inventory", to: "/inventory" },
-    { icon: "history", label: "Battle History", short: "Battles", to: "/battles" },
+    { icon: "history", label: "Battle History", to: "/battles" },
     { icon: "assignment", label: "Quests" },
   ] },
   { title: "World", items: [
@@ -27,7 +28,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
   ] },
   { title: "Game", items: [
     { icon: "menuBook", label: "Wiki" },
-    { icon: "switchAccount", label: "Change Character", short: "Characters", to: "/characters" },
+    { icon: "switchAccount", label: "Change Character", to: "/characters" },
   ] },
 ];
 
@@ -73,8 +74,10 @@ function CharacterCard({ character, className = "" }: { character: Character; cl
   );
 }
 
-function Sidebar() {
+/** The side bar. On phones it is hidden until `phoneOpen`, then covers the screen and closes once an option is chosen. */
+function Sidebar({ phoneOpen, onClose }: { phoneOpen: boolean; onClose: () => void }) {
   const { character } = useSession();
+  const [settings, setSettings] = useState(false); // outside the menu, so the pop up survives the menu closing
   const resolve = (item: Item): Item => item.to !== CURRENT_MAP ? item
     : { ...item, to: character ? `/map/${character.current_map_id}` : undefined };
   // open on wide screens until the player chooses otherwise; the choice is remembered
@@ -88,7 +91,9 @@ function Sidebar() {
   };
   return (
     <>
-      <nav className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Main">
+      <nav className={`sidebar ${phoneOpen ? "phone-open" : collapsed ? "collapsed" : ""}`} aria-label="Main"
+           onClick={(event) => { if ((event.target as Element).closest("a, .side-item")) onClose(); }}>
+        <button type="button" className="side-close" onClick={onClose} aria-label="Close menu"><X size={22} /></button>
         {character && <CharacterCard character={character} />}
         {SECTIONS.map((section) => (
           <div key={section.title} className="side-section">
@@ -97,37 +102,42 @@ function Sidebar() {
           </div>
         ))}
         <div className="side-section side-footer">
-          <SettingsButton className="side-item" />
-          <button className="side-item" onClick={toggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}>
+          <button className="side-item" onClick={() => setSettings(true)} title="Settings">
+            <MenuIcon name="settings" />
+            <span className="menu-label">Settings</span>
+          </button>
+          <button className="side-item side-toggle" onClick={toggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}>
             <MenuIcon name={collapsed ? "menu" : "menuOpen"} />
             <span className="menu-label">Collapse menu</span>
           </button>
           <small className="side-version" title="Game version">v{__APP_VERSION__}</small>
         </div>
       </nav>
-      {/* phones: the same menu as a bar at the bottom of the screen */}
-      <nav className="tabbar" aria-label="Main">
-        {SECTIONS.flatMap((section) => section.items).map(resolve).map((item) => (
-          <MenuEntry key={item.label} item={item} className="tab-item" label={item.short ?? item.label} />
-        ))}
-        <SettingsButton className="tab-item" />
-      </nav>
+      {settings && <SettingsDialog onClose={() => setSettings(false)} />}
     </>
   );
 }
 
-/** The game's frame: the menu (a side bar, or a bottom bar on phones) and the page's content over a faded picture. */
+/** The game's frame: the menu (a side bar; on phones one button that opens it full screen) and the page's content over a faded picture. */
 export function GameLayout({ children, background, bare = false, className = "" }: {
   children: ReactNode; background?: string | null; bare?: boolean; className?: string;
 }) {
   const { character } = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className={`game-layout ${className}`}>
       {background && <div className="faded-bg" style={{ backgroundImage: `url(${assetUrl(background)})` }} />}
-      {!bare && <Sidebar />}
+      {!bare && <Sidebar phoneOpen={menuOpen} onClose={() => setMenuOpen(false)} />}
       <main className="game-main">
-        {/* phones have no sidebar: the character card opens the page instead */}
-        {!bare && character && <CharacterCard character={character} className="top-character" />}
+        {/* phones have no side bar on screen: the character card and the menu button open the page instead */}
+        {!bare && (
+          <div className="top-bar">
+            {character && <CharacterCard character={character} className="top-character" />}
+            <button type="button" className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+              <MenuIcon name="menu" />
+            </button>
+          </div>
+        )}
         {children}
       </main>
     </div>

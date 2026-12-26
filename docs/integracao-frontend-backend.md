@@ -26,7 +26,7 @@ pages/*.tsx ──► api/endpoints.ts ──► api/client.ts ──► /api/v1
 | `/map/:mapId` | mapa (zoom/pan, NPCs, viagem, Hunt, porto, loja) |
 | `/battle/:battleId` | batalha (canvas) |
 
-As páginas são carregadas sob demanda (`React.lazy`). Abaixo de 760 px a barra lateral vira uma barra de abas inferior e a batalha ocupa a tela toda.
+As páginas são carregadas sob demanda (`React.lazy`). Abaixo de 760 px a barra lateral some: um botão ao lado do card do personagem a abre em tela cheia e ela fecha ao escolher uma opção (na batalha o botão não aparece).
 
 ## O que o servidor decide
 

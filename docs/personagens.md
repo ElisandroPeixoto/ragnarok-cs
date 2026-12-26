@@ -44,7 +44,7 @@ A barra de EXP, amarelo dourado, mostra a EXP cumulativa (`exp`/`exp_next_level`
 
 ## Menu: `frontend/src/components/Layout.tsx`
 
-Aparece no perfil, no inventário, nos mapas e na batalha: barra lateral de 232 px (64 px recolhida) com o card do personagem (rosto, nome, level, classe e zeny; no celular o zeny aparece no inventário, no comércio e no porto), os grupos **Character**, **World** e **Game**, o botão de tema claro/escuro e o de recolher. Abaixo de 760 px vira uma barra inferior com rolagem lateral. Itens com ação:
+Aparece no perfil, no inventário, nos mapas e na batalha: barra lateral de 232 px (64 px recolhida) com o card do personagem (rosto, nome, level, classe e zeny; no celular o zeny aparece no inventário, no comércio e no porto), os grupos **Character**, **World** e **Game**, o botão de tema claro/escuro e o de recolher. Abaixo de 760 px ela some: um botão ao lado do card do personagem a abre em tela cheia e ela fecha ao escolher uma opção. Itens com ação:
 - **Profile** → `/profile`
 - **Inventory** → `/inventory`
 - **Current Map** → `/map/<mapa atual do personagem>`
