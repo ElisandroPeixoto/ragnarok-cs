@@ -316,12 +316,11 @@ const MAX_ZOOM = 3;
 
 /** The board with zoom controls: + / - / reset buttons and a two-finger pinch. The canvas is widened inside a scrolling window
  *  (so a phone can see the tiles larger and drag around); zooming keeps the middle of the view where it was. On a screen held
- *  upright the window is tall (global.css): the board fills its height, cut at the sides, and the view follows who is playing;
+ *  upright the window is tall (global.css): the board fills its height, cut at the sides, and only the player moves the view;
  *  zooming out reaches the whole board again. */
 function ZoomableBoard(props: Props) {
   const [zoom, setZoom] = useState(1); // times the default size
   const [fill, setFill] = useState(1); // how many times wider than the window the board is by default: 1 in a board-shaped one
-  const [boardWidth, setBoardWidth] = useState(0); // the board as laid out, known only after the browser places it
   const minZoom = 1 / fill;
   const clampZoom = (value: number) => Math.max(minZoom, Math.min(MAX_ZOOM, value));
   const scroller = useRef<HTMLDivElement>(null);
@@ -349,29 +348,11 @@ function ZoomableBoard(props: Props) {
     const measure = () => {
       if (element.offsetWidth) setFill(Math.max(1, (element.offsetHeight * width) / height / element.offsetWidth));
     };
-    const observer = new ResizeObserver(() => {
-      measure();
-      setBoardWidth((element.firstElementChild as HTMLElement).offsetWidth);
-    });
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
-    observer.observe(element.firstElementChild!);
     measure();
     return () => observer.disconnect();
   }, [props.board]);
-
-  // a window narrower than the board: it shows whoever is playing and as much of the other side as fits beside them
-  const actor = props.units[props.currentUnit];
-  useEffect(() => {
-    const element = scroller.current;
-    if (!element || !actor || element.scrollWidth <= element.clientWidth) return;
-    const across = ([col, row]: [number, number]) => (tileToPixel(col, row, props.board)[0] / props.board.width) * element.scrollWidth;
-    const others = Object.values(props.units).filter((unit) => unit.team !== actor.team && unit.hp > 0);
-    const own = across([actor.col, actor.row]);
-    const theirs = others.length ? others.reduce((sum, unit) => sum + across([unit.col, unit.row]), 0) / others.length : own;
-    const reach = element.clientWidth * 0.38; // the actor never gets closer than this to the window's edge
-    const middle = Math.max(own - reach, Math.min(own + reach, (own + theirs) / 2));
-    element.scrollTo({ left: middle - element.clientWidth / 2, behavior: "smooth" });
-  }, [props.currentUnit, actor?.col, actor?.row, boardWidth]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const distance = (touches: React.TouchList) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
   const onTouchStart = (event: React.TouchEvent) => {
