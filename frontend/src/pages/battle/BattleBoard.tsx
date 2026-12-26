@@ -9,13 +9,16 @@ import {
 } from "./model";
 
 const FPS = 30; // the board redraws ~30 times a second (sprites run at 6-12 fps; the walk is interpolated)
-const EDGE_WIDTH = 7; // the thick line around the whole grid
+const DEPTH = 26; // how thick the slab of the floor looks, in board pixels
 const HP_BAR = { width: 46, height: 6, gap: 5 }; // over each unit's head, in board pixels
 
 const COLORS = {
-  tile: "rgba(150,225,110,0.30)", line: "#C4C4C4", edge: "#24421A", valid: "rgba(63,116,199,0.40)", invalid: "rgba(192,69,60,0.40)",
-  attack: "rgba(229,72,77,0.35)", byPlayer: "#FFFFFF", byEnemy: "#FF1A1A",
-  heroHp: "#4ADE5C", enemyHp: "#F0524F",
+  floor: ["#d3bd85", "#c5ac72"], light: "rgba(255,244,205,0.55)", dark: "rgba(92,66,28,0.45)",
+  grain: "rgba(105,78,36,0.22)", sideLeft: "#8a6a3c", sideRight: "#6c5130", seam: "rgba(45,30,12,0.55)",
+  reach: "rgba(96,190,52,0.82)", reachLine: "#d9f7a8", path: "rgba(47,122,214,0.85)", pathLine: "#cfe6ff",
+  invalid: "rgba(192,69,60,0.7)", invalidLine: "#ffc4bd", attack: "rgba(222,66,66,0.72)", attackLine: "#ffd0c8",
+  self: "rgba(58,132,226,0.72)", selfLine: "#cfe6ff", heroBase: "#3f8cf0", enemyBase: "#f07a28",
+  byPlayer: "#FFFFFF", byEnemy: "#FF1A1A", heroHp: "#4ADE5C", enemyHp: "#F0524F",
 };
 
 interface Props {
@@ -40,11 +43,66 @@ function hpBarCorner([col, row]: [number, number], unit: VisualUnit, sheet: Shee
     Math.round(Math.max(2, y - headHeight(unit, sheet) - HP_BAR.gap - HP_BAR.height))];
 }
 
-function diamond(path: Path2D, col: number, row: number, board: BoardConfig) {
+/** The tile's outline; `inset` shrinks it towards its centre (the gap between highlighted tiles). */
+function diamond(path: Path2D, col: number, row: number, board: BoardConfig, inset = 0) {
   const [x, y] = tileToPixel(col, row, board);
+  const hw = board.tile_width / 2 - inset * 2;
+  const hh = board.tile_height / 2 - inset;
+  path.moveTo(x, y - hh); path.lineTo(x + hw, y); path.lineTo(x, y + hh); path.lineTo(x - hw, y); path.closePath();
+}
+
+function polygon(points: [number, number][]) {
+  const path = new Path2D();
+  points.forEach(([x, y], index) => (index ? path.lineTo(x, y) : path.moveTo(x, y)));
+  path.closePath();
+  return path;
+}
+
+/** The floor as a raised slab of two-tone tiles, built once per board (it is drawn every frame). */
+function buildFloor(board: BoardConfig) {
+  const tiles = [new Path2D(), new Path2D()];
+  const light = new Path2D(); const dark = new Path2D(); const grain = new Path2D();
   const hw = board.tile_width / 2;
   const hh = board.tile_height / 2;
-  path.moveTo(x, y - hh); path.lineTo(x + hw, y); path.lineTo(x, y + hh); path.lineTo(x - hw, y); path.closePath();
+  for (let row = 0; row < board.rows; row++) for (let col = 0; col < board.columns; col++) {
+    diamond(tiles[(col + row) % 2], col, row, board);
+    const [x, y] = tileToPixel(col, row, board);
+    // a bevel: lit on the two upper sides, shaded on the lower ones
+    light.moveTo(x - hw + 4, y); light.lineTo(x, y - hh + 2); light.lineTo(x + hw - 4, y);
+    dark.moveTo(x - hw + 4, y); dark.lineTo(x, y + hh - 2); dark.lineTo(x + hw - 4, y);
+    // a few pebbles, the same ones every time
+    for (let n = 0; n < 3; n++) {
+      const seed = (col * 37 + row * 91 + n * 53) % 101;
+      const gx = x + ((seed % 11) - 5) * 5;
+      const gy = y + ((seed % 7) - 3) * 3;
+      grain.moveTo(gx + 2 + (seed % 3), gy);
+      grain.ellipse(gx, gy, 2 + (seed % 3), 1 + (seed % 2), 0, 0, Math.PI * 2);
+    }
+  }
+  const [lastCol, lastRow] = [board.columns - 1, board.rows - 1];
+  const [tx, ty] = tileToPixel(0, 0, board); const [rx, ry] = tileToPixel(lastCol, 0, board);
+  const [bx, by] = tileToPixel(lastCol, lastRow, board); const [lx, ly] = tileToPixel(0, lastRow, board);
+  const top: [number, number] = [tx, ty - hh]; const right: [number, number] = [rx + hw, ry];
+  const bottom: [number, number] = [bx, by + hh]; const left: [number, number] = [lx - hw, ly];
+  const down = ([x, y]: [number, number], by = DEPTH): [number, number] => [x, y + by];
+  const sideLeft = polygon([left, bottom, down(bottom), down(left)]);
+  const sideRight = polygon([bottom, right, down(right), down(bottom)]);
+  // the joints of the stones on the two visible sides
+  const seams = new Path2D();
+  for (let step = 1; step < board.columns; step++) {
+    const x = left[0] + step * hw; const y = left[1] + step * hh;
+    seams.moveTo(x, y); seams.lineTo(x, y + DEPTH);
+  }
+  for (let step = 0; step < board.rows; step++) {
+    const x = bottom[0] + step * hw; const y = bottom[1] - step * hh;
+    seams.moveTo(x, y); seams.lineTo(x, y + DEPTH);
+  }
+  return {
+    tiles, light, dark, grain, sideLeft, sideRight, seams,
+    outline: polygon([top, right, bottom, left]),
+    shadow: polygon([down(left, DEPTH), down(top, DEPTH), down(right, DEPTH), down(bottom, DEPTH + 18)]),
+    center: [(left[0] + right[0]) / 2, (top[1] + bottom[1]) / 2] as [number, number],
+  };
 }
 
 /** The battlefield on a canvas: it keeps its 1100x700 coordinates and scales to the width it is given, so the same
@@ -55,30 +113,9 @@ function BattleBoardView(props: Props) {
   const live = useRef(props); // the drawing loop always reads the latest props without restarting
   live.current = props;
   const hover = useRef<[number, number] | null>(null);
-  const grid = useRef<{ fill: Path2D; lines: Path2D; blocked: Path2D; edge: Path2D } | null>(null);
+  const floor = useRef<ReturnType<typeof buildFloor> | null>(null);
 
-  useEffect(() => {
-    const fill = new Path2D(); const lines = new Path2D(); const blocked = new Path2D();
-    for (let row = 0; row < board.rows; row++) for (let col = 0; col < board.columns; col++) {
-      diamond(fill, col, row, board);
-      diamond(lines, col, row, board);
-    }
-    for (const [col, row] of board.blocked_tiles) diamond(blocked, col, row, board);
-    // the grid's four outer corners, moved out so the thick line does not cover the tiles of the sides
-    const [lastCol, lastRow] = [board.columns - 1, board.rows - 1];
-    const halfWidth = board.tile_width / 2;
-    const halfHeight = board.tile_height / 2;
-    const out = (EDGE_WIDTH / 2) * Math.hypot(halfWidth, halfHeight);
-    const [top, right, bottom, left] = [[0, 0], [lastCol, 0], [lastCol, lastRow], [0, lastRow]]
-      .map(([col, row]) => tileToPixel(col, row, board));
-    const edge = new Path2D();
-    edge.moveTo(top[0], top[1] - halfHeight - out / halfWidth);
-    edge.lineTo(right[0] + halfWidth + out / halfHeight, right[1]);
-    edge.lineTo(bottom[0], bottom[1] + halfHeight + out / halfWidth);
-    edge.lineTo(left[0] - halfWidth - out / halfHeight, left[1]);
-    edge.closePath();
-    grid.current = { fill, lines, blocked, edge };
-  }, [board]);
+  useEffect(() => { floor.current = buildFloor(board); }, [board]);
 
   // the drawing loop
   useEffect(() => {
@@ -118,27 +155,45 @@ function BattleBoardView(props: Props) {
         context.clearRect(0, 0, board.width, board.height); // the board's themed background shows through
       }
 
-      const shapes = grid.current;
+      const shapes = floor.current;
       if (shapes) {
-        context.fillStyle = COLORS.tile; context.fill(shapes.fill);
-        context.strokeStyle = COLORS.line; context.lineWidth = 1; context.stroke(shapes.lines);
-        context.fillStyle = COLORS.invalid; context.fill(shapes.blocked);
-        context.strokeStyle = COLORS.edge; context.lineWidth = EDGE_WIDTH; context.stroke(shapes.edge);
+        // the scenery steps back: darker towards the edges, a warm light on the floor
+        const [cx, cy] = shapes.center;
+        const shade = context.createRadialGradient(cx, cy, 220, cx, cy, 680);
+        shade.addColorStop(0, "rgba(12,10,20,0.18)");
+        shade.addColorStop(1, "rgba(12,10,20,0.6)");
+        context.fillStyle = shade; context.fillRect(0, 0, board.width, board.height);
+        context.fillStyle = "rgba(0,0,0,0.4)"; context.fill(shapes.shadow);
+        context.fillStyle = COLORS.sideLeft; context.fill(shapes.sideLeft);
+        context.fillStyle = COLORS.sideRight; context.fill(shapes.sideRight);
+        context.strokeStyle = COLORS.seam; context.lineWidth = 2; context.stroke(shapes.seams);
+        shapes.tiles.forEach((path, tone) => { context.fillStyle = COLORS.floor[tone]; context.fill(path); });
+        context.fillStyle = COLORS.grain; context.fill(shapes.grain);
+        context.lineWidth = 2;
+        context.strokeStyle = COLORS.light; context.stroke(shapes.light);
+        context.strokeStyle = COLORS.dark; context.stroke(shapes.dark);
+        context.strokeStyle = COLORS.seam; context.stroke(shapes.outline);
       }
 
-      // highlights: the selected skill's reach, or the path to the hovered tile (red when it cannot be reached)
-      const tint = (tiles: [number, number][], color: string) => {
+      // highlighted tiles: solid, with a gap between neighbours
+      const tint = (tiles: [number, number][], color: string, line: string) => {
         const path = new Path2D();
-        for (const [col, row] of tiles) diamond(path, col, row, board);
+        for (const [col, row] of tiles) diamond(path, col, row, board, 3);
         context.fillStyle = color; context.fill(path);
+        context.strokeStyle = line; context.lineWidth = 1.5; context.stroke(path);
       };
+      if (board.blocked_tiles.length) tint(board.blocked_tiles, COLORS.invalid, COLORS.invalidLine);
+      // on the hero's turn: the selected skill's reach, or everywhere the hero can walk and the way to the hovered tile
       const hovered = hover.current;
-      if (p.canAct && p.attackTiles) tint(p.attackTiles, COLORS.attack);
-      else if (p.canAct && hovered) {
+      if (p.canAct && p.attackTiles) {
+        tint(p.attackTiles, p.selfCast ? COLORS.self : COLORS.attack, p.selfCast ? COLORS.selfLine : COLORS.attackLine);
+      } else if (p.canAct) {
+        tint(Object.keys(p.reachable).map((key) => key.split(",").map(Number) as [number, number]), COLORS.reach, COLORS.reachLine);
         const unit = p.units[p.currentUnit];
-        if (unit && (hovered[0] !== unit.col || hovered[1] !== unit.row)) {
+        if (unit && hovered && (hovered[0] !== unit.col || hovered[1] !== unit.row)) {
           const path = p.reachable[`${hovered[0]},${hovered[1]}`];
-          tint(path ?? [hovered], path ? COLORS.valid : COLORS.invalid);
+          if (path) tint(path, COLORS.path, COLORS.pathLine);
+          else tint([hovered], COLORS.invalid, COLORS.invalidLine);
         }
       }
 
@@ -163,6 +218,15 @@ function BattleBoardView(props: Props) {
       const visuals = Object.values(p.model.current.units)
         .map((unit) => ({ unit, pos: boardPosition(unit, now) }))
         .sort((a, b) => a.pos[0] + a.pos[1] - (b.pos[0] + b.pos[1]));
+      // each living unit stands on a base of its side's colour, all of them under all the sprites
+      for (const { unit, pos } of visuals) {
+        if (!((p.units[unit.id]?.hp ?? 0) > 0)) continue;
+        const color = unit.team === "enemy" ? COLORS.enemyBase : COLORS.heroBase;
+        const base = new Path2D();
+        diamond(base, pos[0], pos[1], board, 4);
+        context.globalAlpha = 0.45; context.fillStyle = color; context.fill(base);
+        context.globalAlpha = 1; context.strokeStyle = color; context.lineWidth = 3; context.stroke(base);
+      }
       for (const { unit, pos } of visuals) {
         const sheet = p.model.current.sheets[unit.sheet];
         if (!sheet) continue;
