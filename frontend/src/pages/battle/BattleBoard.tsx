@@ -9,8 +9,10 @@ import {
 } from "./model";
 
 const FPS = 30; // the board redraws ~30 times a second (sprites run at 6-12 fps; the walk is interpolated)
+const EDGE_WIDTH = 7; // the thick line around the whole grid
+
 const COLORS = {
-  tile: "rgba(131,118,84,0.15)", line: "#C4C4C4", valid: "rgba(63,116,199,0.40)", invalid: "rgba(192,69,60,0.40)",
+  tile: "rgba(24,62,18,0.30)", line: "#C4C4C4", edge: "#24421A", valid: "rgba(63,116,199,0.40)", invalid: "rgba(192,69,60,0.40)",
   attack: "rgba(229,72,77,0.35)", byPlayer: "#FFFFFF", byEnemy: "#FF1A1A",
 };
 
@@ -43,7 +45,7 @@ function BattleBoardView(props: Props) {
   const live = useRef(props); // the drawing loop always reads the latest props without restarting
   live.current = props;
   const hover = useRef<[number, number] | null>(null);
-  const grid = useRef<{ fill: Path2D; lines: Path2D; blocked: Path2D } | null>(null);
+  const grid = useRef<{ fill: Path2D; lines: Path2D; blocked: Path2D; edge: Path2D } | null>(null);
 
   useEffect(() => {
     const fill = new Path2D(); const lines = new Path2D(); const blocked = new Path2D();
@@ -52,7 +54,20 @@ function BattleBoardView(props: Props) {
       diamond(lines, col, row, board);
     }
     for (const [col, row] of board.blocked_tiles) diamond(blocked, col, row, board);
-    grid.current = { fill, lines, blocked };
+    // the grid's four outer corners, moved out so the thick line does not cover the tiles of the sides
+    const [lastCol, lastRow] = [board.columns - 1, board.rows - 1];
+    const halfWidth = board.tile_width / 2;
+    const halfHeight = board.tile_height / 2;
+    const out = (EDGE_WIDTH / 2) * Math.hypot(halfWidth, halfHeight);
+    const [top, right, bottom, left] = [[0, 0], [lastCol, 0], [lastCol, lastRow], [0, lastRow]]
+      .map(([col, row]) => tileToPixel(col, row, board));
+    const edge = new Path2D();
+    edge.moveTo(top[0], top[1] - halfHeight - out / halfWidth);
+    edge.lineTo(right[0] + halfWidth + out / halfHeight, right[1]);
+    edge.lineTo(bottom[0], bottom[1] + halfHeight + out / halfWidth);
+    edge.lineTo(left[0] - halfWidth - out / halfHeight, left[1]);
+    edge.closePath();
+    grid.current = { fill, lines, blocked, edge };
   }, [board]);
 
   // the drawing loop
@@ -98,6 +113,7 @@ function BattleBoardView(props: Props) {
         context.fillStyle = COLORS.tile; context.fill(shapes.fill);
         context.strokeStyle = COLORS.line; context.lineWidth = 1; context.stroke(shapes.lines);
         context.fillStyle = COLORS.invalid; context.fill(shapes.blocked);
+        context.strokeStyle = COLORS.edge; context.lineWidth = EDGE_WIDTH; context.stroke(shapes.edge);
       }
 
       // highlights: the selected skill's reach, or the path to the hovered tile (red when it cannot be reached)
