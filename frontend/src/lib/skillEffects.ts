@@ -2,7 +2,7 @@
  *  an optional picture (<id>.json + its sheet). The id says where and when it plays: <skill>_cast on the caster as the
  *  skill is used, <skill>_hit on the target when the blow lands, plain <skill> on the unit that receives it.
  *  A missing file just shows nothing. */
-import { isAudioOn } from "./audioSettings";
+import { audioVolume, isAudioOn } from "./audioSettings";
 import { assetUrl } from "./format";
 
 export interface SkillEffect {
@@ -65,7 +65,10 @@ export function playSkillSound(id: string, delayMs = 0): void {
   lastPlayed.set(id, now);
   const source = soundOf(id);
   window.setTimeout(() => {
-    if (isAudioOn("sounds")) (source.cloneNode() as HTMLAudioElement).play().catch(() => {});
+    if (!isAudioOn("sounds")) return;
+    const copy = source.cloneNode() as HTMLAudioElement;
+    copy.volume = audioVolume("sounds");
+    copy.play().catch(() => {});
   }, delayMs);
 }
 

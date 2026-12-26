@@ -4,7 +4,7 @@
 // whatever the shape of this one: at zoom 1 it is cropped on its sides in portrait and above and below in landscape.
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 3;
-export const DEFAULT_ZOOM = 2; // how a map opens, and what reset goes back to
+export const DEFAULT_ZOOM = 2; // how a map opens unless Settings say otherwise (lib/mapZoom.ts)
 export const BUTTON_STEP = 1.4; // factor of each "+" / "-" click
 export const WHEEL_STEP = 1.15; // factor of each mouse wheel notch
 

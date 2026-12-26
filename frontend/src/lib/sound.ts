@@ -1,7 +1,7 @@
 /** Sound effects: assets/effects/sounds/<who>/<who>_<what>.wav
  *  (who = "hero" or a monster's sprite folder). A file that
  *  is not there just stays silent. The mute choice is kept in this browser. */
-import { isAudioOn, useAudioOn } from "./audioSettings";
+import { audioVolume, isAudioOn, useAudioOn } from "./audioSettings";
 import { assetUrl } from "./format";
 
 export type SoundAction = "attack" | "damage" | "die" | "move";
@@ -29,7 +29,9 @@ function playFile(folder: string, name: string, delayMs: number): void {
   const start = () => {
     if (!isAudioOn("sounds")) return;   // muted while this one was waiting its turn
     // a copy for each play, so two hits at once do not cut each other; a missing file or a blocked play is ignored
-    (source.cloneNode() as HTMLAudioElement).play().catch(() => {});
+    const copy = source.cloneNode() as HTMLAudioElement;
+    copy.volume = audioVolume("sounds");
+    copy.play().catch(() => {});
   };
   if (delayMs > 0) window.setTimeout(start, delayMs);
   else start();

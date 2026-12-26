@@ -3,6 +3,7 @@ import { Eye, EyeOff, Maximize, Minus, Plus } from "lucide-react";
 import type { Place } from "../types";
 import { assetUrl } from "../lib/format";
 import { placeIcon } from "../lib/places";
+import { mapZoom, useMapZoom } from "../lib/mapZoom";
 import * as zoomLib from "../lib/zoom";
 import type { MapRect } from "./MapWalkLayer";
 
@@ -34,7 +35,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
   /** The default zoom, centered on who is being followed */
   const homeView = (): zoomLib.View => {
     const [x, y] = follow?.at() ?? [0.5, 0.5];
-    return zoomLib.clampView(zoomLib.DEFAULT_ZOOM * detail, x, y, sizeRef.current.width, sizeRef.current.height, detail);
+    return zoomLib.clampView(mapZoom() * detail, x, y, sizeRef.current.width, sizeRef.current.height, detail);
   };
   const sizeRef = useRef(size);
   sizeRef.current = size;
@@ -47,6 +48,15 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
   useEffect(() => {
     if (follow?.moving) chasing.current = true;
   }, [follow?.moving]);
+
+  // a new default zoom in Settings shows at once on the map behind the pop up
+  const preferred = useMapZoom();
+  const applied = useRef(preferred);
+  useEffect(() => {
+    if (applied.current === preferred) return;
+    applied.current = preferred;
+    setView(homeView());
+  }, [preferred]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let frame = 0;
