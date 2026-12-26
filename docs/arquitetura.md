@@ -7,7 +7,6 @@ ragnarok-cs/
 ├── backend/                 API FastAPI
 │   ├── main.py              cria o app FastAPI e sobe o uvicorn na porta 8001
 │   ├── seed_data.py         cria as tabelas e insere os dados do jogo (idempotente)
-│   ├── create_tables.py     só cria as tabelas, sem dados
 │   ├── core/                configuração, engine do banco, dependência de sessão
 │   ├── models/              modelos SQLAlchemy (tabelas)
 │   ├── schemas/             modelos Pydantic (formato das respostas/requisições)
@@ -104,11 +103,12 @@ Observações:
 |---|---|
 | `maps/` | o **mapa da cidade** de cada mapa, direto na pasta (`new_1-2_evt.jpg`, `iz_ac01.jpg`, gerados por `tools/render_ro_map.py`; `clareira.jpg`, `clareira_2.jpg` e `novice_island.jpg`, gerados por `tools/render_scene.py`) |
 | `maps/backgrounds/` | as imagens de **fundo da tela do mapa** (escurecidas atrás do conteúdo), como `forest.jpg` |
-| `monsters/`, `npcs/`, `places/` | ícones dos cards da tela de mapa |
+| `npcs/` | os NPCs dos mapas |
+| `items/<id>/`, `objects/` | imagens dos itens; o barco da tela do porto |
+| `effects/`, `music/` | efeitos e sons; músicas |
 | `characters_badges/` | avatares redondos por job |
 | `sprites/characters/<sexo>/{jobs,heads}/`, `sprites/monsters/<nome>/` | sprite sheets (`<nome>_sheet.png` + `<nome>.json`): corpos e cabeças dos personagens, e os monstros |
 | `skills/` | ícones das skills |
 | `battle_boards/` | fundo do tabuleiro de batalha (`training_clearing.jpg`, desenhado por `tools/render_battle_board.py <pasta clareira> --image ...` com o cenário da Training Clearing) |
 | `icons/` | ícone do zeny |
-| `fonts/` | fonte Cinzel |
 | raiz | `Logo_bg.png`, `background.png`, `Icon.png` |

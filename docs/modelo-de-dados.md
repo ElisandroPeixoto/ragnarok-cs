@@ -198,7 +198,7 @@ Arestas **direcionais** do grafo de navegação: `from_map_id` → `to_map_id`. 
 
 ## Registro dos modelos
 
-`backend/models/__all_models.py` importa **todos** os modelos. Isso é necessário para que `DBBaseModel.metadata.create_all` conheça todas as tabelas. `main.py`, `create_tables.py` e `seed_data.py` importam esse arquivo. **Ao criar um modelo novo, adicione o import lá.**
+`backend/models/__all_models.py` importa **todos** os modelos. Isso é necessário para que `DBBaseModel.metadata.create_all` conheça todas as tabelas. `main.py` e `seed_data.py` importam esse arquivo. **Ao criar um modelo novo, adicione o import lá.**
 
 ## Dados do jogo: `backend/seed_data.py`
 
