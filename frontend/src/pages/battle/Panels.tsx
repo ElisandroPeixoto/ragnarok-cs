@@ -3,6 +3,7 @@ import { LogOut, Play, ScrollText, Timer, Zap } from "lucide-react";
 import { HeadAvatar, MonsterSprite } from "../../components/SheetSprite";
 import { Button } from "../../components/ui";
 import { assetUrl } from "../../lib/format";
+import { usableAp } from "../../lib/ap";
 import type { BattleUnit, LogEntry, Skill } from "../../types";
 import type { Ui } from "./useBattle";
 
@@ -28,13 +29,20 @@ function UnitCard({ unit, active }: { unit: BattleUnit; active: boolean }) {
         </div>
       </div>
       <div className="bar thin"><div className="bar-fill" style={{ width: `${unit.max_hp ? Math.max(0, unit.hp) / unit.max_hp * 100 : 0}%`, background: "var(--hp)" }} /></div>
-      <div className="unit-stats"><span>HP: {unit.hp}/{unit.max_hp}</span><span className="ap-pill">AP: {unit.ap}/{unit.max_ap}</span></div>
+      <div className="unit-stats"><span>HP: {unit.hp}/{unit.max_hp}</span><span className="ap-pill">AP: {unit.ap}{unit.bonus_ap ? <span className="bonus-ap"> +{unit.bonus_ap}</span> : null}/{unit.ap_cap ?? unit.max_ap}</span></div>
+      {unit.ap_cap ? (
+        <div className="ap-bar" title={`${unit.ap} AP, plus ${unit.bonus_ap ?? 0} from ASPD (walking and Basic Attack), of ${unit.ap_cap}`}>
+          {Array.from({ length: unit.ap_cap }, (_, slot) => (
+            <span key={slot} className={slot < unit.ap ? "main" : slot < unit.ap + (unit.bonus_ap ?? 0) ? "bonus" : ""} />
+          ))}
+        </div>
+      ) : null}
       {Object.keys(unit.effects ?? {}).length > 0 && (
         <div className="unit-effects">{Object.keys(unit.effects!).map((name) => <span key={name} className="ap-badge">{name}</span>)}</div>
       )}
       {unit.team === "player" && (
-        <div className="bar thin" title="ASPD charge: when it fills, the turn gets one extra AP">
-          <div className="bar-fill" style={{ width: `${(unit.ap_charge ?? 0) * 2}%`, background: "var(--ap)" }} />
+        <div className="bar thin" title="ASPD charge: when it fills, you get one blue AP">
+          <div className="bar-fill" style={{ width: `${(unit.ap_charge ?? 0) * 2}%`, background: "var(--ap-bonus)" }} />
         </div>
       )}
     </div>
@@ -60,11 +68,11 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
   const hero = ui.units.hero;
   return (
     <div className="panel skills-panel">
-      <PanelHeader icon={Zap} title="Skills" note={<strong className="ap-note">AP: {hero.ap}</strong>} />
+      <PanelHeader icon={Zap} title="Skills" note={<strong className="ap-note">AP: {hero.ap}{hero.bonus_ap ? <span className="bonus-ap"> +{hero.bonus_ap}</span> : null}</strong>} />
       <div className="skill-list">
         {hero.skills.map((name, index) => {
           const skill: Skill = ui.state.skills[name];
-          const usable = enabled && hero.ap >= skill.ap_cost;
+          const usable = enabled && usableAp(hero, skill) >= skill.ap_cost;
           return (
             <button key={name} className={`skill-card ${selected === name ? "selected" : ""}`} disabled={!usable}
                     onClick={() => onSelect(name)}>

@@ -1,3 +1,4 @@
+import { usableAp } from "../../lib/ap";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
@@ -44,7 +45,7 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
   const canAct = heroTurn && !ui!.locked;
 
   const selectSkill = useCallback((name: string) => {
-    if (!ui || !canAct || ui.units.hero.ap < ui.state.skills[name].ap_cost) return;
+    if (!ui || !canAct || usableAp(ui.units.hero, ui.state.skills[name]) < ui.state.skills[name].ap_cost) return;
     setSelected((current) => (current === name ? null : name));
   }, [ui, canAct]);
 

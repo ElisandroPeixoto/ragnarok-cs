@@ -228,6 +228,8 @@ export interface Skill {
   spell?: boolean;
   /** the hero's level of it, in battle */
   level?: number;
+  /** the extra AP from ASPD can pay for it */
+  uses_bonus_ap?: boolean;
 }
 
 export interface BattleUnit {
@@ -248,6 +250,9 @@ export interface BattleUnit {
   max_hp: number;
   ap: number;
   max_ap: number;
+  /** the hero only: the extra AP from ASPD (walking and Basic Attack), and the most both kinds add up to */
+  bonus_ap?: number;
+  ap_cap?: number;
   /** ASPD charge towards the next extra AP, out of 50 */
   ap_charge?: number;
   skills: string[];
@@ -308,11 +313,11 @@ export interface BattleState {
 }
 
 export type BattleEvent =
-  | { type: "effect"; caster: string; target: string; skill: string; facing: string; ap: number;
+  | { type: "effect"; caster: string; target: string; skill: string; facing: string; ap: number; bonus_ap: number;
       effects: Record<string, number>; log: LogEntry[] }
-  | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number;
+  | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number; bonus_ap: number;
       effects: Record<string, number>; log: LogEntry[] }
-  | { type: "wall"; caster: string; skill: string; facing: string; ap: number; walls: [number, number][]; log: LogEntry[] }
+  | { type: "wall"; caster: string; skill: string; facing: string; ap: number; bonus_ap: number; walls: [number, number][]; log: LogEntry[] }
   | { type: "thaw"; unit: string; effects: Record<string, number>; log: LogEntry[] }
   | {
       type: "attack";
@@ -327,6 +332,7 @@ export type BattleEvent =
       attacker_facing: string;
       target_facing: string;
       attacker_ap: number;
+      attacker_bonus_ap: number;
       target_hp: number;
       target_effects: Record<string, number>;
       blocked: boolean;
@@ -338,7 +344,7 @@ export type BattleEvent =
       ambient: boolean;
       log: LogEntry[];
     }
-  | { type: "turn"; unit: string; round: number; ap: number; ap_charge: number; removed: string[];
+  | { type: "turn"; unit: string; round: number; ap: number; bonus_ap: number; ap_charge: number; removed: string[];
       walls: [number, number][]; effects: Record<string, number> }
   | { type: "end"; winner: "victory" | "defeat"; log: LogEntry[] };
 

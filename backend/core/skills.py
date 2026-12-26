@@ -42,6 +42,8 @@ HP_RECOVERY_SHARE = 100   # Increase HP Recovery also adds Max HP / this to the 
 MAX_SKILL_LEVEL = 10
 SKILL_POINTS_PER_LEVEL = 1
 INNATE = {"Basic Attack"}   # always known, never levelled
+# what the extra AP from ASPD pays for, besides walking: it is kept apart so AGI does not feed spells
+BONUS_AP_SKILLS = {"Basic Attack"}
 
 
 def total_skill_points(character_level: int) -> int:

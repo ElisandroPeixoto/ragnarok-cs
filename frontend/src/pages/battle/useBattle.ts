@@ -102,7 +102,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
           playSound(unit.team === "player" ? "hero" : unit.sheet, "move", step * WALK_SECONDS_PER_TILE * 1000);
         }
         const [col, row] = event.path[event.path.length - 1];
-        patchUnit(event.unit, { col, row, ap: event.ap, facing: event.facing, effects: event.effects });
+        patchUnit(event.unit, { col, row, ap: event.ap, bonus_ap: event.bonus_ap, facing: event.facing, effects: event.effects });
         addLog(event.log);
         await sleep(walkSeconds(event.path) * 1000 + (paced ? ENEMY_ACTION_DELAY : 0));
         break;
@@ -151,7 +151,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
           id: ++popupId.current, col: target.col, row: target.row, head: sheet ? headHeight(target, sheet) : 60,
           amount: event.damage, miss: event.miss, critical: event.critical, blocked: event.blocked, fromPlayer: event.from_player, started: now + delay,
         });
-        patchUnit(event.attacker, { ap: event.attacker_ap, facing: event.attacker_facing });
+        patchUnit(event.attacker, { ap: event.attacker_ap, bonus_ap: event.attacker_bonus_ap, facing: event.attacker_facing });
         patchUnit(event.target, { hp: event.target_hp, facing: event.target_facing, effects: event.target_effects });
         addLog(event.log);
         await sleep(paced ? Math.max(ENEMY_ACTION_DELAY, event.ambient ? 0 : impact) : 0);
@@ -163,7 +163,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         caster.facing = event.facing;
         showEffect(`${skillId(event.skill)}_cast`, event.caster);
         showEffect(skillId(event.skill), event.target);
-        patchUnit(event.caster, { ap: event.ap, facing: event.facing });
+        patchUnit(event.caster, { ap: event.ap, bonus_ap: event.bonus_ap, facing: event.facing });
         patchUnit(event.target, { effects: event.effects });
         addLog(event.log);
         await sleep(paced ? ENEMY_ACTION_DELAY : 0);
@@ -176,7 +176,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         play(caster, "attack");
         playSkillSound(`${skillId(event.skill)}_cast`);
         model.current.walls = event.walls;
-        patchUnit(event.caster, { ap: event.ap, facing: event.facing });
+        patchUnit(event.caster, { ap: event.ap, bonus_ap: event.bonus_ap, facing: event.facing });
         addLog(event.log);
         await sleep(paced ? ENEMY_ACTION_DELAY : 0);
         break;
@@ -194,7 +194,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
           if (!current) return current;
           const remaining = { ...current.units };
           for (const id of event.removed) delete remaining[id];
-          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap, ap_charge: event.ap_charge, effects: event.effects };
+          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap, bonus_ap: event.bonus_ap, ap_charge: event.ap_charge, effects: event.effects };
           return { ...current, units: remaining, currentUnit: event.unit, round: event.round,
                    turnOrder: current.turnOrder.filter((id) => !event.removed.includes(id)) };
         });

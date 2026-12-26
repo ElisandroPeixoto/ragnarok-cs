@@ -32,7 +32,7 @@ router = APIRouter()
 
 def skill_to_dict(skill) -> dict:
     return {"ap_cost": skill.ap_cost, "damage": skill.damage, "range": skill.range, "icon": skill.icon,
-            "target": skill.target}
+            "target": skill.target, "uses_bonus_ap": skill.name in skill_rules.BONUS_AP_SKILLS}
 
 
 def hero_skill(skill, level: int) -> dict:

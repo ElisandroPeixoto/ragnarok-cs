@@ -149,6 +149,7 @@ def new_battle(character_id: int, map_id: str, hero: dict, skills: dict, monster
         battle.turn_order.append(unit_id)
         battle.monster_names[unit_id] = unit["name"]
         battle.monster_damage[unit_id] = 0
+    units["hero"].update(ap=0, bonus_ap=0)   # the refill adds to what is left
     _refill_ap(units["hero"])
     battle.turn_deadline = time.monotonic() + TURN_DURATION
     return battle
@@ -162,10 +163,32 @@ def discard_for(character_id: int) -> None:
 
 
 def _refill_ap(unit: dict) -> None:
-    """AP at the start of a turn. ASPD charges a fraction of an extra AP every turn; each whole one is added."""
-    charge = unit.get("ap_charge", 0) + unit.get("aspd", 0) + unit.get("ap_recovery", 0)   # in 1/ASPD_PER_AP of an AP (whole numbers)
-    bonus, unit["ap_charge"] = divmod(charge, rules.ASPD_PER_AP)
-    unit["ap"] = unit["max_ap"] + bonus
+    """AP at the start of a turn. ASPD charges a fraction of an extra AP every turn (in 1/ASPD_PER_AP of an AP, whole
+    numbers). The hero keeps what was not spent, up to the cap, with ASPD's AP apart in `bonus_ap`; a monster starts
+    every turn over."""
+    extra, unit["ap_charge"] = divmod(unit.get("ap_charge", 0) + unit.get("aspd", 0), rules.ASPD_PER_AP)
+    if unit["team"] != "player":
+        unit["ap"] = unit["max_ap"] + extra
+        return
+    recovered, unit["sp_charge"] = divmod(unit.get("sp_charge", 0) + unit.get("ap_recovery", 0), rules.ASPD_PER_AP)
+    unit["ap_cap"] = max(rules.AP_CAP, unit["max_ap"])
+    unit["ap"] = min(unit["ap_cap"], unit["ap"] + unit["max_ap"] + recovered)
+    unit["bonus_ap"] = min(unit["ap_cap"] - unit["ap"], unit["bonus_ap"] + extra)
+
+
+def usable_ap(unit: dict, skill_name: str | None = None) -> int:
+    """The AP the unit has for this skill (None = walking)"""
+    bonus = unit.get("bonus_ap", 0) if skill_name is None or skill_name in skill_rules.BONUS_AP_SKILLS else 0
+    return unit["ap"] + bonus
+
+
+def spend_ap(unit: dict, cost: int, skill_name: str | None = None) -> None:
+    """ASPD's AP goes first where it may be used: it is the one that pays for less"""
+    if usable_ap(unit, skill_name) > unit["ap"]:
+        from_bonus = min(unit["bonus_ap"], cost)
+        unit["bonus_ap"] -= from_bonus
+        cost -= from_bonus
+    unit["ap"] -= cost
 
 
 # ---------- movement ----------
@@ -210,7 +233,7 @@ def reachable_tiles(battle: Battle, unit_id: str) -> dict[tuple[int, int], list[
     queue = deque([start])
     while queue:
         current = queue.popleft()
-        if depth[current] >= unit["ap"]:
+        if depth[current] >= usable_ap(unit):
             continue
         for delta_col, delta_row in NEIGHBOURS:
             neighbour = (current[0] + delta_col, current[1] + delta_row)
@@ -250,7 +273,7 @@ def can_move(battle: Battle, unit_id: str, col: int, row: int) -> tuple[bool, st
     path = find_path(battle, unit_id, col, row)
     if path is None:
         return False, "no path to this tile", 0
-    if len(path) > unit["ap"]:
+    if len(path) > usable_ap(unit):
         return False, "not enough AP", len(path)
     return True, "", len(path)
 
@@ -272,11 +295,11 @@ def perform_move(battle: Battle, unit_id: str, col: int, row: int) -> dict:
     (prev_col, prev_row), (new_col, new_row) = walked[-2:]
     unit["col"], unit["row"] = new_col, new_row
     unit["facing"] = facing_for(new_col - prev_col, new_row - prev_row)
-    unit["ap"] -= cost
+    spend_ap(unit, cost)
     unit.get("effects", {}).pop("Safety Wall", None)   # it stays on the tile left behind
     entry = battle.add_log("move", actor=unit["name"], tiles=cost, dest=[new_col, new_row])
     battle.events.append({"type": "move", "unit": unit_id, "path": [list(tile) for tile in walked],
-                          "facing": unit["facing"], "ap": unit["ap"], "effects": dict(unit.get("effects", {})),
+                          "facing": unit["facing"], "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "effects": dict(unit.get("effects", {})),
                           "log": [entry]})
     if wall:
         _burn(battle, unit_id, wall)
@@ -359,7 +382,7 @@ def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str
     if attacker["hp"] <= 0:
         return False, "unit is dead"
     if kind == "ground":
-        if attacker["ap"] < skill["ap_cost"]:
+        if usable_ap(attacker, skill_name) < skill["ap_cost"]:
             return False, "not enough AP"
         tile = _tile(target_id)
         if tile is None or battle.unit_at(*tile) is not None:
@@ -373,7 +396,7 @@ def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str
         return False, "cannot attack an ally"
     if kind != "enemy" and target_id != attacker_id:
         return False, "this skill is used on yourself"
-    if attacker["ap"] < skill["ap_cost"]:
+    if usable_ap(attacker, skill_name) < skill["ap_cost"]:
         return False, "not enough AP"
     if kind == "area":
         return (True, "") if area_targets(battle, attacker_id) else (False, "no enemy around")
@@ -389,7 +412,7 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
     if not ok:
         return {"ok": False, "reason": reason}
     attacker, skill = battle.units[attacker_id], battle.skills[skill_name]
-    attacker["ap"] -= skill["ap_cost"]
+    spend_ap(attacker, skill["ap_cost"], skill_name)
     if skill_name in skill_rules.EFFECT_SKILLS:
         _apply_effect(battle, attacker_id, target_id, skill_name)
         return {"ok": True, "reason": ""}
@@ -426,7 +449,7 @@ def _apply_effect(battle: Battle, caster_id: str, target_id: str, skill_name: st
     entry = battle.add_log("skill", actor=caster["name"], skill=skill_name,
                            target=None if caster_id == target_id else target["name"])
     battle.events.append({"type": "effect", "caster": caster_id, "target": target_id, "skill": skill_name,
-                          "facing": caster["facing"], "ap": caster["ap"], "effects": dict(target["effects"]),
+                          "facing": caster["facing"], "ap": caster["ap"], "bonus_ap": caster.get("bonus_ap", 0), "effects": dict(target["effects"]),
                           "log": [entry]})
 
 
@@ -445,7 +468,7 @@ def _raise_wall(battle: Battle, caster_id: str, tile: tuple[int, int], skill_nam
     caster["facing"] = facing_for(delta_col, delta_row) or caster["facing"]
     entry = battle.add_log("skill", actor=caster["name"], skill=skill_name, target=None)
     battle.events.append({"type": "wall", "caster": caster_id, "skill": skill_name, "facing": caster["facing"],
-                          "ap": caster["ap"], "walls": wall_tiles(battle), "log": [entry]})
+                          "ap": caster["ap"], "bonus_ap": caster.get("bonus_ap", 0), "walls": wall_tiles(battle), "log": [entry]})
 
 
 def wall_tiles(battle: Battle) -> list[list[int]]:
@@ -508,7 +531,7 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
         "type": "attack", "attacker": attacker_id, "target": target_id, "skill": skill_name,
         "damage": damage, "miss": miss, "critical": critical, "from_player": attacker["team"] == "player", "dead": dead,
         "attacker_facing": attacker["facing"], "target_facing": target["facing"],
-        "attacker_ap": attacker["ap"], "target_hp": target["hp"], "log": entries,
+        "attacker_ap": attacker["ap"], "attacker_bonus_ap": attacker.get("bonus_ap", 0), "target_hp": target["hp"], "log": entries,
         "blocked": blocked, "first": first, "ambient": ambient, "spell": skill_name in skill_rules.SPELLS,
         "splash": skill_name in skill_rules.SPLASH, "target_effects": dict(target.get("effects", {})),
     })
@@ -580,7 +603,7 @@ def _end_turn(battle: Battle) -> None:
     unit = battle.current_unit()
     _refill_ap(unit)
     battle.events.append({"type": "turn", "unit": battle.current_unit_id, "round": battle.round,
-                          "ap": unit["ap"], "ap_charge": unit["ap_charge"], "removed": removed,
+                          "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "ap_charge": unit["ap_charge"], "removed": removed,
                           "walls": wall_tiles(battle), "effects": dict(unit.get("effects", {}))})
 
 

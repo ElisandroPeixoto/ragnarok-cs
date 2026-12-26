@@ -11,6 +11,7 @@ CRITICAL_MULTIPLIER = 1.5
 DAMAGE_VARIANCE = 0.05             # +-5%
 AP_LEVELS = 10                     # every AP_LEVELS levels the character gains 1 base AP
 ASPD_PER_AP = 50                   # every ASPD point charges 1/50 of an extra AP per turn
+AP_CAP = 10                        # the most AP the hero holds, saved ones and ASPD's together
 
 
 # combat values a monster has of its own, besides max HP (edited in the management panel). The character's are derived

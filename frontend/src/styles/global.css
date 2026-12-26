@@ -27,6 +27,7 @@
   --gold-text: #8a6200;
   --safe: #23804c;
   --ap: #a97800;
+  --ap-bonus: #1f6fd1;
   --overlay: rgba(20, 24, 36, 0.4);
   --float: rgba(255, 255, 255, 0.92);
   --shadow: 0 1px 2px rgba(20, 24, 36, 0.05);
@@ -63,6 +64,7 @@
   --gold-text: #f2c230;
   --safe: #4cc38a;
   --ap: #f2c230;
+  --ap-bonus: #4da3ff;
   --overlay: rgba(4, 6, 12, 0.65);
   --float: rgba(23, 27, 38, 0.92);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -404,6 +406,11 @@ input[type="text"], .creation input, .quantity-card input {
 .panel-header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; }
 .panel-header span { display: inline-flex; align-items: center; gap: 6px; }
 .ap-note { color: var(--ap); font-size: 14px; }
+.bonus-ap { color: var(--ap-bonus); }
+.ap-bar { display: flex; gap: 2px; height: 6px; }
+.ap-bar span { flex: 1; border-radius: 2px; background: var(--inner); }
+.ap-bar span.main { background: var(--ap); }
+.ap-bar span.bonus { background: var(--ap-bonus); }
 .skill-list { display: flex; flex-wrap: wrap; gap: 8px; overflow: auto; align-content: flex-start; }
 .skill-card { width: 147px; display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 6px; background: var(--inner); border: 1px solid var(--border); cursor: pointer; text-align: left; }
 .skill-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
