@@ -3,17 +3,19 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { assetUrl } from "../../lib/format";
 import { loadImage } from "../../lib/sheets";
 import { drawLoop, drawSkillEffect, drawStill, drawTravel, skillEffect } from "../../lib/skillEffects";
-import type { BattleUnit, BoardConfig } from "../../types";
+import type { BattleUnit, BoardConfig, SheetData } from "../../types";
 import {
-  boardPosition, currentFrame, insideBoard, pixelToTile, popupPose, tileToPixel, type BattleModel,
+  boardPosition, currentFrame, headHeight, insideBoard, pixelToTile, popupPose, tileToPixel, type BattleModel, type VisualUnit,
 } from "./model";
 
 const FPS = 30; // the board redraws ~30 times a second (sprites run at 6-12 fps; the walk is interpolated)
 const EDGE_WIDTH = 7; // the thick line around the whole grid
+const HP_BAR = { width: 46, height: 6, gap: 5 }; // over each unit's head, in board pixels
 
 const COLORS = {
   tile: "rgba(150,225,110,0.30)", line: "#C4C4C4", edge: "#24421A", valid: "rgba(63,116,199,0.40)", invalid: "rgba(192,69,60,0.40)",
   attack: "rgba(229,72,77,0.35)", byPlayer: "#FFFFFF", byEnemy: "#FF1A1A",
+  heroHp: "#4ADE5C", enemyHp: "#F0524F",
 };
 
 interface Props {
@@ -29,6 +31,13 @@ interface Props {
   canAct: boolean;
   onTile: (col: number, row: number) => void;
   onEnemy: (unitId: string) => void;
+}
+
+/** Top-left corner of the HP bar over a unit standing at (col, row). */
+function hpBarCorner([col, row]: [number, number], unit: VisualUnit, sheet: SheetData, board: BoardConfig): [number, number] {
+  const [x, y] = tileToPixel(col, row, board);
+  return [Math.round(x + unit.offsetX - HP_BAR.width / 2),
+    Math.round(Math.max(2, y - headHeight(unit, sheet) - HP_BAR.gap - HP_BAR.height))];
 }
 
 function diamond(path: Path2D, col: number, row: number, board: BoardConfig) {
@@ -177,6 +186,18 @@ function BattleBoardView(props: Props) {
         }
       }
 
+      // HP bars over the heads. They never block a click: it is resolved from the sprites first, and a bar only adds to its owner
+      for (const { unit, pos } of visuals) {
+        const state = p.units[unit.id];
+        const sheet = p.model.current.sheets[unit.sheet];
+        if (!state || !sheet || state.hp <= 0 || !state.max_hp) continue;
+        const [left, top] = hpBarCorner(pos, unit, sheet, board);
+        context.fillStyle = "rgba(0,0,0,0.75)";
+        context.fillRect(left - 1, top - 1, HP_BAR.width + 2, HP_BAR.height + 2);
+        context.fillStyle = unit.team === "enemy" ? COLORS.enemyHp : COLORS.heroHp;
+        context.fillRect(left, top, Math.max(1, Math.round(HP_BAR.width * Math.min(1, state.hp / state.max_hp))), HP_BAR.height);
+      }
+
       // skill effects, over the unit they belong to
       for (const cast of p.model.current.effects) {
         const effect = skillEffect(cast.effect);
@@ -256,6 +277,13 @@ function BattleBoardView(props: Props) {
         const left = cx - sheet.anchor_x + unit.offsetX;
         const top = cy - sheet.anchor_y + unit.offsetY;
         if (x >= left && x <= left + sheet.frame_w && y >= top && y <= top + sheet.frame_h) return p.onEnemy(unit.id);
+      }
+      // no sprite there: a tap on a monster's HP bar (with a margin for a finger) counts as a tap on the monster
+      for (const unit of candidates) {
+        const sheet = p.model.current.sheets[unit.sheet];
+        if (!sheet) continue;
+        const [left, top] = hpBarCorner(boardPosition(unit, now), unit, sheet, board);
+        if (x >= left - 6 && x <= left + HP_BAR.width + 6 && y >= top - 8 && y <= top + HP_BAR.height + 8) return p.onEnemy(unit.id);
       }
       return;
     }
