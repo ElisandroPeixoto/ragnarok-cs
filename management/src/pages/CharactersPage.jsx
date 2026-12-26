@@ -8,6 +8,16 @@ import { api, formatZeny } from "../api.js";
 
 const EDITABLE = ["name", "job", "level", "zeny", "hp", "max_sp", "current_map_id"];
 
+const POINTS_PER_LEVEL = 3; // keep it in sync with backend/core/attributes.py
+
+/** What saving this level does to the attribute points (the backend does it; this only tells before saving) */
+function pointsPreview(character, level) {
+  const total = POINTS_PER_LEVEL * (Math.min(99, Math.max(1, Math.trunc(level))) - 1);
+  const spent = POINTS_PER_LEVEL * (character.level - 1) - character.attribute_points;
+  if (spent > total) return `${total} free points: the ${spent} spent don't fit, so every attribute goes back to 1`;
+  return `${total - spent} free points after saving (${total} in all, ${spent} spent)`;
+}
+
 const draftOf = (character) => Object.fromEntries(EDITABLE.map((key) => [key, character[key]]));
 
 // Characters: the list on the left, the selected character's sheet on the right
@@ -94,6 +104,8 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
         </div>
         <div className="hero-stats">
           <StatRow label="Level" value={character.level} />
+          <StatRow label="Attribute points"
+                   value={`${character.attribute_points} free of ${POINTS_PER_LEVEL * (character.level - 1)}`} />
           <StatRow label="EXP in level" value={`${character.exp_progress} / ${character.exp_needed || "MAX"}`} />
           <StatRow label="HP" value={`${character.hp} / ${character.max_hp}`} />
           <StatRow label="Zeny" value={formatZeny(character.zeny)} />
@@ -110,7 +122,10 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
       </Section>
 
       <Section title="Progress">
-        <NumberField label="Level" hint="sets the EXP to the start of the level" min={1} max={99}
+        <NumberField label="Level" min={1} max={99}
+                     hint={draft.level === "" || draft.level === character.level
+                       ? `each level is worth ${POINTS_PER_LEVEL} attribute points`
+                       : pointsPreview(character, draft.level)}
                      value={draft.level} onChange={set("level")} />
         <NumberField label="Zeny" hint="whole number" value={draft.zeny}
                      onChange={(value) => set("zeny")(value === "" ? "" : Math.trunc(value))} />
