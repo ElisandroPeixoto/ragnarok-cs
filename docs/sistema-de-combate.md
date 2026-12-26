@@ -40,7 +40,7 @@ sequenceDiagram
 - **Toque**: o primeiro toque num tile mostra o caminho; o segundo anda. Com mouse, o hover mostra o caminho e o clique anda.
 - **Responsivo**: abaixo de 760 px a barra lateral some, o tabuleiro ocupa a largura da tela e os painéis descem em coluna.
 - A tela não tem imagem atrás dos painéis, só a cor do tema.
-- **Desenho do tabuleiro** (`BattleBoard.tsx`): sobre a imagem do cenário, escurecida nas bordas, o piso é uma plataforma com espessura e tiles opacos em dois tons. No turno do jogador ficam pintados de verde os tiles aonde ele pode andar (o caminho até o tile sob o mouse, em azul); com uma skill escolhida, o alcance em vermelho (azul nas skills usadas em si). Cada unidade viva tem uma base azul (personagem) ou laranja (monstro).
+- **Desenho do tabuleiro** (`BattleBoard.tsx`): sobre a imagem do cenário, escurecida nas bordas, o piso é uma plataforma de grama sobre terra, com tiles opacos em dois tons de verde. No turno do jogador ficam pintados de amarelo os tiles aonde ele pode andar (o caminho até o tile sob o mouse, em azul); com uma skill escolhida, o alcance em vermelho (azul nas skills usadas em si). Cada unidade viva tem uma base azul (personagem) ou laranja (monstro).
 
 ## Fim da batalha
 
