@@ -7,14 +7,19 @@ import type { BattleUnit, BoardConfig, SheetData } from "../../types";
 import {
   boardPosition, currentFrame, headHeight, insideBoard, pixelToTile, popupPose, tileToPixel, type BattleModel, type VisualUnit,
 } from "./model";
-import { buildFloor, drawMark, pixelate } from "./pixelBoard";
 
 const FPS = 30; // the board redraws ~30 times a second (sprites run at 6-12 fps; the walk is interpolated)
+const DEPTH = 26; // how thick the slab of the floor looks, in board pixels
 const HP_BAR = { width: 46, height: 6, gap: 5 }; // over each unit's head, in board pixels
 
 const COLORS = {
-  reach: "#ffe25a", path: "#4aa8ff", invalid: "#e0524a", attack: "#ff4f4f", self: "#4aa8ff",
-  heroBase: "#6fd0ff", enemyBase: "#ff8a2a", byPlayer: "#FFFFFF", byEnemy: "#FF1A1A", heroHp: "#4ADE5C", enemyHp: "#F0524F",
+  floor: ["#83b443", "#75a63a"], light: "rgba(222,245,150,0.45)", dark: "rgba(38,70,18,0.45)",
+  blade: "#4f7f27", bladeLit: "#b4d865", flower: "#fff6c8", lip: "#5f9430",
+  sideLeft: "#7a5530", sideRight: "#5e4024", pebble: "rgba(214,176,128,0.35)", seam: "rgba(30,40,10,0.6)",
+  reach: "rgba(255,226,90,0.55)", reachLine: "#fff3b0", path: "rgba(47,122,214,0.85)", pathLine: "#cfe6ff",
+  invalid: "rgba(192,69,60,0.7)", invalidLine: "#ffc4bd", attack: "rgba(222,66,66,0.72)", attackLine: "#ffd0c8",
+  self: "rgba(58,132,226,0.72)", selfLine: "#cfe6ff", heroBase: "#3f8cf0", enemyBase: "#f07a28",
+  byPlayer: "#FFFFFF", byEnemy: "#FF1A1A", heroHp: "#4ADE5C", enemyHp: "#F0524F",
 };
 
 interface Props {
@@ -39,6 +44,84 @@ function hpBarCorner([col, row]: [number, number], unit: VisualUnit, sheet: Shee
     Math.round(Math.max(2, y - headHeight(unit, sheet) - HP_BAR.gap - HP_BAR.height))];
 }
 
+/** The tile's outline; `inset` shrinks it towards its centre (the gap between highlighted tiles). */
+function diamond(path: Path2D, col: number, row: number, board: BoardConfig, inset = 0) {
+  const [x, y] = tileToPixel(col, row, board);
+  const hw = board.tile_width / 2 - inset * 2;
+  const hh = board.tile_height / 2 - inset;
+  path.moveTo(x, y - hh); path.lineTo(x + hw, y); path.lineTo(x, y + hh); path.lineTo(x - hw, y); path.closePath();
+}
+
+function polygon(points: [number, number][]) {
+  const path = new Path2D();
+  points.forEach(([x, y], index) => (index ? path.lineTo(x, y) : path.moveTo(x, y)));
+  path.closePath();
+  return path;
+}
+
+/** The floor as a raised slab of grass over earth, two tones of tiles, built once per board (drawn every frame). */
+function buildFloor(board: BoardConfig) {
+  const tiles = [new Path2D(), new Path2D()];
+  const light = new Path2D(); const dark = new Path2D();
+  const blades = new Path2D(); const bladesLit = new Path2D(); const flowers = new Path2D();
+  const hw = board.tile_width / 2;
+  const hh = board.tile_height / 2;
+  for (let row = 0; row < board.rows; row++) for (let col = 0; col < board.columns; col++) {
+    diamond(tiles[(col + row) % 2], col, row, board);
+    const [x, y] = tileToPixel(col, row, board);
+    // a bevel: lit on the two upper sides, shaded on the lower ones
+    light.moveTo(x - hw + 4, y); light.lineTo(x, y - hh + 2); light.lineTo(x + hw - 4, y);
+    dark.moveTo(x - hw + 4, y); dark.lineTo(x, y + hh - 2); dark.lineTo(x + hw - 4, y);
+    // tufts of grass, the same ones every time
+    for (let n = 0; n < 5; n++) {
+      const seed = (col * 37 + row * 91 + n * 53) % 101;
+      const gx = x + ((seed % 11) - 5) * 5;
+      const gy = y + (((seed >> 2) % 7) - 3) * 3;
+      const tuft = seed % 3 ? blades : bladesLit;
+      tuft.moveTo(gx - 4, gy - 4); tuft.lineTo(gx - 1, gy + 1); tuft.lineTo(gx, gy - 6); tuft.moveTo(gx - 1, gy + 1); tuft.lineTo(gx + 3, gy - 4);
+    }
+    const seed = (col * 53 + row * 29) % 23; // a small flower on a few tiles
+    if (seed < 3) {
+      const fx = x + (seed - 1) * 14; const fy = y + (seed % 2) * 8 - 4;
+      flowers.moveTo(fx + 2, fy); flowers.arc(fx, fy, 2, 0, Math.PI * 2);
+    }
+  }
+  const [lastCol, lastRow] = [board.columns - 1, board.rows - 1];
+  const [tx, ty] = tileToPixel(0, 0, board); const [rx, ry] = tileToPixel(lastCol, 0, board);
+  const [bx, by] = tileToPixel(lastCol, lastRow, board); const [lx, ly] = tileToPixel(0, lastRow, board);
+  const top: [number, number] = [tx, ty - hh]; const right: [number, number] = [rx + hw, ry];
+  const bottom: [number, number] = [bx, by + hh]; const left: [number, number] = [lx - hw, ly];
+  const down = ([x, y]: [number, number], by = DEPTH): [number, number] => [x, y + by];
+  const sideLeft = polygon([left, bottom, down(bottom), down(left)]);
+  const sideRight = polygon([bottom, right, down(right), down(bottom)]);
+  // on the two visible sides: stones in the earth, and the grass hanging over the edge
+  const pebbles = new Path2D(); const lip = new Path2D();
+  const hang = (from: [number, number], to: [number, number], steps: number) => {
+    const at = (t: number): [number, number] => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+    lip.moveTo(from[0], from[1]); lip.lineTo(to[0], to[1]);
+    for (let step = steps; step > 0; step--) {
+      const [x, y] = at((step - 0.5) / steps);
+      lip.lineTo(x, y + 6 + ((step * 7) % 5));
+      const [ex, ey] = at((step - 1) / steps);
+      lip.lineTo(ex, ey + 2);
+    }
+    lip.closePath();
+    for (let step = 0; step < steps; step += 2) {
+      const [x, y] = at((step + 0.5) / steps);
+      const py = y + 15 + ((step * 5) % 7);
+      pebbles.moveTo(x + 4, py); pebbles.ellipse(x, py, 4, 2.5, 0, 0, Math.PI * 2);
+    }
+  };
+  hang(left, bottom, board.columns * 4);
+  hang(bottom, right, board.rows * 4);
+  return {
+    tiles, light, dark, blades, bladesLit, flowers, sideLeft, sideRight, pebbles, lip,
+    outline: polygon([top, right, bottom, left]),
+    shadow: polygon([down(left, DEPTH), down(top, DEPTH), down(right, DEPTH), down(bottom, DEPTH + 18)]),
+    center: [(left[0] + right[0]) / 2, (top[1] + bottom[1]) / 2] as [number, number],
+  };
+}
+
 /** The battlefield on a canvas: it keeps its 1100x700 coordinates and scales to the width it is given, so the same
  *  board fits a desktop and a phone. Taps are mapped back to board coordinates. */
 function BattleBoardView(props: Props) {
@@ -47,7 +130,7 @@ function BattleBoardView(props: Props) {
   const live = useRef(props); // the drawing loop always reads the latest props without restarting
   live.current = props;
   const hover = useRef<[number, number] | null>(null);
-  const floor = useRef<HTMLCanvasElement | null>(null);
+  const floor = useRef<ReturnType<typeof buildFloor> | null>(null);
 
   useEffect(() => { floor.current = buildFloor(board); }, [board]);
 
@@ -58,7 +141,6 @@ function BattleBoardView(props: Props) {
     const backgroundImage = loadImage(assetUrl(props.background)!);
     let frame = 0;
     let last = 0;
-    let scenery: HTMLCanvasElement | null = null; // the background picture, pixelated once it has loaded
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -82,37 +164,58 @@ function BattleBoardView(props: Props) {
       context.setTransform(scale, 0, 0, scale, 0, 0);
       context.imageSmoothingEnabled = scale < 1; // pixel art stays sharp when it is enlarged, smooth when it shrinks
 
-      if (!scenery && backgroundImage.complete && backgroundImage.naturalWidth) scenery = pixelate(backgroundImage, board);
-      const smoothing = context.imageSmoothingEnabled;
-      context.imageSmoothingEnabled = false;
-      if (scenery) {
-        context.drawImage(scenery, 0, 0, board.width, board.height);
-        context.fillStyle = "rgba(10,14,24,0.42)"; context.fillRect(0, 0, board.width, board.height); // it steps back
+      if (backgroundImage.complete && backgroundImage.naturalWidth) {
+        context.imageSmoothingEnabled = true;
+        context.drawImage(backgroundImage, 0, 0, board.width, board.height);
+        context.imageSmoothingEnabled = scale < 1;
       } else {
         context.clearRect(0, 0, board.width, board.height); // the board's themed background shows through
       }
-      if (floor.current) context.drawImage(floor.current, 0, 0, board.width, board.height);
-      context.imageSmoothingEnabled = smoothing;
 
-      const tint = (tiles: [number, number][], color: string) => {
-        for (const [col, row] of tiles) drawMark(context, board, col, row, color);
+      const shapes = floor.current;
+      if (shapes) {
+        // the scenery steps back: darker towards the edges, a warm light on the floor
+        const [cx, cy] = shapes.center;
+        const shade = context.createRadialGradient(cx, cy, 220, cx, cy, 680);
+        shade.addColorStop(0, "rgba(12,10,20,0.18)");
+        shade.addColorStop(1, "rgba(12,10,20,0.6)");
+        context.fillStyle = shade; context.fillRect(0, 0, board.width, board.height);
+        context.fillStyle = "rgba(0,0,0,0.4)"; context.fill(shapes.shadow);
+        context.fillStyle = COLORS.sideLeft; context.fill(shapes.sideLeft);
+        context.fillStyle = COLORS.sideRight; context.fill(shapes.sideRight);
+        context.fillStyle = COLORS.pebble; context.fill(shapes.pebbles);
+        shapes.tiles.forEach((path, tone) => { context.fillStyle = COLORS.floor[tone]; context.fill(path); });
+        context.lineWidth = 1.5;
+        context.strokeStyle = COLORS.blade; context.stroke(shapes.blades);
+        context.strokeStyle = COLORS.bladeLit; context.stroke(shapes.bladesLit);
+        context.fillStyle = COLORS.flower; context.fill(shapes.flowers);
+        context.fillStyle = COLORS.lip; context.fill(shapes.lip);
+        context.lineWidth = 2;
+        context.strokeStyle = COLORS.light; context.stroke(shapes.light);
+        context.strokeStyle = COLORS.dark; context.stroke(shapes.dark);
+        context.strokeStyle = COLORS.seam; context.stroke(shapes.outline);
+      }
+
+      // highlighted tiles: solid, with a gap between neighbours
+      const tint = (tiles: [number, number][], color: string, line: string) => {
+        const path = new Path2D();
+        for (const [col, row] of tiles) diamond(path, col, row, board, 3);
+        context.fillStyle = color; context.fill(path);
+        context.strokeStyle = line; context.lineWidth = 1.5; context.stroke(path);
       };
-      if (board.blocked_tiles.length) tint(board.blocked_tiles, COLORS.invalid);
+      if (board.blocked_tiles.length) tint(board.blocked_tiles, COLORS.invalid, COLORS.invalidLine);
       // on the hero's turn: the selected skill's reach, or everywhere the hero can walk and the way to the hovered tile
       const hovered = hover.current;
       if (p.canAct && p.attackTiles) {
-        tint(p.attackTiles, p.selfCast ? COLORS.self : COLORS.attack);
+        tint(p.attackTiles, p.selfCast ? COLORS.self : COLORS.attack, p.selfCast ? COLORS.selfLine : COLORS.attackLine);
       } else if (p.canAct) {
+        tint(Object.keys(p.reachable).map((key) => key.split(",").map(Number) as [number, number]), COLORS.reach, COLORS.reachLine);
         const unit = p.units[p.currentUnit];
-        const path = unit && hovered ? p.reachable[`${hovered[0]},${hovered[1]}`] : undefined;
-        const onPath = new Set(path?.map(([col, row]) => `${col},${row}`));
-        for (const key of Object.keys(p.reachable)) {
-          if (onPath.has(key)) continue;
-          const [col, row] = key.split(",").map(Number);
-          drawMark(context, board, col, row, COLORS.reach);
+        if (unit && hovered && (hovered[0] !== unit.col || hovered[1] !== unit.row)) {
+          const path = p.reachable[`${hovered[0]},${hovered[1]}`];
+          if (path) tint(path, COLORS.path, COLORS.pathLine);
+          else tint([hovered], COLORS.invalid, COLORS.invalidLine);
         }
-        if (path) tint(path, COLORS.path);
-        else if (unit && hovered && (hovered[0] !== unit.col || hovered[1] !== unit.row)) tint([hovered], COLORS.invalid);
       }
 
       // what stays on the ground, under the sprites: Fire Wall tiles and the hero's Safety Wall
@@ -136,10 +239,14 @@ function BattleBoardView(props: Props) {
       const visuals = Object.values(p.model.current.units)
         .map((unit) => ({ unit, pos: boardPosition(unit, now) }))
         .sort((a, b) => a.pos[0] + a.pos[1] - (b.pos[0] + b.pos[1]));
-      // corner marks of its side's colour under each living unit, all of them under all the sprites
+      // each living unit stands on a base of its side's colour, all of them under all the sprites
       for (const { unit, pos } of visuals) {
         if (!((p.units[unit.id]?.hp ?? 0) > 0)) continue;
-        drawMark(context, board, pos[0], pos[1], unit.team === "enemy" ? COLORS.enemyBase : COLORS.heroBase, "base");
+        const color = unit.team === "enemy" ? COLORS.enemyBase : COLORS.heroBase;
+        const base = new Path2D();
+        diamond(base, pos[0], pos[1], board, 4);
+        context.globalAlpha = 0.45; context.fillStyle = color; context.fill(base);
+        context.globalAlpha = 1; context.strokeStyle = color; context.lineWidth = 3; context.stroke(base);
       }
       for (const { unit, pos } of visuals) {
         const sheet = p.model.current.sheets[unit.sheet];
