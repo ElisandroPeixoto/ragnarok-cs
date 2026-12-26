@@ -35,6 +35,13 @@ Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabu
 python tools/render_ro_map.py <pasta do mapa> iz_ac01 --image assets/maps/iz_ac01.jpg --grid backend/core/maps_data/iz_ac01.json --spawn 100,42 --no-water
 ```
 
+**O que cobre o personagem:** nos mapas internos, lustres, mesas, pilares, portas e estantes ficam **por cima** de quem está atrás ou embaixo deles. Com `--front assets/maps/<nome>_front.webp`, o gerador recorta esses objetos em pedaços e põe `front` na grade; cada ponto de um objeto tem a profundidade do chão logo abaixo dele, então o personagem cobre o que está ao norte dos pés e é coberto pelo que está ao sul; o que pende do teto cobre todos. A tela do mapa (`components/MapWalkLayer.tsx`) empilha os pedaços com os personagens. Comandos completos dos dois mapas internos (rodar na pasta do projeto):
+
+```bash
+python tools/render_ro_map.py <pasta> new_1-2_evt --image assets/maps/new_1-2_evt.jpg --grid backend/core/maps_data/new_1-2_evt.json --spawn 59,16 --no-water --front assets/maps/new_1-2_evt_front.webp
+python tools/render_ro_map.py <pasta> iz_ac01 --image assets/maps/iz_ac01.jpg --grid backend/core/maps_data/iz_ac01.json --spawn 100,42 --no-water --front assets/maps/iz_ac01_front.webp --floor 1180,355,1485,450 --floor 1180,450,1310,510 --floor 1365,450,1485,510 --floor 1180,510,1485,640
+```
+
 ## Mapas existentes (seed)
 
 | id | Nome | Zona | Arquivo do cliente | Lugares | NPCs | Conecta com |

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { assetUrl } from "../lib/format";
 import { useSheet } from "../lib/sheets";
 import type { Tile } from "../lib/tileWalk";
@@ -36,6 +36,14 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, on
   const hero = useRef<HTMLDivElement>(null);
   const sheet = useSheet(character.sheet);
   const scale = rect.width / grid.width; // screen pixels per stage pixel
+  const front = useMemo(() => grid.front?.parts.map(([sx, sy, width, height, x, y, depth], index) => {
+    const px = (value: number) => `calc(${value} * var(--s))`;
+    return <div key={index} className="map-front" style={{
+      left: `calc(var(--x) + ${x} * var(--s))`, top: `calc(var(--y) + ${y} * var(--s))`,
+      width: px(width), height: px(height), backgroundImage: `url(${assetUrl(grid.front!.image)})`,
+      backgroundSize: `${px(grid.front!.size[0])} ${px(grid.front!.size[1])}`,
+      backgroundPosition: `${px(-sx)} ${px(-sy)}`, zIndex: depth }} />;
+  }), [grid]);
 
   // the character: moved and animated by hand, so walking does not re-render the page
   useEffect(() => {
@@ -67,6 +75,11 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, monsters, on
 
   return (
     <>
+      {/* placed by CSS variables, so the camera moving does not rebuild hundreds of pieces; `contents` keeps them
+          stacking against the character */}
+      <div style={{ display: "contents", "--x": `${rect.left}px`, "--y": `${rect.top}px`, "--s": `${scale}px` } as CSSProperties}>
+        {front}
+      </div>
       {portals.map((portal) => {
         const [x, y] = tileToPixel(portal.tile[0], portal.tile[1], grid);
         return <WarpPortal key={portal.id} name={portal.name} x={rect.left + x * scale} y={rect.top + y * scale} scale={scale}

@@ -265,6 +265,8 @@ class Canvas:
         self.color = np.empty((height, width, 3), np.uint8)
         self.color[:] = background
         self.depth = np.full((height, width), -np.inf, np.float32)
+        self.owner = np.full((height, width), -1, np.int32)   # which model each pixel shows (-1: ground)
+        self.drawing = -1
 
     def triangle(self, screen, uvs, texture, shade, lightmap=None, spare=None):
         """`lightmap` is (3 lightmap coordinates in pixels, shadow 8x8, color 8x8x3) for the ground; `spare` marks
@@ -295,6 +297,7 @@ class Canvas:
         ys, xs = ys[opaque] + rows.start, xs[opaque] + columns.start
         self.color[ys, xs] = color[opaque].clip(0, 255).astype(np.uint8)
         self.depth[ys, xs] = depth[seen][opaque]
+        self.owner[ys, xs] = self.drawing
 
 
 def light(scene: dict):
@@ -338,7 +341,9 @@ def ground_faces(gnd: dict):
                                 (east, after[2], north), (east, after[0], south)]), gnd["surfaces"][side]
 
 
-def draw(folder: str, gnd: dict, scene: dict, camera: Camera, sea: bool, floor=None, level=0.0) -> Image.Image:
+def draw(folder: str, gnd: dict, scene: dict, camera: Camera, sea: bool, floor=None, level=0.0,
+         objects: list | None = None) -> tuple[Image.Image, Canvas]:
+    """The map's picture, and the canvas it was drawn on; `objects` gets the world points of each model drawn"""
     textures = Textures(os.path.join(folder, "textures"))
     canvas = Canvas(int(WIDTH * camera.scale), int(HEIGHT * camera.scale), WATER_COLOR if sea else (0, 0, 0))
     shade = light(scene)
@@ -392,6 +397,9 @@ def draw(folder: str, gnd: dict, scene: dict, camera: Camera, sea: bool, floor=N
         place = (translate(position + offset) @ linear(axis_angle(np.array([0, 0, 1.0]), rz))
                  @ linear(axis_angle(np.array([1.0, 0, 0]), rx)) @ linear(axis_angle(np.array([0, 1.0, 0]), ry))
                  @ linear(np.diag(scale)))
+        if objects is not None:
+            canvas.drawing = len(objects)
+            objects.append(apply(place, np.concatenate([points for _, points, _ in models[name]])))
         for texture, points, uvs in models[name]:
             pixels = textures.get(texture)
             if pixels is None:
@@ -400,7 +408,79 @@ def draw(folder: str, gnd: dict, scene: dict, camera: Camera, sea: bool, floor=N
             world = apply(place, points)
             canvas.triangle(camera.project(world), uvs, pixels, shade(world))
     print(f"models done: {len(scene['models'])} placed, missing files: {sorted(missing) or 'none'}", flush=True)
-    return Image.fromarray(canvas.color).resize((WIDTH, HEIGHT), Image.LANCZOS)
+    return Image.fromarray(canvas.color).resize((WIDTH, HEIGHT), Image.LANCZOS), canvas
+
+
+# ---------- what covers the character ----------
+TALL, HANGING = 1.0, 5.5              # heights above the floor, in cells: worth covering; over every head
+BODY_WIDTH, BODY_HEIGHT = 50, 90      # the room a character takes above its feet, in image pixels
+BAND, ATLAS_WIDTH = TILE_HEIGHT // 2, 2048     # depth steps: half a tile
+
+
+def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndarray, tiles: list):
+    """The pieces of the picture to draw over the characters: an atlas of them and, for each piece,
+    [atlas x, atlas y, width, height, x, y, depth]. Each pixel of a model is as deep as the ground right under it, so a
+    character covers what stands north of its feet and is covered by what stands south; what hangs from the ceiling
+    covers everyone."""
+    ground = np.zeros(len(objects))                  # heights grow downwards
+    tall, hanging = np.zeros(len(objects), bool), np.zeros(len(objects), bool)
+    for number, points in enumerate(objects):
+        low, high = points.min(0), points.max(0)
+        column = int(np.clip((low[0] + high[0]) / 2, 0, heights.shape[1] - 1))
+        row = int(np.clip(low[2], 0, heights.shape[0] - 1))
+        ground[number] = heights[row, column].mean()
+        tall[number] = ground[number] - low[1] >= TALL
+        hanging[number] = ground[number] - high[1] >= HANGING
+
+    front = (canvas.owner >= 0) & tall[canvas.owner]
+    rows, columns = np.nonzero(front)
+    owners = canvas.owner[rows, columns]
+    # back from the picture to the world: how far north each pixel is, then where the ground under it shows
+    upward = camera.up + (HEIGHT / 2 * camera.scale - (rows + 0.5)) / (CELL * camera.scale)
+    north = upward * math.sin(PITCH) - canvas.depth[rows, columns] * math.cos(PITCH)
+    base = HEIGHT / 2 - (north * math.sin(PITCH) - ground[owners] * math.cos(PITCH) - camera.up) * CELL
+    over_all = (HEIGHT + 1) // BAND + 1
+    bands = np.full(canvas.owner.shape, -1, np.int32)
+    bands[rows, columns] = np.where(hanging[owners], over_all, np.clip(base // BAND, 0, over_all - 1))
+
+    feet = np.array([tile_center(*tile) for tile in tiles])
+    pieces = []
+    for band in np.unique(bands[front]):
+        depth = int(band) * BAND + BAND // 2
+        ys, xs = np.nonzero(bands == band)
+        order = np.argsort(xs, kind="stable")
+        ys, xs = ys[order], xs[order]
+        cuts = np.nonzero(np.diff(xs) > 12)[0] + 1      # pieces apart are kept apart
+        for run_y, run_x in zip(np.split(ys, cuts), np.split(xs, cuts)):
+            left, top = (int(value / camera.scale) // 2 * 2 for value in (run_x.min(), run_y.min()))  # whole samples
+            right, bottom = (min(int(math.ceil((value + 1) / camera.scale / 2)) * 2, size)
+                             for value, size in zip((run_x.max(), run_y.max()), (WIDTH, HEIGHT)))
+            covered = ((feet[:, 1] < depth) & (feet[:, 0] > left - BODY_WIDTH / 2) & (feet[:, 0] < right + BODY_WIDTH / 2)
+                       & (feet[:, 1] > top) & (feet[:, 1] - BODY_HEIGHT < bottom))
+            if not covered.any():
+                continue
+            box = (slice(int(top * camera.scale), int(bottom * camera.scale)),
+                   slice(int(left * camera.scale), int(right * camera.scale)))
+            mine = bands[box] == band
+            # one sample into the neighbouring bands, or a faint seam shows between them
+            mine = (mine | np.roll(mine, 1, 0) | np.roll(mine, -1, 0)) & front[box]
+            picture = Image.fromarray(np.dstack([canvas.color[box], mine.astype(np.uint8) * 255]), "RGBA").convert("RGBa")
+            picture = picture.resize((right - left, bottom - top), Image.LANCZOS).convert("RGBA")
+            pieces.append((picture, left, top, depth))
+
+    # packed in rows, the tallest first
+    pieces.sort(key=lambda piece: -piece[0].height)
+    x, y, row_height, placed = 0, 0, 0, []
+    for picture, left, top, depth in pieces:
+        if x + picture.width > ATLAS_WIDTH:
+            x, y, row_height = 0, y + row_height + 2, 0
+        placed.append((picture, [x, y, picture.width, picture.height, left, top, depth]))
+        x, row_height = x + picture.width + 2, max(row_height, picture.height)
+    atlas = Image.new("RGBA", (ATLAS_WIDTH, y + row_height))
+    for picture, part in placed:
+        atlas.paste(picture, (part[0], part[1]))
+    print(f"front: {len(placed)} pieces, atlas {atlas.size}")
+    return atlas, [part for _, part in placed]
 
 
 # ---------- walking ----------
@@ -468,6 +548,7 @@ def main():
     parser.add_argument("--spawn", type=coordinates, required=True)
     parser.add_argument("--no-water", action="store_true", help="an inside map: black around it, no sea")
     parser.add_argument("--point", action="append", default=[], help="NAME=x,y in game coordinates")
+    parser.add_argument("--front", help="also write the tall things (.webp) the character walks behind or under")
     parser.add_argument("--floor", type=lambda text: [int(v) for v in text.split(",")], action="append", default=[],
                         help="x0,y0,x1,y1 in stage pixels: ground to walk on that the .gat blocks (may repeat)")
     args = parser.parse_args()
@@ -487,7 +568,9 @@ def main():
     if args.no_water:
         floor = walk_mask(width, height, heights, types, camera, SAMPLING)
         level = float(np.median(heights[types == 0]))
-    draw(args.folder, gnd, scene, camera, not args.no_water, floor, level).save(args.image, quality=86)
+    objects = []
+    picture, canvas = draw(args.folder, gnd, scene, camera, not args.no_water, floor, level, objects)
+    picture.save(args.image, quality=86)
 
     def pixel(x: float, y: float):
         h = heights[int(y), int(x)].mean()
@@ -501,10 +584,17 @@ def main():
         mask[top:bottom, left:right] = True
     spawn = pixel(*args.spawn)
     points = {name: pixel(*coordinates(at)) for name, at in (each.split("=") for each in args.point)}
+    tiles = walkable_tiles(mask, spawn)
+    front = None
+    if args.front:
+        atlas, parts = front_layers(canvas, objects, camera, heights, tiles)
+        atlas.save(args.front, quality=90)
+        front = {"image": "maps/" + os.path.basename(args.front), "size": atlas.size, "parts": parts}
     os.makedirs(os.path.dirname(args.grid), exist_ok=True)
     with open(args.grid, "w", encoding="utf-8") as file:
         json.dump({"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
-                   "spawn": spawn, "tiles": walkable_tiles(mask, spawn)}, file, separators=(",", ":"))
+                   "spawn": spawn, **({"front": front} if front else {}), "tiles": tiles},
+                  file, separators=(",", ":"))
     print("spawn", spawn, "points", points)
 
 
