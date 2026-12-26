@@ -39,7 +39,7 @@ sequenceDiagram
 - `BattleBoard.tsx`, `Panels.tsx` (turno, skills, unidades, log), `BattlePage.tsx`. O cronômetro é um componente próprio para não redesenhar o tabuleiro a cada segundo.
 - **Toque**: o primeiro toque num tile mostra o caminho; o segundo anda. Com mouse, o hover mostra o caminho e o clique anda.
 - **Responsivo**: abaixo de 760 px a barra lateral some, o tabuleiro ocupa a largura da tela e os painéis descem em coluna.
-- O fundo é `state.background_image` (o fundo do mapa de onde saiu o Hunt), esmaecido atrás da tela.
+- A tela não tem imagem atrás dos painéis, só a cor do tema.
 
 ## Fim da batalha
 

@@ -82,7 +82,7 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
   if (!ui) return <Centered><Spinner /></Centered>;
 
   return (
-    <GameLayout background={ui.state.background_image} className="battle">
+    <GameLayout className="battle">
       <div className="battle-grid">
         <div className="battle-board">
           <button type="button" className="sound-switch" onClick={toggleSound} aria-pressed={soundOn}
