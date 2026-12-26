@@ -288,6 +288,11 @@ def has_effect(unit: dict, name: str) -> bool:
     return name in unit.get("effects", {})
 
 
+def _bonus(unit: dict, name: str) -> int:
+    """The strength of an effect on the unit, set by the level of the skill that left it"""
+    return unit.get("bonus", {}).get(name, skill_rules.bonus_at(name, 1))
+
+
 def area_targets(battle: Battle, caster_id: str) -> list[str]:
     """Living enemies on the tiles around the caster"""
     caster = battle.units[caster_id]
@@ -309,8 +314,8 @@ def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, b
     if has_effect(attacker, "Provoke"):
         power *= skill_rules.PROVOKE_ATTACK
     if has_effect(target, "Provoke"):
-        power *= skill_rules.PROVOKE_DAMAGE_TAKEN
-    defense = target["defense"] + (skill_rules.ENDURE_DEFENSE if has_effect(target, "Endure") else 0)
+        power *= 1 + _bonus(target, "Provoke") / 100
+    defense = target["defense"] + (_bonus(target, "Endure") if has_effect(target, "Endure") else 0)
     return rules.damage_after_defense(power, defense), False, critical
 
 
@@ -319,7 +324,7 @@ def roll_spell(attacker: dict, target: dict, percent: int) -> int:
     power = attacker["magic_attack"] * percent / 100
     power *= random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE)
     if has_effect(target, "Provoke"):
-        power *= skill_rules.PROVOKE_DAMAGE_TAKEN
+        power *= 1 + _bonus(target, "Provoke") / 100
     return rules.damage_after_defense(power, target["magic_defense"])
 
 
@@ -413,9 +418,11 @@ def _face(attacker: dict, target: dict) -> None:
 def _apply_effect(battle: Battle, caster_id: str, target_id: str, skill_name: str) -> None:
     caster, target = battle.units[caster_id], battle.units[target_id]
     target.setdefault("effects", {})[skill_name] = battle.round + skill_rules.DURATION   # the round it is gone
+    bonus = battle.skills[skill_name].get("bonus") or skill_rules.bonus_at(skill_name, 1)
+    target.setdefault("bonus", {})[skill_name] = bonus
     _face(caster, target)
     if skill_name == "Safety Wall":
-        target["safety_blocks"] = skill_rules.SAFETY_WALL_BLOCKS
+        target["safety_blocks"] = bonus
     entry = battle.add_log("skill", actor=caster["name"], skill=skill_name,
                            target=None if caster_id == target_id else target["name"])
     battle.events.append({"type": "effect", "caster": caster_id, "target": target_id, "skill": skill_name,

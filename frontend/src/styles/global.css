@@ -408,6 +408,17 @@ input[type="text"], .creation input, .quantity-card input {
 .skill-card { width: 147px; display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 6px; background: var(--inner); border: 1px solid var(--border); cursor: pointer; text-align: left; }
 .skill-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .skill-card:disabled { opacity: 0.4; cursor: default; }
+.skill-card.unlearned .skill-icon { filter: grayscale(1); opacity: 0.6; }
+.skills-page { max-width: 900px; width: 100%; }
+.skill-rows { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.skill-row { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--inner); }
+.skill-row.unlearned .skill-icon { filter: grayscale(1); opacity: 0.6; }
+.skill-text { flex: 1; min-width: 0; font-size: 12px; }
+.skill-text p { margin: 2px 0 0; }
+.skill-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.skill-now { font-weight: 700; }
+.skill-next { color: var(--muted); }
+.skill-row .stepper-value { min-width: 44px; }
 /* two columns in the battle, so a class with many skills needs less scrolling */
 .skills-panel .skill-card { width: calc(50% - 4px); min-width: 118px; flex-grow: 1; max-width: 190px; gap: 6px; padding: 5px; }
 .skills-panel .skill-card .skill-icon { width: 30px; height: 30px; }

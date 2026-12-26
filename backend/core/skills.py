@@ -23,23 +23,71 @@ SPELLS = {"Fire Bolt", "Cold Bolt", "Lightning Bolt", "Soul Strike", "Frost Dive
 SPLASH = {"Fire Ball": 1, "Thunderstorm": 2}   # also hits every enemy this many tiles around the target
 FREEZE = "Frost Diver"                        # the monster hit loses its next turn
 FIRE_WALL_WIDTH = 1                           # tiles to each side of the chosen one (a wall of 3)
-SAFETY_WALL_BLOCKS = 2                        # physical blows stopped while the hero stays on the tile
-SP_RECOVERY_SHARE = 4                         # Increase SP Recovery: one extra AP every this many turns
+SAFETY_WALL_BLOCKS = 2                        # physical blows stopped at level 1, while the hero stays on the tile
 
 # temporary effects a skill leaves on its target, for DURATION rounds (casting again starts the count over)
 DURATION = 3
 EFFECT_SKILLS = ("Provoke", "Endure", "Safety Wall")
-PROVOKE_DAMAGE_TAKEN = 1.2   # a provoked monster takes 20% more damage
-PROVOKE_ATTACK = 1.1         # and hits 10% harder
-ENDURE_DEFENSE = 25          # Defense added while enduring
+PROVOKE_ATTACK = 1.1         # a provoked monster hits 10% harder (what it takes extra grows with the level)
 
 # passive bonuses; "weapons" = only while holding one of these item types
 MASTERIES = {
-    "Sword Mastery": {"attack": 10, "weapons": {"Sword", "Dagger"}},
-    "Two-Handed Sword Mastery": {"attack": 10, "weapons": {"Two-Handed Sword"}},
+    "Sword Mastery": {"weapons": {"Sword", "Dagger"}},
+    "Two-Handed Sword Mastery": {"weapons": {"Two-Handed Sword"}},
 }
-HP_RECOVERY_FLAT = 5      # Increase HP Recovery: added to the HP Regen...
-HP_RECOVERY_SHARE = 100   # ...plus Max HP / this
+HP_RECOVERY_SHARE = 100   # Increase HP Recovery also adds Max HP / this to the HP Regen
+
+# ---------- skill levels ----------
+# A character learns and raises skills with points, 1 per level above the first; a skill at level 0 cannot be used.
+MAX_SKILL_LEVEL = 10
+SKILL_POINTS_PER_LEVEL = 1
+INNATE = {"Basic Attack"}   # always known, never levelled
+
+
+def total_skill_points(character_level: int) -> int:
+    return SKILL_POINTS_PER_LEVEL * (character_level - 1)
+
+
+def damage_at(base: int, level: int) -> int:
+    """Each level above the first adds 10% of the level 1 damage"""
+    return base * (10 + max(level, 1) - 1) // 10
+
+
+def bonus_at(name: str, level: int) -> int | None:
+    """The number of the skills that do something else than damage, at this level (from 1)"""
+    step = max(level, 1) - 1
+    if name == "Provoke":
+        return 20 + 2 * step                 # % more damage taken by the monster
+    if name == "Endure":
+        return 25 + 5 * step                 # Defense
+    if name == "Safety Wall":
+        return SAFETY_WALL_BLOCKS + step // 3   # blows stopped
+    if name in MASTERIES:
+        return 10 + 4 * step                 # Attack
+    if name == "Increase HP Recovery":
+        return 5 + 2 * step                  # HP Regen
+    if name == "Increase SP Recovery":
+        return 24 + 8 * step // 3            # % of an extra AP charged every turn
+    return None
+
+
+def describe(name: str, base_damage: int, level: int) -> str:
+    """What the skill does at this level, in one line (the Skills screen)"""
+    bonus = bonus_at(name, level)
+    if name == "Provoke":
+        return f"The monster takes {bonus}% more damage"
+    if name == "Endure":
+        return f"+{bonus} Defense for {DURATION} rounds"
+    if name == "Safety Wall":
+        return f"Stops the next {bonus} blows"
+    if name in MASTERIES:
+        return f"+{bonus} Attack"
+    if name == "Increase HP Recovery":
+        return f"+{bonus} HP, plus 1% of Max HP, every 5 s sitting"
+    if name == "Increase SP Recovery":
+        return f"{bonus}% of an extra AP every turn"
+    text = f"{damage_at(base_damage, level)}% of {'Magic Attack' if name in SPELLS else 'Attack'}"
+    return f"{text}, freezes" if name == FREEZE else text
 
 # the catalogue entries (seed_data.py and core/classes.py use them)
 SWORDMAN_SKILLS = {
@@ -48,15 +96,15 @@ SWORDMAN_SKILLS = {
     "Magnum Break": {"ap_cost": 3, "damage": 150, "range": 1, "icon": "skills/Magnum Break.png",
         "description": "A burst of fire that hits every enemy around you, diagonals included."},
     "Provoke": {"ap_cost": 2, "damage": 0, "range": 4, "icon": "skills/Provoke.png",
-        "description": "Taunts one enemy for 3 rounds: it comes after you, hits 10% harder and takes 20% more damage."},
+        "description": "Taunts one enemy for 3 rounds: it comes after you, hits 10% harder and takes more damage."},
     "Endure": {"ap_cost": 2, "damage": 0, "range": 0, "icon": "skills/Endure.png",
-        "description": "You brace yourself: +25 Defense for 3 rounds."},
+        "description": "You brace yourself: more Defense for 3 rounds."},
     "Sword Mastery": {"ap_cost": 0, "damage": 0, "range": 0, "icon": "skills/Sword Mastery.png",
-        "description": "Passive: +10 Attack while holding a one-handed sword or a dagger."},
+        "description": "Passive: more Attack while holding a one-handed sword or a dagger."},
     "Two-Handed Sword Mastery": {"ap_cost": 0, "damage": 0, "range": 0, "icon": "skills/Two-Handed Sword Mastery.png",
-        "description": "Passive: +10 Attack while holding a two-handed sword."},
+        "description": "Passive: more Attack while holding a two-handed sword."},
     "Increase HP Recovery": {"ap_cost": 0, "damage": 0, "range": 0, "icon": "skills/Increase HP Recovery.png",
-        "description": "Passive: sitting recovers 5 more HP, plus 1% of your Max HP, every 5 seconds."},
+        "description": "Passive: sitting recovers more HP, plus 1% of your Max HP, every 5 seconds."},
 }
 
 
@@ -78,9 +126,9 @@ MAGE_SKILLS = {
     "Thunderstorm": {"ap_cost": 5, "damage": 120, "range": 4, "icon": "skills/Thunderstorm.png",
         "description": "A storm that hits one enemy and everyone up to 2 tiles around it."},
     "Safety Wall": {"ap_cost": 2, "damage": 0, "range": 0, "icon": "skills/Safety Wall.png",
-        "description": "A pillar under you stops the next 2 blows, for 3 rounds or until you leave the tile."},
+        "description": "A pillar under you stops the next blows, for 3 rounds or until you leave the tile."},
     "Increase SP Recovery": {"ap_cost": 0, "damage": 0, "range": 0, "icon": "skills/Increase SP Recovery.png",
-        "description": "Passive: one extra AP every 4 turns."},
+        "description": "Passive: an extra AP from time to time."},
 }
 
 
@@ -88,13 +136,15 @@ def target_of(name: str) -> str:
     return TARGETS.get(name, "enemy")
 
 
-def apply_passives(stats: dict, skill_names: list[str], weapon_types: set[str]) -> dict:
-    """The derived values with the passive skills added (weapon_types: what is in the hands)"""
+def apply_passives(stats: dict, learned: dict[str, int], weapon_types: set[str]) -> dict:
+    """The derived values with the learned passive skills added (learned: name -> level; weapon_types: what is in the
+    hands)"""
     stats = dict(stats)
-    for name in skill_names:
+    for name, level in learned.items():
         mastery = MASTERIES.get(name)
         if mastery and mastery["weapons"] & weapon_types:
-            stats["attack"] += mastery["attack"]
-    if "Increase HP Recovery" in skill_names:
-        stats["hp_regen"] += HP_RECOVERY_FLAT + stats["max_hp"] // HP_RECOVERY_SHARE
+            stats["attack"] += bonus_at(name, level)
+    if "Increase HP Recovery" in learned:
+        level = learned["Increase HP Recovery"]
+        stats["hp_regen"] += bonus_at("Increase HP Recovery", level) + stats["max_hp"] // HP_RECOVERY_SHARE
     return stats

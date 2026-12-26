@@ -102,12 +102,13 @@ export function SkillsPanel({ character }: { character: Character }) {
     <Window title="Skills" icon={Zap} className="skills-window" bodyClassName="skills-body">
       <div className="skill-list">
         {character.skills.map((entry) => (
-          <button type="button" key={entry.name} className={`skill-card ${selected === entry.name ? "selected" : ""}`}
+          <button type="button" key={entry.name}
+                  className={`skill-card ${selected === entry.name ? "selected" : ""} ${entry.max_level && !entry.level ? "unlearned" : ""}`}
                   aria-pressed={selected === entry.name} onClick={() => setSelected(entry.name)}>
             <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(entry.icon)})` }} />
             <span className="skill-info">
               <span className="skill-name">{entry.name}</span>
-              <span className="skill-meta" style={{ justifyContent: "flex-end" }}><span className="ap-badge">{entry.target === "passive" ? "Passive" : `${entry.ap_cost} AP`}</span></span>
+              <span className="skill-meta"><small>{entry.max_level ? `Lv ${entry.level}/${entry.max_level}` : ""}</small><span className="ap-badge">{entry.target === "passive" ? "Passive" : `${entry.ap_cost} AP`}</span></span>
             </span>
           </button>
         ))}

@@ -71,7 +71,7 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
               <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(skill.icon)})` }}>{SKILL_KEYS[index]}</span>
               <span className="skill-info">
                 <span className="skill-name">{name}</span>
-                <span className="skill-meta"><small>{skill.damage > 0 ? `Dmg ${skill.damage}%` : skill.target === "self" ? "Buff" : "Debuff"}</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
+                <span className="skill-meta"><small>{skill.level ? `Lv ${skill.level} · ` : ""}{skill.damage > 0 ? `Dmg ${skill.damage}%` : skill.target === "self" ? "Buff" : "Debuff"}</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
               </span>
             </button>
           );

@@ -24,7 +24,7 @@ from core.rest import stand_up
 from core.battle_history import record_battle
 from core.starter import has_weapon
 from core.attributes import ASPD_PER_AP
-from core.skills import SP_RECOVERY_SHARE
+from core import skills as skill_rules
 from core.inventory_rules import is_usable_weapon
 
 router = APIRouter()
@@ -35,6 +35,12 @@ def skill_to_dict(skill) -> dict:
             "target": skill.target}
 
 
+def hero_skill(skill, level: int) -> dict:
+    """A skill as the hero uses it, at the level learned"""
+    return {**skill_to_dict(skill), "damage": skill_rules.damage_at(skill.damage, level),
+            "bonus": skill_rules.bonus_at(skill.name, level), "level": level}
+
+
 def combat_values(stats: dict, luk: int) -> dict:
     """What the engine needs to resolve attacks and turns"""
     keys = ("attack", "magic_attack", "defense", "magic_defense", "hit", "flee", "aspd", "critical")
@@ -42,6 +48,8 @@ def combat_values(stats: dict, luk: int) -> dict:
 
 
 def hero_unit(character: CharacterModel, job: JobModel) -> dict:
+    learned = character.learned_skills
+    recovery = learned.get("Increase SP Recovery")
     return {
         **combat_values(character.stats, character.attributes["luk"]),
         "name": character.name, "job": job.name, "team": "player", "level": character.level,
@@ -52,9 +60,9 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
         "offset_x": job.offset_x, "offset_y": job.offset_y,
         "hp": character.hp, "max_hp": character.max_hp,
         "ap": character.base_ap, "max_ap": character.base_ap,
-        "skills": [link.skill.name for link in job.skill_links if link.skill.target != "passive"],
-        "ap_recovery": ASPD_PER_AP // SP_RECOVERY_SHARE
-        if any(link.skill.name == "Increase SP Recovery" for link in job.skill_links) else 0,
+        "skills": [link.skill.name for link in job.skill_links if link.skill.target != "passive"
+                   and (link.skill.name in skill_rules.INNATE or link.skill.name in learned)],
+        "ap_recovery": ASPD_PER_AP * skill_rules.bonus_at("Increase SP Recovery", recovery) // 100 if recovery else 0,
     }
 
 
@@ -117,6 +125,8 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
                             k=random.randint(MIN_MONSTERS, MAX_MONSTERS))
     skills = {link.skill.name: skill_to_dict(link.skill)
               for owner in (job, *[spawn.monster for spawn in spawns]) for link in owner.skill_links}
+    for name, level in character.learned_skills.items():
+        skills[name] = hero_skill(next(link.skill for link in job.skill_links if link.skill.name == name), level)
     live = engine.new_battle(character.id, game_map.id, hero_unit(character, job), skills,
                              [monster_unit(spawn.monster, character.level) for spawn in rolled])
     live.background_image = game_map.background_image

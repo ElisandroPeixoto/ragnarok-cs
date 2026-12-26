@@ -8,7 +8,8 @@ from models.battle_record_model import BattleRecordModel
 from schemas.battle_record_schema import BattleRecordSchema
 from core.battle_history import RECORDS_KEPT
 from models.maps_model import MapModel
-from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes
+from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes, CharacterSkillLevels
+from core import skills as skill_rules
 from core import attributes as rules
 from core.deps import get_session
 from core.rest import sit_down, stand_up
@@ -89,6 +90,31 @@ async def put_attributes(character_id: int, body: CharacterAttributes, db: Async
     for name, value in values.items():
         setattr(character, f"stat_{name}", value)
     character.hp = min(character.hp, character.max_hp)
+    if was_sitting:
+        sit_down(character)
+    await db.commit()
+    return await db.get(CharacterModel, character_id, populate_existing=True)
+
+
+# PUT Character skills
+"""Saves the level of every skill (all of them, so points can be moved or taken back freely). The points spent cannot
+pass what the level gives. Unfinished hunts are abandoned: they hold the old skills"""
+@router.put("/{character_id}/skills", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def put_skills(character_id: int, body: CharacterSkillLevels, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    known = {skill.name for skill in character.class_skills} - skill_rules.INNATE
+    for name, level in body.levels.items():
+        if name not in known or not 0 <= level <= skill_rules.MAX_SKILL_LEVEL:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                detail=f"'{name}' cannot be set to level {level}")
+    if sum(body.levels.values()) > skill_rules.total_skill_points(character.level):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Not enough skill points")
+    battle_engine.discard_for(character_id)
+    was_sitting = character.sitting
+    stand_up(character)   # what was recovered used the old HP Regen
+    character.skill_levels = {name: level for name, level in body.levels.items() if level > 0}
     if was_sitting:
         sit_down(character)
     await db.commit()

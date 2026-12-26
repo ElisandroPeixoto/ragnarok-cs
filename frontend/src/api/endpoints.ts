@@ -9,6 +9,7 @@ export const characters = {
   create: (name: string, gender: Gender, hair: number) =>
     http.post<Character>("/characters/", { name, gender, hair }),
   setAttributes: (id: number, attributes: Attributes) => http.put<Character>(`/characters/${id}/attributes`, attributes),
+  setSkills: (id: number, levels: Record<string, number>) => http.put<Character>(`/characters/${id}/skills`, { levels }),
   sit: (id: number) => http.post<Character>(`/characters/${id}/sit`),
   stand: (id: number) => http.del<Character>(`/characters/${id}/sit`),
   remove: (id: number) => http.del(`/characters/${id}`),

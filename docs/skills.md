@@ -2,6 +2,25 @@
 
 Cada classe tem uma lista de skills (`job_skills`, na ordem das teclas Q/W/E/R/T). O banco guarda o custo de AP, o dano (% do Attack), o alcance, o ícone (`assets/skills/`) e a descrição; **o que a skill faz** está em `backend/core/skills.py`, pelo nome. Um nome que não está lá é um ataque comum em um inimigo.
 
+## Níveis e pontos
+
+- O personagem ganha **1 ponto de skill por level** acima do 1 (no level 12, 11 pontos). Vale também para quem já existia.
+- Cada skill vai de **0 a 10**. No nível 0 ela não aparece na batalha (nem vale, se for passiva). O **Basic Attack** é inato e não usa pontos.
+- Os pontos podem ser redistribuídos quando quiser, na tela **Skills** da sidebar (botão Edit). Salvar abandona a caçada em aberto.
+- Os níveis ficam em `characters.skill_levels` (nome → nível, só as aprendidas; coluna criada ao subir o backend). `PUT /api/v1/characters/{id}/skills` com `{"levels": {...}}` responde **422** se a skill não for da classe, o nível passar de 10 ou faltarem pontos.
+
+| O que cresce | Nível 1 | Cada nível a mais | Nível 10 |
+|---|---|---|---|
+| Dano das skills de ataque e magias | o das tabelas abaixo | +10% desse valor | 1,9 × (Bash 380%) |
+| Provoke: dano extra recebido pelo monstro | 20% | +2% | 38% |
+| Endure: Defense | +25 | +5 | +70 |
+| Safety Wall: golpes bloqueados | 2 | +1 a cada 3 níveis | 5 |
+| Sword / Two-Handed Sword Mastery: Attack | +10 | +4 | +46 |
+| Increase HP Recovery: HP Regen (além de 1% do HP máximo) | +5 | +2 | +23 |
+| Increase SP Recovery: parte de um AP extra por turno | 24% | +2 a 3% | 48% |
+
+Custo de AP e alcance não mudam. As fórmulas estão em `core/skills.py` (`damage_at`, `bonus_at`). As tabelas abaixo mostram os valores do **nível 1**.
+
 ## Swordman
 
 | Skill | Tipo | AP | O que faz |

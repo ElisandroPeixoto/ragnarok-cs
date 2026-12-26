@@ -3,8 +3,8 @@ from core.config import DBBaseModel
 from core.rest import rested_hp
 from core.inventory_rules import is_usable_weapon
 from core.sprites import character_sheet, head_name
-from core.skills import apply_passives
-from sqlalchemy import Column, Float, Integer, String, ForeignKey
+from core import skills as skill_rules
+from sqlalchemy import JSON, Column, Float, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
 
 
@@ -30,6 +30,8 @@ class CharacterModel(DBBaseModel):
     stat_int: int = Column(Integer, nullable=False, default=1)
     stat_dex: int = Column(Integer, nullable=False, default=1)
     stat_luk: int = Column(Integer, nullable=False, default=1)
+    # skill name -> level, only the learned ones (core/skills.py); the free points follow from the level
+    skill_levels: dict = Column(JSON, nullable=False, default=dict)
     max_sp: int = Column(Integer, nullable=False, default=10)
     gender: str = Column(String(10), nullable=False, default="male")
     hair: int = Column(Integer, nullable=False, default=1)           # the head sheet: <hair>_<gender>
@@ -70,7 +72,7 @@ class CharacterModel(DBBaseModel):
     def stats(self) -> dict:
         weapons = {entry.item.type for entry in self.carried
                    if is_usable_weapon(entry.slot, entry.item.type, entry.item.job, self.job)}
-        return apply_passives(rules.derived(self.level, self.attributes), [skill.name for skill in self.skills], weapons)
+        return skill_rules.apply_passives(rules.derived(self.level, self.attributes), self.learned_skills, weapons)
 
     @property
     def max_hp(self) -> int:
@@ -83,8 +85,35 @@ class CharacterModel(DBBaseModel):
         return rules.base_ap(self.job_data.max_ap if self.job_data else 0, self.level)
 
     @property
-    def skills(self) -> list:
+    def class_skills(self) -> list:
         return [link.skill for link in self.job_data.skill_links] if self.job_data else []
+
+    @property
+    def learned_skills(self) -> dict[str, int]:
+        """The class's skills with at least one point -> level"""
+        saved = self.skill_levels or {}
+        return {skill.name: min(saved[skill.name], skill_rules.MAX_SKILL_LEVEL) for skill in self.class_skills
+                if skill.name not in skill_rules.INNATE and saved.get(skill.name, 0) > 0}
+
+    @property
+    def skill_points(self) -> int:
+        return max(0, skill_rules.total_skill_points(self.level) - sum(self.learned_skills.values()))
+
+    @property
+    def skills(self) -> list[dict]:
+        """The class's skills as they are for this character (max_level 0 = innate, not levelled)"""
+        learned, result = self.learned_skills, []
+        for skill in self.class_skills:
+            maximum = 0 if skill.name in skill_rules.INNATE else skill_rules.MAX_SKILL_LEVEL
+            level = learned.get(skill.name, 0)
+            result.append({
+                "name": skill.name, "description": skill.description, "ap_cost": skill.ap_cost,
+                "damage": skill_rules.damage_at(skill.damage, level), "range": skill.range, "icon": skill.icon,
+                "target": skill.target, "spell": skill.spell, "level": level, "max_level": maximum,
+                # what it does at each level, so the screen can show a point before it is saved
+                "effects": [skill_rules.describe(skill.name, skill.damage, each) for each in range(1, maximum + 1)],
+            })
+        return result
 
     @property
     def hp_now(self) -> int:

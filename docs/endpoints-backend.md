@@ -45,6 +45,10 @@ Resposta (`CharacterSchemaResponse`):
 
 `hp` é o HP **atual**, já contando o que foi recuperado sentado.
 
+### `PUT /api/v1/characters/{character_id}/skills`: distribuir pontos de skill
+
+Corpo `{"levels": {"Bash": 5, "Endure": 2}}` com os níveis de todas as skills (o que não vier fica em 0). **422** para skill de outra classe, nível fora de 0–10 ou mais pontos do que `nível − 1`. Toda resposta de personagem traz `skill_points` (livres) e, em cada skill, `level`, `max_level` (0 = inata) e `effects` (o que faz em cada nível). Ver [Skills](skills.md).
+
 ### `PUT /api/v1/characters/{character_id}/attributes`: distribuir pontos
 
 Corpo com os seis atributos (`{"str","agi","vit","int","dex","luk"}`, 1 a 99). **422** se o total gasto passar de `3 × (nível − 1)`; **404** se o personagem não existir. Devolve o personagem, abandona caçadas em aberto e limita o HP ao novo máximo. Toda resposta de personagem traz `attributes`, `attribute_points`, `stats` (valores derivados) e `skills`. Ver [Atributos](atributos.md).

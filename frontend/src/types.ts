@@ -40,6 +40,7 @@ export interface Character {
   attribute_points: number;
   stats: CharacterStats;
   skills: CharacterSkill[];
+  skill_points: number;
   zeny: number;
   current_map: string;
   current_map_id: string;
@@ -208,6 +209,12 @@ export interface SheetData {
 export interface CharacterSkill extends Skill {
   name: string;
   description: string;
+  /** 0 = not learned */
+  level: number;
+  /** 0 = innate (Basic Attack), not levelled */
+  max_level: number;
+  /** what it does at levels 1..max_level */
+  effects: string[];
 }
 
 export interface Skill {
@@ -219,6 +226,8 @@ export interface Skill {
   target: "enemy" | "area" | "self" | "ground" | "passive";
   /** uses the Magic Attack (profile details only) */
   spell?: boolean;
+  /** the hero's level of it, in battle */
+  level?: number;
 }
 
 export interface BattleUnit {

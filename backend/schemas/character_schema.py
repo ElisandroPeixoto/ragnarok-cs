@@ -25,6 +25,10 @@ class CharacterAttributes(BaseModel):
     luk: int = Field(ge=MIN_ATTRIBUTE, le=MAX_ATTRIBUTE)
 
 
+class CharacterSkillLevels(BaseModel):
+    levels: dict[str, int]
+
+
 class CharacterSkill(BaseModel):
     name: str
     description: str
@@ -34,6 +38,9 @@ class CharacterSkill(BaseModel):
     icon: str
     target: str     # "enemy", "area", "self", "ground" or "passive"
     spell: bool     # damage is a percent of the Magic Attack
+    level: int      # 0 = not learned
+    max_level: int  # 0 = innate, not levelled
+    effects: list[str]   # what it does at levels 1..max_level
 
     class Config:
         from_attributes = True
@@ -56,6 +63,7 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     attribute_points: int
     stats: dict[str, float]     # derived values (core/attributes.py)
     skills: list[CharacterSkill] = []
+    skill_points: int           # still free to spend
     sheet: str | None = None    # "<body sheet>+<head sheet>" (core/sprites.py)
     head: str | None = None     # the head sheet alone, for the face pictures
     gender: str = "male"

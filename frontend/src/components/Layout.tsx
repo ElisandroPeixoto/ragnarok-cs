@@ -17,6 +17,7 @@ const CURRENT_MAP = "/map";
 const SECTIONS: { title: string; items: Item[] }[] = [
   { title: "Character", items: [
     { icon: "person", label: "Profile", to: "/profile" },
+    { icon: "autoAwesome", label: "Skills", to: "/skills" },
     { icon: "backpack", label: "Inventory", to: "/inventory" },
     { icon: "history", label: "Battle History", to: "/battles" },
     { icon: "assignment", label: "Quests" },
