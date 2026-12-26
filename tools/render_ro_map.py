@@ -417,7 +417,7 @@ BODY_WIDTH, BODY_HEIGHT = 50, 90      # the room a character takes above its fee
 BAND, ATLAS_WIDTH = TILE_HEIGHT // 2, 2048     # depth steps: half a tile
 
 
-def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndarray, tiles: list):
+def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndarray, tiles: list, tallest: float = TALL):
     """The pieces of the picture to draw over the characters: an atlas of them and, for each piece,
     [atlas x, atlas y, width, height, x, y, depth]. Each pixel of a model is as deep as the ground right under it, so a
     character covers what stands north of its feet and is covered by what stands south; what hangs from the ceiling
@@ -429,7 +429,7 @@ def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndar
         column = int(np.clip((low[0] + high[0]) / 2, 0, heights.shape[1] - 1))
         row = int(np.clip(low[2], 0, heights.shape[0] - 1))
         ground[number] = heights[row, column].mean()
-        tall[number] = ground[number] - low[1] >= TALL
+        tall[number] = ground[number] - low[1] >= tallest
         hanging[number] = ground[number] - high[1] >= HANGING
 
     front = (canvas.owner >= 0) & tall[canvas.owner]
@@ -445,9 +445,19 @@ def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndar
 
     feet = np.array([tile_center(*tile) for tile in tiles])
     pieces = []
+    # only what can ever be over a character is kept: the bodies standing north of each depth, added as the depth grows
+    bodies = np.zeros(canvas.owner.shape, bool)
+    order_of_feet, painted = feet[np.argsort(feet[:, 1])], 0
     for band in np.unique(bands[front]):
         depth = int(band) * BAND + BAND // 2
-        ys, xs = np.nonzero(bands == band)
+        while painted < len(order_of_feet) and order_of_feet[painted, 1] < depth:
+            x, y = order_of_feet[painted]
+            bodies[max(int((y - BODY_HEIGHT - 10) * camera.scale), 0):int((y + 6) * camera.scale),
+                   max(int((x - BODY_WIDTH) * camera.scale), 0):int((x + BODY_WIDTH) * camera.scale)] = True
+            painted += 1
+        ys, xs = np.nonzero((bands == band) & bodies)
+        if not len(xs):
+            continue
         order = np.argsort(xs, kind="stable")
         ys, xs = ys[order], xs[order]
         cuts = np.nonzero(np.diff(xs) > 12)[0] + 1      # pieces apart are kept apart
@@ -463,7 +473,7 @@ def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndar
                    slice(int(left * camera.scale), int(right * camera.scale)))
             mine = bands[box] == band
             # one sample into the neighbouring bands, or a faint seam shows between them
-            mine = (mine | np.roll(mine, 1, 0) | np.roll(mine, -1, 0)) & front[box]
+            mine = (mine | np.roll(mine, 1, 0) | np.roll(mine, -1, 0)) & front[box] & bodies[box]
             picture = Image.fromarray(np.dstack([canvas.color[box], mine.astype(np.uint8) * 255]), "RGBA").convert("RGBa")
             picture = picture.resize((right - left, bottom - top), Image.LANCZOS).convert("RGBA")
             pieces.append((picture, left, top, depth))
@@ -549,6 +559,8 @@ def main():
     parser.add_argument("--no-water", action="store_true", help="an inside map: black around it, no sea")
     parser.add_argument("--point", action="append", default=[], help="NAME=x,y in game coordinates")
     parser.add_argument("--front", help="also write the tall things (.webp) the character walks behind or under")
+    parser.add_argument("--tall", type=float, default=TALL,
+                        help="height above the floor, in cells, from which something covers the character (--front)")
     parser.add_argument("--floor", type=lambda text: [int(v) for v in text.split(",")], action="append", default=[],
                         help="x0,y0,x1,y1 in stage pixels: ground to walk on that the .gat blocks (may repeat)")
     args = parser.parse_args()
@@ -587,7 +599,7 @@ def main():
     tiles = walkable_tiles(mask, spawn)
     front = None
     if args.front:
-        atlas, parts = front_layers(canvas, objects, camera, heights, tiles)
+        atlas, parts = front_layers(canvas, objects, camera, heights, tiles, args.tall)
         atlas.save(args.front, quality=90)
         front = {"image": "maps/" + os.path.basename(args.front), "size": atlas.size, "parts": parts}
     os.makedirs(os.path.dirname(args.grid), exist_ok=True)

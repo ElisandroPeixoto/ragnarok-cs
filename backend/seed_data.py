@@ -230,6 +230,25 @@ MAPS = {
         "monsters": [],   # spawn chances, in percent
         "navigation": ["training_grounds"],
     },
+    # the port city, drawn from the client's map files (tools/render_ro_map.py); reached by boat (core/ports.py)
+    "izlude": {
+        "name": "Izlude", "level_range": "", "zone": "safe",
+        "about": "The port city south of Prontera.",
+        "town_image": "maps/izlude.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Port", "kind": "area", "icon": "port", "x": 0.674, "y": 0.348},
+            {"name": "Plaza", "kind": "area", "icon": "square", "x": 0.484, "y": 0.495},
+            {"name": "Market", "kind": "area", "icon": "square", "x": 0.548, "y": 0.385},
+        ],
+        "npcs": [
+            ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?", "sailor"),
+            ("Hostess", "npcs/hostess.gif", "Plaza", "Welcome to Izlude!"),
+            ("Academy Vendor", "npcs/academy_vendor.gif", "Market", "Welcome! I buy whatever you carry.", "vendor"),
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": [],
+    },
     # an outdoor scenery drawn by tools/render_scene.py: the hunting ground, reached from beside the Trainer
     "training_clearing": {
         "name": "Training Clearing", "level_range": "1 - 10", "zone": "hostile_passive",

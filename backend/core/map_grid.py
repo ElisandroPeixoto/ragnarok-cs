@@ -15,6 +15,7 @@ MAPS = {
     "training_clearing": "clareira.json",
     "training_clearing_2": "clareira_2.json",
     "novice_island": "novice_island.json",
+    "izlude": "izlude.json",
 }
 
 

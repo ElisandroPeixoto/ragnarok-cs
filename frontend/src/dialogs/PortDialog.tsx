@@ -36,7 +36,7 @@ export function PortDialog({ sailor, character, onClose, onSailed }: {
         <div className="port-body">
           <img className="boat" src={assetUrl(port.boat_image)} alt="Boat" />
           <div className="destinations">
-            {port.destinations.map((destination) => {
+            {port.destinations.filter((destination) => destination.map_id !== character.current_map_id).map((destination) => {
               const canPay = character.zeny >= destination.cost;
               const enabled = destination.open && canPay;
               return (

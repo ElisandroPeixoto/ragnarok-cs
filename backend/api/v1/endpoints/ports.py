@@ -36,6 +36,10 @@ async def sail(body: SailSchema, db: AsyncSession = Depends(get_session)):
     character = await db.get(CharacterModel, body.character_id)
     if character is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    if character.current_map_id not in {d["map_id"] for d in PORT_DESTINATIONS if d["map_id"]}:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="There is no boat here")
+    if character.current_map_id == destination["map_id"]:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Already there")
     game_map = await db.get(MapModel, destination["map_id"])
     if game_map is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")

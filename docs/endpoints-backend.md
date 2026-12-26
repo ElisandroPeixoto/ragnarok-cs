@@ -211,7 +211,7 @@ Veja [Regra de experiência](regra-de-experiencia.md) e [Progressão de level](p
 
 ## Portos, sprites e configuração
 
-- `GET /api/v1/ports/` → `{ "boat_image", "destinations": [{name, fare, map_id}] }` (`core/ports.py`: Izlude 900z, Alberta 1500z; `map_id` nulo = ainda não existe).
+- `GET /api/v1/ports/` → `{ "boat_image", "destinations": [{name, fare, map_id}] }` (`core/ports.py`: Izlude 900z, Alberta 1500z, Novice Island 0z; `map_id` nulo = ainda não existe). `POST /ports/sail` dá 409 para quem não está numa cidade com barco ou já está no destino.
 - `POST /api/v1/ports/sail` → cobra a passagem e devolve `{ "character" }` (erros se faltar zeny ou o destino não existir).
 - `GET /api/v1/sprites/{name}` → JSON do sprite sheet (`core/sprites.py`, em cache até o backend reiniciar).
 - `GET /api/v1/game/config` → `{ "inventory": { rows, columns, tab_size, ... } }` com o layout da bolsa.
