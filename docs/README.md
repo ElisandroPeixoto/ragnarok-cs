@@ -27,7 +27,6 @@ Ragnarok Chaos Saga é um RPG web (responsivo, roda no celular) com tema de Ragn
 | [Progressão de level](progressao-de-level.md) | EXP necessária por nível (1 a 99), barra de EXP e como o nível sobe |
 | [Regra de experiência](regra-de-experiencia.md) | EXP por monstro abatido, conforme a diferença de nível; tabela e exemplos |
 | [Sprites e animação](sprites-e-animacao.md) | Pipeline `.spr`/`.act` → sprite sheet, formato do JSON, como os frames são desenhados |
-| [Roadmap do combate](roadmap-combate.md) | O que existe, o que falta e uma proposta de ordem para evoluir o combate |
 
 ## Resumo em uma frase por camada
 
