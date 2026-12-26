@@ -23,6 +23,8 @@ from core.sprites import sheets_for
 from core.rest import stand_up
 from core.battle_history import record_battle
 from core.starter import has_weapon
+from core.attributes import ASPD_PER_AP
+from core.skills import SP_RECOVERY_SHARE
 from core.inventory_rules import is_usable_weapon
 
 router = APIRouter()
@@ -35,7 +37,8 @@ def skill_to_dict(skill) -> dict:
 
 def combat_values(stats: dict, luk: int) -> dict:
     """What the engine needs to resolve attacks and turns"""
-    return {**{key: stats[key] for key in ("attack", "defense", "hit", "flee", "aspd", "critical")}, "luk": luk}
+    keys = ("attack", "magic_attack", "defense", "magic_defense", "hit", "flee", "aspd", "critical")
+    return {**{key: stats[key] for key in keys}, "luk": luk}
 
 
 def hero_unit(character: CharacterModel, job: JobModel) -> dict:
@@ -50,6 +53,8 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
         "hp": character.hp, "max_hp": character.max_hp,
         "ap": character.base_ap, "max_ap": character.base_ap,
         "skills": [link.skill.name for link in job.skill_links if link.skill.target != "passive"],
+        "ap_recovery": ASPD_PER_AP // SP_RECOVERY_SHARE
+        if any(link.skill.name == "Increase SP Recovery" for link in job.skill_links) else 0,
     }
 
 

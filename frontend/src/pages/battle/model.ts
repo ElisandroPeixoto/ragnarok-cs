@@ -35,6 +35,7 @@ export interface Popup {
   amount: number;
   miss: boolean;
   critical: boolean;
+  blocked: boolean; // stopped by a Safety Wall
   fromPlayer: boolean;
   started: number;
 }
@@ -46,12 +47,14 @@ export interface CastEffect {
   col: number; // where the unit was, in case it leaves the board before the picture ends
   row: number;
   started: number;
+  from?: string; // the caster, for what travels from it to `unit` ("_fly" and "_path")
 }
 
 export interface BattleModel {
   units: Record<string, VisualUnit>;
   popups: Popup[];
   effects: CastEffect[];
+  walls: [number, number][]; // Fire Wall tiles
   sheets: Record<string, SheetData>;
 }
 

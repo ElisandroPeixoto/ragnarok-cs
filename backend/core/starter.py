@@ -1,4 +1,5 @@
-"""The starting weapons (docs/inventario.md): a Novice gets the Novice Knife and a Swordman the Basic Sword. Each is
+"""The starting weapons (docs/inventario.md): a Novice gets the Novice Knife, a Swordman the Basic Sword and a Mage
+the Basic Rod. Each is
 worth 0 zeny, can be unequipped but never sold or destroyed, and only its class can equip it. A hunt needs a weapon
 equipped."""
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,10 @@ STARTERS = {
     "Swordman": ("basic_sword", {
         "name": "Basic Sword", "type": "Sword", "job": "Swordman", "drop_rate": 0, "sell_price": 0,
         "description": "The first blade of a Swordman. Only a Swordman can wield it.",
+    }),
+    "Mage": ("basic_rod", {
+        "name": "Basic Rod", "type": "Rod", "job": "Mage", "drop_rate": 0, "sell_price": 0,
+        "description": "The first rod of a Mage. Only a Mage can wield it.",
     }),
 }
 STARTER_ITEM_IDS = {item_id for item_id, _ in STARTERS.values()}

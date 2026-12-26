@@ -1,0 +1,24 @@
+{
+  "src": "effects/skills/thunderstorm/thunderstorm_sheet.png",
+  "frame_w": 672,
+  "frame_h": 547,
+  "cols": 15,
+  "rows": 1,
+  "anchor_x": 346,
+  "anchor_y": 394,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 15,
+      "fps": 15.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        672,
+        547
+      ]
+    }
+  },
+  "impact": 0.45
+}

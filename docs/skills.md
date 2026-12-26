@@ -16,6 +16,23 @@ Cada classe tem uma lista de skills (`job_skills`, na ordem das teclas Q/W/E/R/T
 
 O Swordman também mantém o Basic Attack. Ele recebe a **Basic Sword** ([Inventário](inventario.md)). Ainda não há espada de duas mãos, então a Two-Handed Sword Mastery não tem efeito por enquanto.
 
+## Mage
+
+As magias usam o **Magic Attack** contra a **Magic Defense** do alvo, nunca erram, não têm crítico e alcançam qualquer tile dentro do alcance (não só em linha reta).
+
+| Skill | Tipo | AP | O que faz |
+|---|---|---|---|
+| Fire Bolt / Cold Bolt / Lightning Bolt | magia | 3 | 160% em um inimigo, alcance 4 |
+| Soul Strike | magia | 3 | 180% em um inimigo, alcance 3 |
+| Frost Diver | magia | 3 | 100%, alcance 3; o monstro congela e perde o próximo turno |
+| Fire Ball | magia em área | 4 | 130%, alcance 4; atinge o alvo e quem está nos 8 tiles em volta dele |
+| Thunderstorm | magia em área | 5 | 120%, alcance 4; atinge o alvo e quem está até 2 tiles dele |
+| Fire Wall | magia no chão | 3 | parede de 3 tiles (alcance 3) por 3 rodadas; o monstro que entra leva 80% e para ali |
+| Safety Wall | efeito em si | 2 | bloqueia os próximos 2 golpes, por 3 rodadas ou até sair do tile |
+| Increase SP Recovery | passiva | — | +1 de AP a cada 4 turnos |
+
+O Mage também mantém o Basic Attack e recebe a **Basic Rod**. Uma parede de fogo não queima o herói nem quem já está dentro dela.
+
 ## Efeitos
 
 Sons e animações ficam em `assets/effects/skills/<skill>/` ([formato](../assets/effects/skills/README.md)).
@@ -25,6 +42,8 @@ Sons e animações ficam em `assets/effects/skills/<skill>/` ([formato](../asset
 - Ataque e efeito em inimigo: escolha a skill e clique no monstro.
 - Área e efeito em si (Magnum Break, Endure): escolha a skill e clique em um dos tiles destacados (ou no próprio herói).
 - Os efeitos ativos aparecem no card da unidade. Usar de novo reinicia as 3 rodadas; não acumula.
+- Fire Wall: escolha a skill e clique em um tile livre destacado.
+- Teclas: Q W E R T e depois A S D F G, na ordem da lista.
 - Passivas não aparecem na batalha: entram nos valores do personagem (Status do Profile). A lista completa está em Skills, no Profile.
 
 Ao subir, o backend cria as skills que faltarem e as liga à classe (`core/classes.py`); o que já existe no banco não é alterado.

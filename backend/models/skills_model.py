@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String
 from core.config import DBBaseModel
-from core.skills import target_of
+from core.skills import SPELLS, target_of
 
 
 class SkillModel(DBBaseModel):
@@ -16,5 +16,9 @@ class SkillModel(DBBaseModel):
 
     @property
     def target(self) -> str:
-        """"enemy", "area", "self" or "passive" (core/skills.py)"""
+        """"enemy", "area", "self", "ground" or "passive" (core/skills.py)"""
         return target_of(self.name)
+
+    @property
+    def spell(self) -> bool:
+        return self.name in SPELLS

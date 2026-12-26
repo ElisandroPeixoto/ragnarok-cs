@@ -106,6 +106,10 @@ Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma a
 - **Personagens antigos:** ao subir, o backend dá a faca a todo Novice que ainda não a tem (equipada se as mãos estiverem sem arma, senão na bolsa) e cria o item no catálogo se o banco não o tiver.
 - A faca não soma ataque: armas em si não alteram os valores de combate (só as Masteries do Swordman). Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
 
+### A arma do Mage: Basic Rod
+
+O Mage começa com a **Basic Rod** (`basic_rod`, tipo `Rod`), com as mesmas regras da Basic Sword: 0z, não pode ser vendida nem destruída e só o Mage a equipa.
+
 ## Drops
 
 `monster_drops` (`MonsterDropModel`) diz quais itens cada monstro dropa (a lista `drops` do monstro em `MONSTERS`, no seed). A chance é a `drop_rate` **do próprio vínculo** (cada monstro tem a sua para o mesmo item); a `drop_rate` do item é só o valor inicial ao adicionar o drop.

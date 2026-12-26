@@ -32,7 +32,8 @@ class CharacterSkill(BaseModel):
     damage: int     # percent of the attack
     range: int
     icon: str
-    target: str     # "enemy", "area", "self" or "passive"
+    target: str     # "enemy", "area", "self", "ground" or "passive"
+    spell: bool     # damage is a percent of the Magic Attack
 
     class Config:
         from_attributes = True

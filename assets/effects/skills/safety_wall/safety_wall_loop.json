@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/safety_wall/safety_wall_loop_sheet.png",
+  "frame_w": 48,
+  "frame_h": 180,
+  "cols": 36,
+  "rows": 1,
+  "anchor_x": 24,
+  "anchor_y": 164,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 36,
+      "fps": 25.0,
+      "loop": true,
+      "box": [
+        0,
+        0,
+        48,
+        180
+      ]
+    }
+  }
+}

@@ -3,7 +3,7 @@ import { battles } from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { loadSheet, rememberSheets } from "../../lib/sheets";
 import { playSound, playWeaponSound } from "../../lib/sound";
-import { playSkillSound, preloadSkillEffects, skillId } from "../../lib/skillEffects";
+import { playSkillSound, preloadSkillEffects, skillEffect, skillId } from "../../lib/skillEffects";
 import type { BattleEvent, BattleReply, BattleState, BattleUnit, LogEntry } from "../../types";
 import { headHeight, play, startWalk, visualUnit, walkSeconds, POPUP_DELAY, WALK_SECONDS_PER_TILE, type BattleModel } from "./model";
 
@@ -36,7 +36,7 @@ function toUi(state: BattleState, locked: boolean, received: number): Ui {
 /** Owns a battle: shows what the backend sends, sends the hero's actions and plays back the events each answer
  *  carries (walks, hits, the monsters' turns). It has no rules of its own. */
 export function useBattle(battleId: string, initial: BattleReply | null, onFinished: () => void) {
-  const model = useRef<BattleModel>({ units: {}, popups: [], effects: [], sheets: {} });
+  const model = useRef<BattleModel>({ units: {}, popups: [], effects: [], walls: [], sheets: {} });
   const [ui, setUi] = useState<Ui | null>(null);
   const [error, setError] = useState("");
   const closed = useRef(false);
@@ -50,6 +50,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
     }
     for (const id of Object.keys(units)) if (!state.units[id]) delete units[id];
     model.current.sheets = { ...model.current.sheets, ...state.sheets };
+    model.current.walls = state.walls;
     // the state only brings plain sheets: the hero's (body + head) is put together here
     for (const unit of Object.values(state.units)) {
       if (model.current.sheets[unit.sheet]) continue;
@@ -78,7 +79,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
   const addLog = (entries: LogEntry[]) => entries.length && setUi((c) => (c ? { ...c, log: [...c.log, ...entries] } : c));
 
   /** A skill effect (sound and picture, lib/skillEffects.ts) on a unit, after `delayMs` */
-  const showEffect = (effect: string, id: string, delayMs = 0) => {
+  const showEffect = (effect: string, id: string, delayMs = 0, from?: string) => {
     playSkillSound(effect, delayMs);
     const unit = model.current.units[id];
     if (!unit) return;
@@ -86,7 +87,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
     model.current.effects = model.current.effects.filter((e) => performance.now() - e.started < 3000);
     // an area skill sends one hit per enemy at once: its effect on the caster shows only once
     if (model.current.effects.some((e) => e.effect === effect && e.unit === id && Math.abs(e.started - started) < 150)) return;
-    model.current.effects.push({ effect, unit: id, col: unit.col, row: unit.row, started });
+    model.current.effects.push({ effect, unit: id, col: unit.col, row: unit.row, started, from });
   };
 
   const playEvent = async (event: BattleEvent, paced: boolean) => {
@@ -101,7 +102,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
           playSound(unit.team === "player" ? "hero" : unit.sheet, "move", step * WALK_SECONDS_PER_TILE * 1000);
         }
         const [col, row] = event.path[event.path.length - 1];
-        patchUnit(event.unit, { col, row, ap: event.ap, facing: event.facing });
+        patchUnit(event.unit, { col, row, ap: event.ap, facing: event.facing, effects: event.effects });
         addLog(event.log);
         await sleep(walkSeconds(event.path) * 1000 + (paced ? ENEMY_ACTION_DELAY : 0));
         break;
@@ -110,20 +111,33 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         const attacker = units[event.attacker];
         const target = units[event.target];
         if (!attacker || !target) return;
-        attacker.facing = event.attacker_facing;
-        play(attacker, "attack");
         const skill = skillId(event.skill);
-        showEffect(`${skill}_cast`, event.attacker);
-        showEffect(skill, event.target, POPUP_DELAY);
-        if (!event.miss) showEffect(`${skill}_hit`, event.target, POPUP_DELAY);
-        if (attacker.team !== "player") playSound(attacker.sheet, "attack");
-        else if (attacker.weapon) {
-          playWeaponSound(attacker.weapon, "attack");
-          if (!event.miss) playWeaponSound(attacker.weapon, "hit", POPUP_DELAY);
+        // a spell with a picture lands when the picture says; anything else, with the weapon's swing
+        const travel = skillEffect(`${skill}_fly`) ?? skillEffect(`${skill}_path`);
+        const impact = (travel?.impact ?? skillEffect(skill)?.impact ?? 0) * 1000;
+        const delay = event.ambient ? 0 : Math.max(POPUP_DELAY, impact);
+        // a skill that splashes shows its own picture once, on the chosen target
+        const showOwn = !event.splash || event.first;
+        if (!event.ambient) {
+          attacker.facing = event.attacker_facing;
+          play(attacker, "attack");
+          if (event.first) {
+            showEffect(`${skill}_cast`, event.attacker);
+            showEffect(`${skill}_fly`, event.target, 0, event.attacker);
+            showEffect(`${skill}_path`, event.target, 0, event.attacker);
+          }
+          // a spell's own picture starts with the cast (it falls or flies in), a weapon skill's with the blow
+          if (showOwn) showEffect(skill, event.target, travel ? delay : event.spell ? 0 : delay);
+          if (attacker.team !== "player") playSound(attacker.sheet, "attack");
+          else if (attacker.weapon && !event.spell) {
+            playWeaponSound(attacker.weapon, "attack");
+            if (!event.miss) playWeaponSound(attacker.weapon, "hit", delay);
+          }
         }
+        if (!event.miss) showEffect(`${skill}_hit`, event.target, delay);
         // the target's sound comes with the damage number
         if (!event.miss || event.dead) {
-          playSound(target.team === "player" ? "hero" : target.sheet, event.dead ? "die" : "damage", POPUP_DELAY);
+          playSound(target.team === "player" ? "hero" : target.sheet, event.dead ? "die" : "damage", delay);
         }
         if (event.dead) play(target, "dead");
         else if (!event.miss) {
@@ -135,12 +149,12 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         model.current.popups = model.current.popups.filter((p) => now - p.started < 1100);
         model.current.popups.push({
           id: ++popupId.current, col: target.col, row: target.row, head: sheet ? headHeight(target, sheet) : 60,
-          amount: event.damage, miss: event.miss, critical: event.critical, fromPlayer: event.from_player, started: now + POPUP_DELAY,
+          amount: event.damage, miss: event.miss, critical: event.critical, blocked: event.blocked, fromPlayer: event.from_player, started: now + delay,
         });
         patchUnit(event.attacker, { ap: event.attacker_ap, facing: event.attacker_facing });
-        patchUnit(event.target, { hp: event.target_hp, facing: event.target_facing });
+        patchUnit(event.target, { hp: event.target_hp, facing: event.target_facing, effects: event.target_effects });
         addLog(event.log);
-        await sleep(paced ? ENEMY_ACTION_DELAY : 0);
+        await sleep(paced ? Math.max(ENEMY_ACTION_DELAY, event.ambient ? 0 : impact) : 0);
         break;
       }
       case "effect": {
@@ -155,13 +169,32 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         await sleep(paced ? ENEMY_ACTION_DELAY : 0);
         break;
       }
+      case "wall": {
+        const caster = units[event.caster];
+        if (!caster) return;
+        caster.facing = event.facing;
+        play(caster, "attack");
+        playSkillSound(`${skillId(event.skill)}_cast`);
+        model.current.walls = event.walls;
+        patchUnit(event.caster, { ap: event.ap, facing: event.facing });
+        addLog(event.log);
+        await sleep(paced ? ENEMY_ACTION_DELAY : 0);
+        break;
+      }
+      case "thaw": {
+        patchUnit(event.unit, { effects: event.effects });
+        addLog(event.log);
+        await sleep(paced ? ENEMY_ACTION_DELAY : 0);
+        break;
+      }
       case "turn": {
+        model.current.walls = event.walls;
         for (const id of event.removed) delete units[id];
         setUi((current) => {
           if (!current) return current;
           const remaining = { ...current.units };
           for (const id of event.removed) delete remaining[id];
-          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap, ap_charge: event.ap_charge };
+          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap, ap_charge: event.ap_charge, effects: event.effects };
           return { ...current, units: remaining, currentUnit: event.unit, round: event.round,
                    turnOrder: current.turnOrder.filter((id) => !event.removed.includes(id)) };
         });

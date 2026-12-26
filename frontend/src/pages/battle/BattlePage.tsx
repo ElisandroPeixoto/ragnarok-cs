@@ -50,7 +50,7 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
 
   const onEndTurn = useCallback(() => { if (canAct) { setSelected(null); endTurn(); } }, [canAct, endTurn]);
 
-  // Q/W/E/R/T select the hero's 1st..5th skill (pressing it again deselects), Space ends the turn
+  // Q W E R T then A S D F G select the hero's 1st..10th skill (pressing it again deselects), Space ends the turn
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !ui) return;
@@ -75,6 +75,8 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
   // area and self skills are cast by clicking any highlighted tile
   const selfCast = !!selected && ["self", "area"].includes(ui?.state.skills[selected]?.target ?? "");
 
+  const groundCast = !!selected && ui?.state.skills[selected]?.target === "ground";
+
   if (error) return <Centered><p>{error}</p><Button onClick={() => leaveTo(mapId)}>Back</Button></Centered>;
   if (!ui) return <Centered><Spinner /></Centered>;
 
@@ -87,7 +89,7 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
             {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
           </button>
           <BattleBoard board={ui.state.board} background={ui.state.board.background_image} model={model} units={ui.units}
-                       currentUnit={ui.currentUnit} reachable={canAct ? ui.state.reachable : {}} attackTiles={attackTiles} selfCast={selfCast}
+                       currentUnit={ui.currentUnit} reachable={canAct ? ui.state.reachable : {}} attackTiles={attackTiles} selfCast={selfCast} groundCast={groundCast}
                        canAct={canAct}
                        onTile={(col, row) => move(col, row)}
                        onEnemy={(id) => { const skill = selected; setSelected(null); if (skill) attack(id, skill); }} />

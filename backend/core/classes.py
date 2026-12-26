@@ -3,7 +3,7 @@ database and the backend adds the missing ones at startup, so the management pan
 version runs (a deploy does not re-seed)."""
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from core.skills import SWORDMAN_SKILLS
+from core.skills import MAGE_SKILLS, SWORDMAN_SKILLS
 from core.starter import STARTER_JOB
 from models.job_skill_model import JobSkillModel
 from models.jobs_model import JobModel
@@ -23,6 +23,7 @@ FIRST_CLASSES = {
 }
 # the hotkeys follow this order (passives have none)
 FIRST_CLASSES["Swordman"]["skills"] = ["Basic Attack", *SWORDMAN_SKILLS]
+FIRST_CLASSES["Mage"]["skills"] = ["Basic Attack", *MAGE_SKILLS]
 
 
 async def add_missing_classes(db: AsyncSession) -> None:
@@ -31,7 +32,7 @@ async def add_missing_classes(db: AsyncSession) -> None:
     if await db.get(JobModel, STARTER_JOB) is None:   # not seeded yet: seed_data.py creates everything
         return
     skill_ids = dict((await db.execute(select(SkillModel.name, SkillModel.id))).all())
-    for name, data in SWORDMAN_SKILLS.items():
+    for name, data in {**SWORDMAN_SKILLS, **MAGE_SKILLS}.items():
         if name not in skill_ids:
             skill = SkillModel(name=name, **data)
             db.add(skill)

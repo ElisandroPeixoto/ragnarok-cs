@@ -1,0 +1,24 @@
+{
+  "src": "effects/skills/fire_ball/fire_ball_fly_sheet.png",
+  "frame_w": 244,
+  "frame_h": 26,
+  "cols": 17,
+  "rows": 1,
+  "anchor_x": 35,
+  "anchor_y": 47,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 17,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        244,
+        26
+      ]
+    }
+  },
+  "impact": 0.45
+}

@@ -124,10 +124,11 @@ export function SkillsPanel({ character }: { character: Character }) {
             {details.target === "passive" ? <div><dt>Type</dt><dd>Passive (always on)</dd></div>
               : <div><dt>AP cost</dt><dd>{details.ap_cost}</dd></div>}
             {details.damage > 0 && <>
-              <div><dt>Damage</dt><dd>{details.damage}% of Attack</dd></div>
-              <div><dt>Your Attack</dt><dd>{character.stats.attack} (before the target's Defense)</dd></div>
+              <div><dt>Damage</dt><dd>{details.damage}% of {details.spell ? "Magic Attack" : "Attack"}</dd></div>
+              <div><dt>Your {details.spell ? "Magic Attack" : "Attack"}</dt><dd>{details.spell ? character.stats.magic_attack : character.stats.attack} (before the target's {details.spell ? "Magic Defense" : "Defense"})</dd></div>
             </>}
-            {details.target === "enemy" && <div><dt>Range</dt><dd>{details.range} {details.range === 1 ? "tile" : "tiles"}, in a straight line</dd></div>}
+            {details.target === "enemy" && <div><dt>Range</dt><dd>{details.range} {details.range === 1 ? "tile" : "tiles"}{details.spell ? "" : ", in a straight line"}</dd></div>}
+            {details.target === "ground" && <div><dt>Target</dt><dd>A free tile up to {details.range} tiles away</dd></div>}
             {details.target === "area" && <div><dt>Range</dt><dd>Every tile around you</dd></div>}
             {details.target === "self" && <div><dt>Target</dt><dd>Yourself</dd></div>}
           </dl>

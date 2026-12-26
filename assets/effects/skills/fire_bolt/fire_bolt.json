@@ -1,0 +1,24 @@
+{
+  "src": "effects/skills/fire_bolt/fire_bolt_sheet.png",
+  "frame_w": 355,
+  "frame_h": 271,
+  "cols": 28,
+  "rows": 1,
+  "anchor_x": 132,
+  "anchor_y": 173,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 28,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        355,
+        271
+      ]
+    }
+  },
+  "impact": 0.55
+}

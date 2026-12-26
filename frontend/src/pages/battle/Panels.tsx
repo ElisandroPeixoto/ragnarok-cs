@@ -7,7 +7,7 @@ import type { BattleUnit, LogEntry, Skill } from "../../types";
 import type { Ui } from "./useBattle";
 
 // Keyboard shortcuts: the hero's n-th skill is triggered by the n-th key
-export const SKILL_KEYS = ["Q", "W", "E", "R", "T"];
+export const SKILL_KEYS = ["Q", "W", "E", "R", "T", "A", "S", "D", "F", "G"];
 
 function PanelHeader({ icon: Icon, title, note }: { icon: typeof Zap; title: string; note?: React.ReactNode }) {
   return <div className="panel-header"><span><Icon size={16} />{title}</span>{note}</div>;
@@ -88,6 +88,7 @@ export function logMessage(entry: LogEntry): string {
     case "skill": return `${entry.actor} uses ${entry.skill}${entry.target ? ` on ${entry.target}` : ""}`;
     case "move": return `${entry.actor} moves ${entry.tiles} ${entry.tiles === 1 ? "tile" : "tiles"} to (${entry.dest?.[0]}, ${entry.dest?.[1]})`;
     case "defeat": return `${entry.target} was defeated`;
+    case "frozen": return `${entry.actor} is frozen and loses the turn`;
     case "exp": return `${entry.actor} gains ${entry.exp} EXP`;
     case "end": return entry.result === "victory" ? "Victory!" : "Defeat...";
   }

@@ -1,0 +1,24 @@
+{
+  "src": "effects/skills/frost_diver/frost_diver_path_sheet.png",
+  "frame_w": 140,
+  "frame_h": 101,
+  "cols": 28,
+  "rows": 1,
+  "anchor_x": -23,
+  "anchor_y": 78,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 28,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        140,
+        101
+      ]
+    }
+  },
+  "impact": 0.5
+}

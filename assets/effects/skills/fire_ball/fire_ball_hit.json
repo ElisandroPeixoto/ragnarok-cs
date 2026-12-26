@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/fire_ball/fire_ball_hit_sheet.png",
+  "frame_w": 356,
+  "frame_h": 340,
+  "cols": 13,
+  "rows": 1,
+  "anchor_x": 157,
+  "anchor_y": 207,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 13,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        356,
+        340
+      ]
+    }
+  }
+}

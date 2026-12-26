@@ -2,7 +2,7 @@ import { Maximize2, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { assetUrl } from "../../lib/format";
 import { loadImage } from "../../lib/sheets";
-import { drawSkillEffect, skillEffect } from "../../lib/skillEffects";
+import { drawLoop, drawSkillEffect, drawStill, drawTravel, skillEffect } from "../../lib/skillEffects";
 import type { BattleUnit, BoardConfig } from "../../types";
 import {
   boardPosition, currentFrame, insideBoard, pixelToTile, popupPose, tileToPixel, type BattleModel,
@@ -25,6 +25,7 @@ interface Props {
   reachable: Record<string, [number, number][]>;
   attackTiles: [number, number][] | null; // the selected skill's range, or null
   selfCast: boolean; // the selected skill is used on the hero: clicking what is highlighted casts it
+  groundCast: boolean; // the selected skill is cast on a free tile (Fire Wall)
   canAct: boolean;
   onTile: (col: number, row: number) => void;
   onEnemy: (unitId: string) => void;
@@ -132,6 +133,23 @@ function BattleBoardView(props: Props) {
         }
       }
 
+      // what stays on the ground, under the sprites: Fire Wall tiles and the hero's Safety Wall
+      const wall = skillEffect("fire_wall_loop");
+      if (wall) {
+        for (const [col, row] of [...p.model.current.walls].sort((a, b) => a[0] + a[1] - b[0] - b[1])) {
+          const [x, y] = tileToPixel(col, row, board);
+          drawLoop(context, wall, x, y, now / 1000 + (col * 7 + row * 3) / 20);
+        }
+      }
+      const pillar = skillEffect("safety_wall_loop");
+      if (pillar) {
+        for (const unit of Object.values(p.model.current.units)) {
+          if (!p.units[unit.id]?.effects?.["Safety Wall"]) continue;
+          const [x, y] = tileToPixel(...boardPosition(unit, now), board);
+          drawLoop(context, pillar, x, y, now / 1000, 0.5);
+        }
+      }
+
       // sprites, farthest first (the last ones end up on top)
       const visuals = Object.values(p.model.current.units)
         .map((unit) => ({ unit, pos: boardPosition(unit, now) }))
@@ -148,13 +166,28 @@ function BattleBoardView(props: Props) {
           sheet.frame_w, sheet.frame_h);
       }
 
+      // frozen monsters stay in their ice until the turn they lose
+      const ice = skillEffect("frost_diver");
+      if (ice) {
+        for (const unit of Object.values(p.model.current.units)) {
+          if (!p.units[unit.id]?.effects?.["Frost Diver"] || (p.units[unit.id]?.hp ?? 0) <= 0) continue;
+          if (p.model.current.effects.some((e) => e.effect === "frost_diver" && e.unit === unit.id && now - e.started < 1600)) continue;
+          const [x, y] = tileToPixel(...boardPosition(unit, now), board);
+          drawStill(context, ice, x, y, 25, 0.6);
+        }
+      }
+
       // skill effects, over the unit they belong to
       for (const cast of p.model.current.effects) {
         const effect = skillEffect(cast.effect);
         if (!effect) continue;
         const unit = p.model.current.units[cast.unit];
         const [x, y] = tileToPixel(...(unit ? boardPosition(unit, now) : [cast.col, cast.row] as [number, number]), board);
-        drawSkillEffect(context, effect, x, y, (now - cast.started) / 1000);
+        const from = cast.from ? p.model.current.units[cast.from] : undefined;
+        if (from) {
+          const [fx, fy] = tileToPixel(...boardPosition(from, now), board);
+          drawTravel(context, effect, cast.effect, fx, fy, x, y, (now - cast.started) / 1000);
+        } else drawSkillEffect(context, effect, x, y, (now - cast.started) / 1000);
       }
 
       // floating damage numbers, above every sprite
@@ -169,7 +202,7 @@ function BattleBoardView(props: Props) {
         context.strokeStyle = "#000"; context.lineWidth = 4;
         const px = x + pose[0];
         const py = y - popup.head + pose[1];
-        const label = popup.miss ? "Miss" : popup.critical ? `${popup.amount}!` : String(popup.amount);
+        const label = popup.blocked ? "Block" : popup.miss ? "Miss" : popup.critical ? `${popup.amount}!` : String(popup.amount);
         context.strokeText(label, px, py);
         context.fillStyle = popup.fromPlayer ? COLORS.byPlayer : COLORS.byEnemy;
         context.fillText(label, px, py);
@@ -196,6 +229,11 @@ function BattleBoardView(props: Props) {
     const p = props;
     if (!p.canAct) return;
     const [x, y] = toBoard(event);
+    if (p.attackTiles && p.groundCast) {
+      const tile = pixelToTile(x, y, board);
+      if (p.attackTiles.some(([c, r]) => c === tile[0] && r === tile[1])) p.onEnemy(`${tile[0]},${tile[1]}`);
+      return;
+    }
     if (p.attackTiles && p.selfCast) {
       const inReach = ([col, row]: [number, number]) => p.attackTiles!.some(([c, r]) => c === col && r === row);
       const tile = pixelToTile(x, y, board);

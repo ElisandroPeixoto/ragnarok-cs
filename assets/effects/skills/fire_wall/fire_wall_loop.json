@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/fire_wall/fire_wall_loop_sheet.png",
+  "frame_w": 97,
+  "frame_h": 263,
+  "cols": 28,
+  "rows": 1,
+  "anchor_x": 49,
+  "anchor_y": 180,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 28,
+      "fps": 30.0,
+      "loop": true,
+      "box": [
+        0,
+        0,
+        97,
+        263
+      ]
+    }
+  }
+}

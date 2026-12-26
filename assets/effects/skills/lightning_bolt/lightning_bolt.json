@@ -1,0 +1,24 @@
+{
+  "src": "effects/skills/lightning_bolt/lightning_bolt_sheet.png",
+  "frame_w": 170,
+  "frame_h": 318,
+  "cols": 65,
+  "rows": 1,
+  "anchor_x": 85,
+  "anchor_y": 301,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 65,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        170,
+        318
+      ]
+    }
+  },
+  "impact": 0.85
+}

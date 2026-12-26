@@ -1,0 +1,24 @@
+{
+  "src": "effects/skills/cold_bolt/cold_bolt_sheet.png",
+  "frame_w": 338,
+  "frame_h": 262,
+  "cols": 28,
+  "rows": 1,
+  "anchor_x": 119,
+  "anchor_y": 168,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 28,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        338,
+        262
+      ]
+    }
+  },
+  "impact": 0.55
+}

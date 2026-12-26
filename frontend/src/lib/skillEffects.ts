@@ -15,16 +15,18 @@ export interface SkillEffect {
   clips: { play: { row: number; frames: number; fps: number } };
   /** for a still picture: how long it shows and how its size and opacity change */
   tween?: { duration: number; scale: [number, number]; alpha: [number, number] };
+  /** seconds from the cast to the blow: the damage number, the hit effect and its sound wait for it */
+  impact?: number;
   image: HTMLImageElement;
 }
 
 export const skillId = (name: string) => name.toLowerCase().replace(/[\s-]+/g, "_");
 
-const PHASES = ["", "_cast", "_hit"];
+const PHASES = ["", "_cast", "_hit", "_fly", "_path", "_loop"];
 const effects = new Map<string, SkillEffect | null>();
 const sounds = new Map<string, HTMLAudioElement>();
 const lastPlayed = new Map<string, number>();
-const folderOf = (id: string) => id.replace(/_(cast|hit)$/, "");
+const folderOf = (id: string) => id.replace(/_(cast|hit|fly|path|loop)$/, "");
 const soundOf = (id: string) => {
   let audio = sounds.get(id);
   if (!audio) {
@@ -69,6 +71,62 @@ export function playSkillSound(id: string, delayMs = 0): void {
 
 export const effectSeconds = (effect: SkillEffect) =>
   effect.tween?.duration ?? effect.clips.play.frames / effect.clips.play.fps;
+
+/** One frame of the sheet with the picture's anchor at (x, y) */
+function drawFrame(context: CanvasRenderingContext2D, effect: SkillEffect, frame: number, x: number, y: number): void {
+  const { frame_w: width, frame_h: height } = effect;
+  context.drawImage(effect.image, (frame % effect.cols) * width, (effect.clips.play.row + Math.floor(frame / effect.cols)) * height,
+    width, height, x - effect.anchor_x, y - effect.anchor_y, width, height);
+}
+
+const ready = (effect: SkillEffect) => effect.image.complete && effect.image.naturalWidth > 0;
+
+/** An effect that stays (Fire Wall, Safety Wall): `time` in seconds drives its loop. */
+export function drawLoop(context: CanvasRenderingContext2D, effect: SkillEffect, x: number, y: number, time: number, alpha = 1): void {
+  if (!ready(effect)) return;
+  context.globalAlpha = alpha;
+  drawFrame(context, effect, Math.floor(time * effect.clips.play.fps) % effect.clips.play.frames, Math.round(x), Math.round(y));
+  context.globalAlpha = 1;
+}
+
+/** A still frame of an effect, e.g. the ice around a frozen monster. */
+export function drawStill(context: CanvasRenderingContext2D, effect: SkillEffect, x: number, y: number, frame: number, alpha: number): void {
+  if (!ready(effect)) return;
+  context.globalAlpha = alpha;
+  drawFrame(context, effect, frame, Math.round(x), Math.round(y));
+  context.globalAlpha = 1;
+}
+
+/** Something going from the caster's (fx, fy) to the target's (tx, ty), both at the feet, arriving after `impact`:
+ *  "_fly" is one picture turned towards the target; "_path" is a trail that rises along the ground. */
+export function drawTravel(context: CanvasRenderingContext2D, effect: SkillEffect, id: string, fx: number, fy: number,
+                           tx: number, ty: number, elapsed: number): void {
+  const seconds = effect.impact ?? 0.5;
+  if (elapsed < 0 || !ready(effect)) return;
+  if (id.endsWith("_fly")) {
+    if (elapsed >= seconds) return;
+    const progress = elapsed / seconds;
+    context.save();
+    context.translate(fx + (tx - fx) * progress, fy + (ty - fy) * progress - 34);
+    context.rotate(Math.atan2(ty - fy, tx - fx));
+    // the frame with the longest tail; its head is at about 230 of the 244 px
+    context.drawImage(effect.image, 5 * effect.frame_w, 0, effect.frame_w, effect.frame_h, -230, -effect.frame_h / 2, effect.frame_w, effect.frame_h);
+    context.restore();
+    return;
+  }
+  const STEPS = 4;
+  for (let step = 1; step <= STEPS; step++) {
+    const since = elapsed - (seconds * (step - 1)) / STEPS;
+    const frame = Math.floor(since * effect.clips.play.fps);
+    if (since < 0 || frame >= effect.clips.play.frames) continue;
+    context.save();
+    context.translate(fx + ((tx - fx) * step) / STEPS, fy + ((ty - fy) * step) / STEPS);
+    context.scale(tx < fx ? -0.45 : 0.45, 0.45);
+    // the sheet's spikes stand to the right of its anchor: bring their middle onto the point
+    drawFrame(context, effect, frame, -65, 0);
+    context.restore();
+  }
+}
 
 /** Draws the effect with the unit's feet at (x, y); `elapsed` is the time since the cast, in seconds. */
 export function drawSkillEffect(context: CanvasRenderingContext2D, effect: SkillEffect, x: number, y: number, elapsed: number): void {

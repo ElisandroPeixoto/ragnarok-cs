@@ -209,7 +209,9 @@ export interface Skill {
   damage: number;
   range: number;
   icon: string;
-  target: "enemy" | "area" | "self" | "passive";
+  target: "enemy" | "area" | "self" | "ground" | "passive";
+  /** uses the Magic Attack (profile details only) */
+  spell?: boolean;
 }
 
 export interface BattleUnit {
@@ -255,13 +257,14 @@ export interface BoardConfig {
 
 export interface LogEntry {
   round: number;
-  kind: "move" | "attack" | "skill" | "defeat" | "exp" | "end";
+  kind: "move" | "attack" | "skill" | "defeat" | "exp" | "end" | "frozen";
   actor?: string;
   target?: string;
   skill?: string;
   damage?: number;
   miss?: boolean;
   critical?: boolean;
+  blocked?: boolean;
   tiles?: number;
   dest?: [number, number];
   exp?: number;
@@ -285,12 +288,16 @@ export interface BattleState {
   background_image: string | null;
   reachable: Record<string, [number, number][]>;
   attack_tiles: Record<string, [number, number][]>;
+  walls: [number, number][];
 }
 
 export type BattleEvent =
   | { type: "effect"; caster: string; target: string; skill: string; facing: string; ap: number;
       effects: Record<string, number>; log: LogEntry[] }
-  | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number; log: LogEntry[] }
+  | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number;
+      effects: Record<string, number>; log: LogEntry[] }
+  | { type: "wall"; caster: string; skill: string; facing: string; ap: number; walls: [number, number][]; log: LogEntry[] }
+  | { type: "thaw"; unit: string; effects: Record<string, number>; log: LogEntry[] }
   | {
       type: "attack";
       attacker: string;
@@ -305,9 +312,18 @@ export type BattleEvent =
       target_facing: string;
       attacker_ap: number;
       target_hp: number;
+      target_effects: Record<string, number>;
+      blocked: boolean;
+      /** false on the other enemies of a skill that hits several */
+      first: boolean;
+      splash: boolean;
+      spell: boolean;
+      /** damage from the ground (Fire Wall), not an action of the attacker */
+      ambient: boolean;
       log: LogEntry[];
     }
-  | { type: "turn"; unit: string; round: number; ap: number; ap_charge: number; removed: string[] }
+  | { type: "turn"; unit: string; round: number; ap: number; ap_charge: number; removed: string[];
+      walls: [number, number][]; effects: Record<string, number> }
   | { type: "end"; winner: "victory" | "defeat"; log: LogEntry[] };
 
 export interface BattleReply {
