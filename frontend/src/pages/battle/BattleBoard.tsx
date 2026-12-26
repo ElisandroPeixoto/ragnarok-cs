@@ -13,8 +13,8 @@ const DEPTH = 26; // how thick the slab of the floor looks, in board pixels
 const HP_BAR = { width: 46, height: 6, gap: 5 }; // over each unit's head, in board pixels
 
 const COLORS = {
-  floor: ["#83b443", "#75a63a"], light: "rgba(222,245,150,0.45)", dark: "rgba(38,70,18,0.45)",
-  blade: "#4f7f27", bladeLit: "#b4d865", flower: "#fff6c8", lip: "#5f9430",
+  floor: ["#7fb042", "#77a73c"], light: "rgba(222,245,150,0.25)", dark: "rgba(38,70,18,0.3)",
+  blade: "rgba(63,104,30,0.6)", bladeLit: "rgba(190,224,110,0.6)", flower: "#fff6c8", lip: "#5f9430",
   sideLeft: "#7a5530", sideRight: "#5e4024", pebble: "rgba(214,176,128,0.35)", seam: "rgba(30,40,10,0.6)",
   reach: "rgba(255,226,90,0.55)", reachLine: "#fff3b0", path: "rgba(47,122,214,0.85)", pathLine: "#cfe6ff",
   invalid: "rgba(192,69,60,0.7)", invalidLine: "#ffc4bd", attack: "rgba(222,66,66,0.72)", attackLine: "#ffd0c8",
@@ -73,7 +73,7 @@ function buildFloor(board: BoardConfig) {
     light.moveTo(x - hw + 4, y); light.lineTo(x, y - hh + 2); light.lineTo(x + hw - 4, y);
     dark.moveTo(x - hw + 4, y); dark.lineTo(x, y + hh - 2); dark.lineTo(x + hw - 4, y);
     // tufts of grass, the same ones every time
-    for (let n = 0; n < 5; n++) {
+    for (let n = 0; n < 2; n++) {
       const seed = (col * 37 + row * 91 + n * 53) % 101;
       const gx = x + ((seed % 11) - 5) * 5;
       const gy = y + (((seed >> 2) % 7) - 3) * 3;
@@ -81,7 +81,7 @@ function buildFloor(board: BoardConfig) {
       tuft.moveTo(gx - 4, gy - 4); tuft.lineTo(gx - 1, gy + 1); tuft.lineTo(gx, gy - 6); tuft.moveTo(gx - 1, gy + 1); tuft.lineTo(gx + 3, gy - 4);
     }
     const seed = (col * 53 + row * 29) % 23; // a small flower on a few tiles
-    if (seed < 3) {
+    if (seed < 1) {
       const fx = x + (seed - 1) * 14; const fy = y + (seed % 2) * 8 - 4;
       flowers.moveTo(fx + 2, fy); flowers.arc(fx, fy, 2, 0, Math.PI * 2);
     }
@@ -101,19 +101,19 @@ function buildFloor(board: BoardConfig) {
     lip.moveTo(from[0], from[1]); lip.lineTo(to[0], to[1]);
     for (let step = steps; step > 0; step--) {
       const [x, y] = at((step - 0.5) / steps);
-      lip.lineTo(x, y + 6 + ((step * 7) % 5));
+      lip.lineTo(x, y + 5 + ((step * 7) % 3));
       const [ex, ey] = at((step - 1) / steps);
       lip.lineTo(ex, ey + 2);
     }
     lip.closePath();
-    for (let step = 0; step < steps; step += 2) {
+    for (let step = 0; step < steps; step += 5) {
       const [x, y] = at((step + 0.5) / steps);
       const py = y + 15 + ((step * 5) % 7);
       pebbles.moveTo(x + 4, py); pebbles.ellipse(x, py, 4, 2.5, 0, 0, Math.PI * 2);
     }
   };
-  hang(left, bottom, board.columns * 4);
-  hang(bottom, right, board.rows * 4);
+  hang(left, bottom, board.columns * 2);
+  hang(bottom, right, board.rows * 2);
   return {
     tiles, light, dark, blades, bladesLit, flowers, sideLeft, sideRight, pebbles, lip,
     outline: polygon([top, right, bottom, left]),
