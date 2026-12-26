@@ -151,6 +151,8 @@ export interface MapGrid {
   places: Record<number, [number, number]>; // place id -> the tile to walk to
   npcs: Record<string, [number, number]>;
   spawn: [number, number];
+  /** an animated sea: `animation` repeats every `tile` stage pixels under `over`, the map with the sea see-through */
+  water?: { over: string; animation: string; tile: number } | null;
 }
 
 export interface GameMap {

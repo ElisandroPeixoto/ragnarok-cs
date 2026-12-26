@@ -266,6 +266,7 @@ input[type="text"], .creation input, .quantity-card input {
   background: var(--surface); touch-action: none; user-select: none; cursor: grab; }
 .town-frame.empty { background: var(--surface); cursor: default; }
 .town-image { position: absolute; max-width: none; pointer-events: none; }
+.town-sea { position: absolute; pointer-events: none; }
 /* the map and its sprites are moved every frame: any transition, even the 0.01ms one of reduced motion, restarts each
    frame and holds them still */
 .town-frame * { transition: none !important; }

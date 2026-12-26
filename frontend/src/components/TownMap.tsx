@@ -13,7 +13,7 @@ const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers e
 export interface CameraTarget { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, follow, corner, below, detail = 1, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, follow, corner, below, detail = 1, sea, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
@@ -24,6 +24,8 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
   corner?: React.ReactNode;
   /** controls listed under the zoom buttons */
   below?: React.ReactNode;
+  /** an animated picture repeated under the image (whose sea is see-through), every `tile` of the image's width */
+  sea?: { image: string; tile: number };
   /** drawn over the image, following its zoom */
   children?: (rect: MapRect) => React.ReactNode;
 }) {
@@ -170,6 +172,8 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
   return (
     <div className="town-frame" ref={frame} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
          onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
+      {sea && <div className="town-sea" style={{ left, top, width: imageWidth, height: imageHeight,
+        backgroundImage: `url(${assetUrl(sea.image)})`, backgroundSize: `${imageWidth * sea.tile}px` }} />}
       <img className="town-image" src={assetUrl(image)} alt="" draggable={false}
            style={{ left, top, width: imageWidth, height: imageHeight }} />
       {children?.({ left, top, width: imageWidth, height: imageHeight, frameWidth: width, frameHeight: height })}

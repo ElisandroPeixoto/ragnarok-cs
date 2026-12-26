@@ -14,6 +14,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 
 import numpy as np
 from PIL import Image
@@ -44,8 +45,11 @@ def load(folder: str) -> tuple[dict, np.ndarray]:
     return scene, np.fromfile(os.path.join(folder, "cena.bin"), "<f4").reshape(-1, 9)   # position, uv, normal, alpha
 
 
-def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = None) -> Image.Image:
-    """The scenery as a picture; `scene` and `vertices` replace the folder's own (the textures stay)"""
+def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = None,
+         layers: dict | None = None) -> Image.Image:
+    """The scenery as a picture; `scene` and `vertices` replace the folder's own (the textures stay).
+
+    Given `layers`, its "cutout" gets the same picture with the open sea see-through, to lay over an animated one."""
     if scene is None:
         scene, vertices = load(folder)
     scale = SAMPLING                      # stage pixels drawn per stage pixel (1.5x the final image)
@@ -55,6 +59,8 @@ def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = N
     depth = np.full((height, width), -np.inf, np.float32)
     sun = np.array([0.4, 0.85, 0.35]) / np.linalg.norm([0.4, 0.85, 0.35])
     textures = {}
+    # the cutout: what stays still over the animated sea (under water only the shallows and the foam)
+    below, over, over_alpha = None, None, None
 
     def mesh(part):
         name = part["textura"]
@@ -110,6 +116,13 @@ def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = N
                 white = np.minimum(foam + ring, 1)[:, None]
                 water = (water * (1 - white) + 0.97 * white).clip(0, 1) * 255
                 alpha = np.maximum(0.38 + 0.55 * deep[:, 0], foam * 0.85)[:, None]
+                if over is not None:
+                    tint = below[ys, xs] * 0.45 + np.array([0.1, 0.55, 0.6]) * 255 * 0.55
+                    shallow = 0.85 * (1 - deep)
+                    froth = 0.85 * white
+                    opacity = froth + shallow * (1 - froth)
+                    over[ys, xs] = (247 * froth + tint * shallow * (1 - froth)) / np.maximum(opacity, 1e-6)
+                    over_alpha[ys, xs] = opacity[:, 0]
                 color[ys, xs] = water * alpha + color[ys, xs] * (1 - alpha)
             elif kind == "mancha":       # see-through patches over the grass: no depth
                 alpha = (w @ corners[:, 8] * texels[:, 3] / 255)[:, None]
@@ -139,9 +152,15 @@ def draw(folder: str, scene: dict | None = None, vertices: np.ndarray | None = N
         color[top:bottom, left:right] = color[top:bottom, left:right] * (1 - dark) + np.array([0, 8, 0]) * dark
 
     for kind in ("objeto", "barco", "agua"):
+        if kind == "agua" and layers is not None:
+            below, over, over_alpha = color.copy(), color.copy(), np.isfinite(depth).astype(np.float32)
         for part in scene["malhas"]:
             if part["tipo"] == kind:
                 mesh(part)
+    if layers is not None:
+        cutout = np.dstack([over, over_alpha * 255]).clip(0, 255).astype(np.uint8)
+        layers["cutout"] = Image.fromarray(cutout, "RGBA").convert("RGBa").resize(
+            (WIDTH * IMAGE_SCALE, HEIGHT * IMAGE_SCALE), Image.LANCZOS).convert("RGBA")
     return Image.fromarray(color.clip(0, 255).astype(np.uint8)).resize(
         (WIDTH * IMAGE_SCALE, HEIGHT * IMAGE_SCALE), Image.LANCZOS)
 
@@ -245,14 +264,23 @@ def main():
     parser.add_argument("--south", type=float, default=SOUTH, help="the scene's z in the middle of the stage")
     parser.add_argument("--canopy", type=float, default=CANOPY,
                         help="flat sceneries: how much of the south edge is hidden under tall trees (0 = low border)")
+    parser.add_argument("--cutout", help="also write the picture with the sea see-through (.webp), for an animated sea")
+    parser.add_argument("--water", help="where to copy the scenery's animated sea (.webp); goes with --cutout")
     parser.add_argument("--spawn", default="0,0", help="x,z of the scene where the character arrives")
     args = parser.parse_args()
     WIDTH, HEIGHT, UNIT, SOUTH = args.width, args.width * 3 // 4, args.unit, args.south
     ORIGIN_X, ORIGIN_Y = WIDTH // 2, -WIDTH // 4
     CANOPY = args.canopy
 
-    draw(args.folder).save(args.image, quality=86)
+    layers = {} if args.cutout else None
+    draw(args.folder, layers=layers).save(args.image, quality=86)
     scene, vertices = load(args.folder)
+    water = None
+    if args.cutout:
+        layers["cutout"].save(args.cutout, quality=86)
+        shutil.copyfile(os.path.join(args.folder, scene["agua_animada"]["arquivo"]), args.water)
+        water = {"over": "maps/" + os.path.basename(args.cutout), "animation": "maps/" + os.path.basename(args.water),
+                 "tile": scene["agua_animada"]["lado"] * UNIT}   # stage pixels one repetition covers
 
     def pixel(x: float, z: float) -> tuple[int, int]:
         screen = project(np.array([[x, ground_height(scene, x, z), z]], float))[0]
@@ -261,7 +289,8 @@ def main():
     spawn = pixel(*(float(value) for value in args.spawn.split(",")))
     with open(args.grid, "w", encoding="utf-8") as file:
         json.dump({"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
-                   "spawn": spawn, "tiles": walkable_tiles(scene, vertices, spawn)}, file, separators=(",", ":"))
+                   "spawn": spawn, **({"water": water} if water else {}),
+                   "tiles": walkable_tiles(scene, vertices, spawn)}, file, separators=(",", ":"))
     if "barco" in scene:
         boat = pixel(scene["barco"]["centro"][0], scene["barco"]["centro"][2])
         print(f"boat at {boat[0] / WIDTH:.3f}, {boat[1] / HEIGHT:.3f} of the image")

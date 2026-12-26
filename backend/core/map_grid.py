@@ -58,4 +58,5 @@ def build_grid(map_id: str, places: list, npcs: list) -> dict | None:
         "tile_width": TILE_WIDTH, "tile_height": TILE_HEIGHT,
         "tiles": sorted(free), "places": place_tiles, "npcs": npc_tiles,
         "spawn": _nearest(free, made["spawn"], stage),
+        "water": made.get("water"),   # a map with an animated sea: the picture to lay over it and the animation
     }
