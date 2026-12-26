@@ -226,7 +226,7 @@ function MapScreen({ map }: { map: GameMap }) {
   const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={setSailor} />);
 
   return (
-    <GameLayout background={map.background_image}>
+    <GameLayout>
       <div className="page-content map-page">
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className={`map-grid ${indoor ? "indoor" : ""} ${beside ? "" : "alone"}`}>
