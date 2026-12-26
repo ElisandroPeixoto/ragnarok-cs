@@ -182,12 +182,14 @@ MAPS = {
             {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.425,
              "target": "training_grounds_1f",
              "direction": "North"},
+            {"name": "Novice Island", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.56,
+             "target": "novice_island", "direction": "South"},
         ],
         "npcs": [
             ("Hostess", "npcs/hostess.gif", "Reception", "Welcome Adventurer! Here is the beginning of a great journey."),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds_1f"],
+        "navigation": ["training_grounds_1f", "novice_island"],
     },
     "training_grounds_1f": {
         "name": "Training Grounds 1F", "level_range": "", "zone": "safe",
@@ -209,6 +211,23 @@ MAPS = {
         ],
         "monsters": [],   # spawn chances, in percent
         "navigation": ["training_grounds", "training_clearing"],
+    },
+    # the island around the academy, drawn by tools/render_scene.py; the Sailor waits by the boat
+    "novice_island": {
+        "name": "Novice Island", "level_range": "", "zone": "safe",
+        "about": "The island where the academy stands. A boat leaves from the beach.",
+        "town_image": "maps/novice_island.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Port", "kind": "area", "icon": "port", "x": 0.54, "y": 0.77},
+            {"name": "Training Grounds", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.547,
+             "target": "training_grounds", "direction": "North"},
+        ],
+        "npcs": [
+            ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?", "sailor"),
+        ],
+        "monsters": [],   # spawn chances, in percent
+        "navigation": ["training_grounds"],
     },
     # an outdoor scenery drawn by tools/render_scene.py: the hunting ground, reached from beside the Trainer
     "training_clearing": {

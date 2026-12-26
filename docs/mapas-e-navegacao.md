@@ -39,11 +39,14 @@ python tools/render_ro_map.py <pasta do mapa> iz_ac01 --image assets/maps/iz_ac0
 
 | id | Nome | Zona | Arquivo do cliente | Lugares | NPCs | Conecta com |
 |---|---|---|---|---|---|---|
-| `training_grounds` | Training Grounds | `safe` | `new_1-2_evt` | Reception (área); 1F (saída, North) | Hostess | `training_grounds_1f` |
+| `training_grounds` | Training Grounds | `safe` | `new_1-2_evt` | Reception (área); 1F (saída, North); Novice Island (saída, South) | Hostess | `training_grounds_1f`, `novice_island` |
+| `novice_island` | Novice Island | `safe` | `novice_island` (cenário 3D) | Port (área, junto ao barco); Training Grounds (North) | Sailor | `training_grounds` |
 | `training_grounds_1f` | Training Grounds 1F | `safe` | `iz_ac01` | Cafeteria e Pulpit (áreas); Training Grounds (South); Training Clearing (North) | Academy Vendor, Trainer (no púlpito) | `training_grounds`, `training_clearing` |
 | `training_clearing` | Training Clearing | `hostile_passive` | `clareira` (cenário 3D) | Training Post (área); 1F (saída, South) | Trainer | `training_grounds_1f` |
 
-Só a Training Clearing tem monstros (Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e o botão **Hunt**; o acesso a ela fica acima e à direita do Trainer, no púlpito do 1F (chão liberado no `render_ro_map.py` com `--floor 1180,355,1485,450 --floor 1180,450,1310,510 --floor 1365,450,1485,510 --floor 1180,510,1485,640`). A imagem dela é desenhada por `tools/render_scene.py <pasta clareira> --image assets/maps/clareira.jpg --grid backend/core/maps_data/clareira.json`, a partir de `cena.json`, `cena.bin` e texturas; os troncos bloqueiam a passagem. Todo personagem novo começa em `training_grounds`. Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para lá.
+Só a Training Clearing tem monstros (Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e o botão **Hunt**; o acesso a ela fica acima e à direita do Trainer, no púlpito do 1F (chão liberado no `render_ro_map.py` com `--floor 1180,355,1485,450 --floor 1180,450,1310,510 --floor 1365,450,1485,510 --floor 1180,510,1485,640`). A imagem dela é desenhada por `tools/render_scene.py <pasta clareira> --image assets/maps/clareira.jpg --grid backend/core/maps_data/clareira.json`, a partir de `cena.json`, `cena.bin` e texturas; os troncos bloqueiam a passagem. A Novice Island é desenhada por `tools/render_scene.py <pasta ilha> --image assets/maps/novice_island.jpg --grid backend/core/maps_data/novice_island.json --width 1600 --unit 5.5 --south 15 --spawn 0,37`; o chão sob e atrás do prédio, os troncos, as pedras e o mar não são caminháveis. O Sailor oferece Izlude e Alberta, ainda sem mapa (`core/ports.py`).
+
+Todo personagem novo começa em `training_grounds`. Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para lá.
 
 ## Telas internas (prédios)
 
