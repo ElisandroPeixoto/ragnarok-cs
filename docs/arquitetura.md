@@ -102,7 +102,7 @@ Observações:
 
 | Pasta em `assets/` | Conteúdo |
 |---|---|
-| `maps/` | o **mapa da cidade** de cada mapa, direto na pasta (`new_1-2_evt.jpg`, `iz_ac01.jpg`, `iz_ac02.jpg`, gerados por `tools/render_ro_map.py`; `clareira.jpg`, gerado por `tools/render_scene.py`) |
+| `maps/` | o **mapa da cidade** de cada mapa, direto na pasta (`new_1-2_evt.jpg`, `iz_ac01.jpg`, gerados por `tools/render_ro_map.py`; `clareira.jpg`, gerado por `tools/render_scene.py`) |
 | `maps/backgrounds/` | as imagens de **fundo da tela do mapa** (escurecidas atrás do conteúdo), como `forest.jpg` |
 | `monsters/`, `npcs/`, `places/` | ícones dos cards da tela de mapa |
 | `characters_badges/` | avatares redondos por job |

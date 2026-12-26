@@ -20,7 +20,7 @@ A rota `/map/:mapId` é única (não há mais uma rota por mapa): `MapPage` lê 
 Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabuleiro de batalha (tiles de 48×24 num palco de 1200×900 sobre a imagem; oito direções, com diagonais (sem cortar canto bloqueado); menor caminho na tela, em velocidade constante. O combate continua com quatro).
 
 - Clique num tile livre para andar até ele. Só o tile apontado pelo mouse fica marcado (a grade e o caminho não aparecem); no toque, o primeiro toque marca e o segundo anda.
-- Andar até o tile de uma saída faz a viagem (ou entra no prédio). A seta em "Routes" e o rótulo da saída fazem o mesmo.
+- Andar até o tile de uma saída faz a viagem (ou entra no prédio). Os botões de rota, dentro do mapa abaixo do zoom, e o rótulo da saída fazem o mesmo: o personagem caminha até a saída e viaja.
 - Clicar num NPC leva o personagem até o lado dele e abre o que ele oferece (vender, navegar).
 - A câmera acompanha o personagem enquanto ele anda. Arrastar o mapa solta a câmera até o próximo comando de andar.
 - **Portais**: cada saída para outro mapa (inclusive a porta da Novice Academy) tem um portal animado (`components/WarpPortal.tsx`, `assets/effects/warp_portal/`). Clicar nele leva o personagem até lá e, ao chegar, ao outro mapa.
@@ -40,14 +40,13 @@ python tools/render_ro_map.py <pasta do mapa> iz_ac01 --image assets/maps/iz_ac0
 | id | Nome | Zona | Arquivo do cliente | Lugares | NPCs | Conecta com |
 |---|---|---|---|---|---|---|
 | `training_grounds` | Training Grounds | `safe` | `new_1-2_evt` | Reception (área); 1F (saída, North) | Hostess | `training_grounds_1f` |
-| `training_grounds_1f` | Training Grounds 1F | `safe` | `iz_ac01` | Cafeteria (área); Training Grounds (South); 2F (North) | Academy Vendor | `training_grounds`, `training_grounds_2f` |
-| `training_grounds_2f` | Training Grounds 2F | `safe` | `iz_ac02` | Instructor's Hall (área); 1F (South) | Trainer | `training_grounds_1f`, `training_clearing` |
-| `training_clearing` | Training Clearing | `hostile_passive` | `clareira` (cenário 3D) | 2F (saída, South) | nenhum | `training_grounds_2f` |
+| `training_grounds_1f` | Training Grounds 1F | `safe` | `iz_ac01` | Cafeteria e Pulpit (áreas); Training Grounds (South); Training Clearing (North) | Academy Vendor, Trainer (no púlpito) | `training_grounds`, `training_clearing` |
+| `training_clearing` | Training Clearing | `hostile_passive` | `clareira` (cenário 3D) | Training Post (área); 1F (saída, South) | Trainer | `training_grounds_1f` |
 
-Só a Training Clearing tem monstros (Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e o botão **Hunt**; o acesso a ela fica ao lado do Trainer, no 2F. A imagem dela é desenhada por `tools/render_scene.py <pasta clareira> --image assets/maps/clareira.jpg --grid backend/core/maps_data/clareira.json`, a partir de `cena.json`, `cena.bin` e texturas; os troncos bloqueiam a passagem. Todo personagem novo começa em `training_grounds`. Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para lá.
+Só a Training Clearing tem monstros (Poring 40%, Pupa 10%, Lunatic 30%, Fabre 20%) e o botão **Hunt**; o acesso a ela fica acima e à direita do Trainer, no púlpito do 1F (chão liberado no `render_ro_map.py` com `--floor 1180,355,1485,450 --floor 1180,450,1310,510 --floor 1365,450,1485,510 --floor 1180,510,1485,640`). A imagem dela é desenhada por `tools/render_scene.py <pasta clareira> --image assets/maps/clareira.jpg --grid backend/core/maps_data/clareira.json`, a partir de `cena.json`, `cena.bin` e texturas; os troncos bloqueiam a passagem. Todo personagem novo começa em `training_grounds`. Mapas que saem do `MAPS` são apagados pelo seed e quem estava neles vai para lá.
 
 ## Telas internas (prédios)
 
-Um mapa com `parent` (prédio) não mostra o mapa da cidade: a coluna da esquerda tem só o `title_card` e a imagem do lugar, "In the area" lista os NPCs e "Routes" fica embaixo. Hoje nenhum mapa do seed é desse tipo.
+Um mapa com `parent` (prédio) não mostra o mapa da cidade: a coluna da esquerda tem só o `title_card` e a imagem do lugar, "In the area" lista os NPCs e as rotas ficam sobre a imagem. Hoje nenhum mapa do seed é desse tipo.
 
 A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na barra lateral, o HP nesse mesmo card (no celular, o card abre a página), e o selo "Safe Zone" à direita do nome do mapa, no card de título.

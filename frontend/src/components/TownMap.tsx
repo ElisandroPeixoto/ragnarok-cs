@@ -13,7 +13,7 @@ const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers e
 export interface CameraTarget { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, corner, detail = 1, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, follow, corner, below, detail = 1, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
@@ -23,6 +23,8 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
   detail?: number;
   /** a control of its own in the lower right corner */
   corner?: React.ReactNode;
+  /** controls listed under the zoom buttons */
+  below?: React.ReactNode;
   /** drawn over the image, following its zoom */
   children?: (rect: MapRect) => React.ReactNode;
 }) {
@@ -168,7 +170,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
     pinch.current = 0;
   };
 
-  if (!image) return <div className="town-frame empty">{corner}</div>;
+  if (!image) return <div className="town-frame empty">{below && <div className="town-controls">{below}</div>}{corner}</div>;
 
   const { width, height } = size;
   const [left, top, imageWidth, imageHeight] = zoomLib.imageRect(view, width, height);
@@ -203,6 +205,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, onHover, fo
           <button className="round" title="Zoom in" onClick={() => zoomBy(zoomLib.BUTTON_STEP, ...center)}><Plus size={18} /></button>
           <button className="round" title="Reset zoom" onClick={() => { setView(homeView()); chasing.current = !!follow?.moving; }}><Maximize size={16} /></button>
         </div>
+        {below}
       </div>
     </div>
   );

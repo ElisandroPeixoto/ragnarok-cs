@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowUpRight, Compass, Building2, Info, PawPrint, Route as RouteIcon, ShieldCheck, Swords } from "lucide-react";
+import { ArrowUpRight, Compass, Building2, Info, PawPrint, ShieldCheck, Swords } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
@@ -15,7 +15,7 @@ import { MonsterDetailsDialog } from "../dialogs/MonsterDetailsDialog";
 import { PortDialog } from "../dialogs/PortDialog";
 import { TradeDialog } from "../dialogs/TradeDialog";
 import { assetUrl } from "../lib/format";
-import { buildRoutes, placeIcon, type Route } from "../lib/places";
+import { buildRoutes, type Route } from "../lib/places";
 import { besideTile, findPath, sameTile, type Tile } from "../lib/tileWalk";
 import { pixelToTile, tileToPixel } from "./battle/model";
 import { useSession } from "../state/session";
@@ -68,27 +68,23 @@ function NpcCard({ npc, onSell, onTalk }: { npc: Npc; onSell: (npc: Npc) => void
   );
 }
 
-function RouteCard({ route, selected, onSelect, onTravel }: {
-  route: Route; selected: boolean; onSelect: () => void; onTravel: () => void;
+/** The ways out, over the map: choosing one walks the character there and on to the other map */
+function RouteList({ routes, selected, onTravel }: {
+  routes: Route[]; selected: string | number | null; onTravel: (route: Route) => void;
 }) {
-  const Icon = placeIcon(route.icon);
   return (
-    <div className={`route-card ${selected ? "selected" : ""}`} onClick={onSelect}>
-      <div className="grow">
-        <h3><Icon size={16} /> {route.name}</h3>
-        <div className="route-tags">
-          {route.levelRange && <span className="level">Lv {route.levelRange.replace(/ /g, "")}</span>}
-          {route.zone && <ZoneTag zone={route.zone} />}
-        </div>
-        <small className="muted">{route.detail}</small>
-      </div>
-      {route.mapId && (
-        <button className="go" title={`Go to ${route.name}`}
-                onClick={(e) => { e.stopPropagation(); onTravel(); }}>
-          <ArrowUpRight size={20} />
+    <nav className="map-routes" aria-label="Routes">
+      {routes.map((route) => (
+        <button key={route.key} type="button" className={`map-route ${route.key === selected ? "selected" : ""}`}
+                title={`Go to ${route.name}`} disabled={!route.mapId} onClick={() => onTravel(route)}>
+          <ArrowUpRight size={14} aria-hidden />
+          <span>
+            <strong>{route.name}</strong>
+            <small>{[route.detail, route.levelRange && `Lv ${route.levelRange.replace(/ /g, "")}`].filter(Boolean).join(" · ")}</small>
+          </span>
         </button>
-      )}
-    </div>
+      ))}
+    </nav>
   );
 }
 
@@ -230,19 +226,25 @@ function MapScreen({ map }: { map: GameMap }) {
       )}
     </div>
   );
+  const routeList = (
+    <RouteList routes={routes} selected={routeKey}
+               onTravel={(route) => { setRouteKey(route.key); travel(route); }} />
+  );
+  // outdoors with no monsters there is nothing to put beside the map
+  const beside = indoor || map.monsters.length > 0;
   const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={setSailor} />);
 
   return (
     <GameLayout background={map.background_image}>
       <div className="page-content map-page">
         {error && <p className="error-text" role="alert">{error}</p>}
-        <div className={`map-grid ${indoor ? "indoor" : ""}`}>
+        <div className={`map-grid ${indoor ? "indoor" : ""} ${beside ? "" : "alone"}`}>
           <div className="map-left">
             <TitleCard map={map} />
             {indoor
               ? <div className="indoor-picture">{map.town_image
-                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}{actions}</div>
-              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} detail={map.grid ? map.grid.width / 1200 : 1} corner={actions}
+                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="town-controls">{routeList}</div>{actions}</div>
+              : <TownMap image={map.town_image} places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} detail={map.grid ? map.grid.width / 1200 : 1} corner={actions} below={routeList}
                          onTap={map.grid ? onTap : undefined} onHover={map.grid ? onHover : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
@@ -251,7 +253,7 @@ function MapScreen({ map }: { map: GameMap }) {
                   ) : undefined}
                 </TownMap>}
           </div>
-          <div className="map-right">
+          {beside && <div className="map-right">
             {/* outdoors the NPCs are on the map itself; a building shows only its picture, so they are listed */}
             {indoor && (
               <Window title="In the area" icon={Compass} bodyClassName="area-body">
@@ -273,14 +275,7 @@ function MapScreen({ map }: { map: GameMap }) {
                 ))}
               </Window>
             )}
-            <Window title="Routes" icon={RouteIcon} bodyClassName="routes">
-              {routes.length
-                ? routes.map((route) => (
-                    <RouteCard key={route.key} route={route} selected={route.key === routeKey}
-                               onSelect={() => setRouteKey(route.key)} onTravel={() => travel(route)} />))
-                : <span className="muted">No routes available</span>}
-            </Window>
-          </div>
+          </div>}
         </div>
       </div>
       {result && <BattleResultDialog result={result} onClose={() => setResult(null)} />}

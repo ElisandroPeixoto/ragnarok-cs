@@ -158,7 +158,7 @@ Relação: `skill_links` → `MonsterSkillModel`, ordenado por `slot`.
 |---|---|---|
 | `id` | String PK | ex.: `"training_field_1"`; vira a rota `/map/training_field_1` |
 | `name` | String(255) | |
-| `level_range` | String(30) | texto livre, ex.: `"1 - 10"`; vazio (`""`) em prédios: a tela não mostra o nível recomendado nem o "Lv" em Routes |
+| `level_range` | String(30) | texto livre, ex.: `"1 - 10"`; vazio (`""`) em prédios: a tela não mostra o nível recomendado nem o "Lv" nas rotas |
 | `town_image` | String, opcional | o mapa da cidade onde ficam os marcadores (4:3), direto em `assets/maps/`; `NULL` = a tela mostra um quadrado vazio |
 | `background_image` | String, opcional | a imagem de fundo da tela do mapa (fica a 15% de opacidade atrás do conteúdo), em `assets/maps/backgrounds/`; `NULL` = só a cor de fundo |
 | `about` | Text | descrição, ainda não exibida |
@@ -210,7 +210,7 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
 | `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
 | `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |
-| `MAPS` | `training_grounds` (Hostess), `training_grounds_1f` (Academy Vendor) e `training_grounds_2f` (Trainer), sem monstros; `training_clearing`, com Poring, Pupa, Lunatic e Fabre |
+| `MAPS` | `training_grounds` (Hostess) e `training_grounds_1f` (Academy Vendor, Trainer), sem monstros; `training_clearing` (Trainer), com Poring, Pupa, Lunatic e Fabre |
 
 Ordem de execução de `seed()`:
 

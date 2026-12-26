@@ -191,7 +191,7 @@ MAPS = {
     },
     "training_grounds_1f": {
         "name": "Training Grounds 1F", "level_range": "", "zone": "safe",
-        "about": "The academy's ground floor: the auditorium and the cafeteria.",
+        "about": "The academy's ground floor: the auditorium, its pulpit and the cafeteria.",
         "town_image": "maps/iz_ac01.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
@@ -199,34 +199,16 @@ MAPS = {
             {"name": "Training Grounds", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.809,
              "target": "training_grounds",
              "direction": "South"},
-            {"name": "Training Grounds 2F", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.168,
-             "target": "training_grounds_2f",
-             "direction": "North"},
-        ],
-        "npcs": [
-            ("Academy Vendor", "npcs/academy_vendor.gif", "Cafeteria", "Welcome! I buy whatever you carry.", "vendor"),
-        ],
-        "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds", "training_grounds_2f"],
-    },
-    "training_grounds_2f": {
-        "name": "Training Grounds 2F", "level_range": "", "zone": "safe",
-        "about": "The academy's classrooms.",
-        "town_image": "maps/iz_ac02.jpg",
-        "background_image": "maps/backgrounds/forest.jpg",
-        "places": [
-            {"name": "Instructor's Hall", "kind": "area", "icon": "square", "x": 0.502, "y": 0.185},
-            {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.502, "y": 0.816,
-             "target": "training_grounds_1f",
-             "direction": "South"},
-            {"name": "Training Clearing", "kind": "exit", "icon": "exit", "x": 0.542, "y": 0.194,
+            {"name": "Pulpit", "kind": "area", "icon": "square", "x": 0.428, "y": 0.188},
+            {"name": "Training Clearing", "kind": "exit", "icon": "exit", "x": 0.466, "y": 0.163,
              "target": "training_clearing", "direction": "North"},
         ],
         "npcs": [
-            ("Trainer", "npcs/trainer.gif", "Instructor's Hall", "Ready to train?"),
+            ("Academy Vendor", "npcs/academy_vendor.gif", "Cafeteria", "Welcome! I buy whatever you carry.", "vendor"),
+            ("Trainer", "npcs/trainer.gif", "Pulpit", "Ready to train?"),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds_1f", "training_clearing"],
+        "navigation": ["training_grounds", "training_clearing"],
     },
     # an outdoor scenery drawn by tools/render_scene.py: the hunting ground, reached from beside the Trainer
     "training_clearing": {
@@ -235,13 +217,15 @@ MAPS = {
         "town_image": "maps/clareira.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Training Grounds 2F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
-             "target": "training_grounds_2f", "direction": "South"},
+            {"name": "Training Post", "kind": "area", "icon": "square", "x": 0.57, "y": 0.6},
+            {"name": "Training Grounds 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
+             "target": "training_grounds_1f", "direction": "South"},
         ],
         "npcs": [
+            ("Trainer", "npcs/trainer.gif", "Training Post", "Show me what you have learned."),
         ],
         "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
-        "navigation": ["training_grounds_2f"],
+        "navigation": ["training_grounds_1f"],
     },
 }
 

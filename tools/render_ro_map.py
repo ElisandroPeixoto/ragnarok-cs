@@ -468,6 +468,8 @@ def main():
     parser.add_argument("--spawn", type=coordinates, required=True)
     parser.add_argument("--no-water", action="store_true", help="an inside map: black around it, no sea")
     parser.add_argument("--point", action="append", default=[], help="NAME=x,y in game coordinates")
+    parser.add_argument("--floor", type=lambda text: [int(v) for v in text.split(",")], action="append", default=[],
+                        help="x0,y0,x1,y1 in stage pixels: ground to walk on that the .gat blocks (may repeat)")
     args = parser.parse_args()
 
     base = os.path.join(args.folder, args.name)
@@ -495,6 +497,8 @@ def main():
     mask = walk_mask(width, height, heights, types, camera)
     if args.no_water:   # inside maps have aisles narrower than a tile: widen the walkable ground a little
         mask = mask | np.roll(mask, 10, 1) & np.roll(mask, -10, 1) | np.roll(mask, 8, 1) | np.roll(mask, -8, 1)
+    for left, top, right, bottom in args.floor:
+        mask[top:bottom, left:right] = True
     spawn = pixel(*args.spawn)
     points = {name: pixel(*coordinates(at)) for name, at in (each.split("=") for each in args.point)}
     os.makedirs(os.path.dirname(args.grid), exist_ok=True)
