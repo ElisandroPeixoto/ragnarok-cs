@@ -48,7 +48,9 @@ export default function CharCreation() {
     setError("");
     setBusy(true);
     try {
-      await characters.create(name.trim(), gender, current.hair);
+      const created = await characters.create(name.trim(), gender, current.hair);
+      // an id used before may have left a place on the map in this browser
+      localStorage.removeItem(`rcs_map_pos_${created.id}`);
       navigate("/characters");
     } catch (e) {
       setError(e instanceof ApiError && e.status > 0

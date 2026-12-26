@@ -38,7 +38,7 @@ Resposta (`CharacterSchemaResponse`):
 {
   "id": 1, "name": "Midrway", "job": "Novice", "level": 1, "exp": 0, "exp_progress": 0, "exp_needed": 100, "exp_next_level": 100,
   "hp": 50, "max_hp": 50, "max_sp": 10, "zeny": 0,
-  "current_map": "Training Grounds", "current_map_id": "training_grounds",
+  "current_map": "Novice Island", "current_map_id": "novice_island",
   "gender": "male", "hair": 1, "sheet": "novice_male+1_male", "head": "1_male", "sitting": false
 }
 ```
