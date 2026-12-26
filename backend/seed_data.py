@@ -251,7 +251,7 @@ MAPS = {
     # the second hunting ground (tools/render_scene.py), reached from the first
     "training_clearing_2": {
         "name": "Training Clearing 2", "level_range": "1 - 10", "zone": "hostile_passive",
-        "about": "An open field crossed by a dirt trail.",
+        "about": "An open field crossed by a dirt path.",
         "town_image": "maps/clareira_2.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
