@@ -153,6 +153,8 @@ export interface MapGrid {
   spawn: [number, number];
   /** an animated sea: `animation` repeats every `tile` stage pixels under `over`, the map with the sea see-through */
   water?: { over: string; animation: string; tile: number } | null;
+  /** a small picture of the map covering the stage rectangle x, y, width, height (`size`: its own pixels) */
+  minimap?: { image: string; x: number; y: number; width: number; height: number; size: [number, number] } | null;
   /** tables, chandeliers and the like, drawn over the characters: `parts` are [atlas x, atlas y, width, height, x, y,
    *  depth] in stage pixels, `depth` being stacked against the characters' feet */
   front?: { image: string; size: [number, number]; parts: number[][] } | null;

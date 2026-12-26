@@ -202,7 +202,7 @@ MAPS = {
             {"name": "Novice Academy", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.809,
              "target": "training_grounds",
              "direction": "South"},
-            {"name": "Pulpit", "kind": "area", "icon": "square", "x": 0.428, "y": 0.188},
+            {"name": "Pulpit", "kind": "area", "icon": "square", "x": 0.462, "y": 0.19},
             {"name": "Training Clearing", "kind": "exit", "icon": "exit", "x": 0.466, "y": 0.163,
              "target": "training_clearing", "direction": "North"},
         ],

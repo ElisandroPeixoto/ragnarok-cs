@@ -271,6 +271,10 @@ input[type="text"], .creation input, .quantity-card input {
 .town-frame * { transition: none !important; }
 /* walking over the map (components/MapWalkLayer.tsx): sprites stack by their height on the map, labels stay above */
 .map-front { position: absolute; pointer-events: none; background-repeat: no-repeat; }
+/* the small picture of the map with where the character is (components/MiniMap.tsx) */
+.minimap { position: absolute; left: 10px; top: 10px; z-index: 10001; width: 170px; line-height: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); cursor: default; }
+.minimap img { width: 100%; height: auto; display: block; }
+.minimap-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ff2d2d; border: 1.5px solid #fff; box-shadow: 0 0 4px rgba(0,0,0,0.8); }
 .map-hero { position: absolute; pointer-events: none; background-repeat: no-repeat; }
 .map-npc { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .map-npc img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: auto; }
@@ -454,6 +458,7 @@ input[type="text"], .creation input, .quantity-card input {
   /* a tall map for playing in portrait, leaving room for the character card and the title */
   .town-frame { height: calc(100dvh - 200px - env(safe-area-inset-bottom)); min-height: 320px; }
   .map-routes { max-width: 140px; }
+  .minimap { width: 120px; left: 6px; top: 6px; }
   .map-route strong { font-size: 11px; }
   .top-bar { display: flex; gap: 8px; margin-bottom: var(--gap); }
   .top-character { flex: 1; min-width: 0; }

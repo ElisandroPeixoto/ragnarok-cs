@@ -6,6 +6,7 @@ import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
 import { SitButton } from "../components/SitButton";
 import { TownMap } from "../components/TownMap";
+import { MiniMap } from "../components/MiniMap";
 import { MapWalkLayer } from "../components/MapWalkLayer";
 import { useWalker } from "../components/useWalker";
 import { Button, Centered, Spinner, Window } from "../components/ui";
@@ -236,7 +237,8 @@ function MapScreen({ map }: { map: GameMap }) {
                   ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="town-controls">{routeList}</div>{actions}</div>
               : <TownMap image={map.grid?.water?.over ?? map.town_image}
                          sea={map.grid?.water ? { image: map.grid.water.animation, tile: map.grid.water.tile / map.grid.width } : undefined}
-                         places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} detail={map.grid ? map.grid.width / 1200 : 1} corner={actions} below={routeList}
+                         places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
+                         corner={<>{actions}{map.grid?.minimap && <MiniMap grid={map.grid} walker={walker} />}</>}
                          onTap={map.grid ? onTap : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}

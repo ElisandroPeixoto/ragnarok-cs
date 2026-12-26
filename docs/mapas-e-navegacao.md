@@ -45,8 +45,12 @@ python tools/render_ro_map.py <pasta> iz_ac01 --image assets/maps/iz_ac01.jpg --
 O mar de Izlude é animado como o da Novice Island, com a mesma `water.webp`: `--cutout` grava o mapa com o mar aberto transparente, `--water` diz qual animação vai por baixo e `--water-tile` o tamanho de cada repetição (220). Izlude é desenhada com mar e com camadas por cima do personagem só para o que é alto (`--tall 4`, em células; o padrão é 1):
 
 ```bash
-python tools/render_ro_map.py <pasta izlude> izlude --image assets/maps/izlude.jpg --grid backend/core/maps_data/izlude.json --spawn 188,209 --front assets/maps/izlude_front.webp --tall 4 --cutout assets/maps/izlude_over.webp --water assets/maps/water.webp
+python tools/render_ro_map.py <pasta izlude> izlude --image assets/maps/izlude.jpg --grid backend/core/maps_data/izlude.json --spawn 188,209 --front assets/maps/izlude_front.webp --tall 4 --cutout assets/maps/izlude_over.webp --water assets/maps/water.webp --minimap assets/maps/izlude_minimap.png
 ```
+
+**Minimapa:** por enquanto só Izlude tem. É o `minimap.png` do cliente (sem a moldura e a marca vermelha), no canto superior esquerdo do mapa, com um ponto onde o personagem está (`components/MiniMap.tsx`); tocar nele não dá ordem de andar. `--minimap` grava a imagem e põe em `minimap` da grade o retângulo do palco que ela cobre.
+
+**Pontes:** para decidir o que cobre o personagem, o piso de uma ponte é o tabuleiro em que se anda, não o fundo do mar onde os pilares se apoiam.
 
 ## Mapas existentes (seed)
 

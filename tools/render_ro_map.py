@@ -420,13 +420,41 @@ def cutout(canvas: Canvas) -> Image.Image:
     return picture.resize((WIDTH, HEIGHT), Image.LANCZOS).convert("RGBA")
 
 
+# ---------- minimap ----------
+def minimap(folder: str, out: str, camera: Camera, width: int, height: int) -> dict:
+    """The client's minimap.png without its frame and its red mark, and the stage rectangle that picture covers (for the
+    "you are here" dot). The client centers the map in the picture, the longer side filling it."""
+    picture = Image.open(os.path.join(folder, "minimap.png")).convert("RGB")
+    size = picture.width
+    scale = size / max(width, height)                     # minimap pixels per cell
+    left, top = (size - width * scale) / 2, (size - height * scale) / 2
+    pixels = np.array(picture)
+    red = (pixels[..., 0] > 245) & (pixels[..., 1] < 12) & (pixels[..., 2] < 12)
+    around = sum(np.roll(np.roll(red, dy, 0), dx, 1).astype(int) for dy in range(-2, 3) for dx in range(-2, 3))
+    ys, xs = np.nonzero(red & (around >= 15))             # the mark is a solid dot; single red pixels are the map's
+    if len(xs) and xs.max() - xs.min() < 20 and ys.max() - ys.min() < 20:      # covered with what lies beside it
+        x0, x1, y0, y1 = xs.min() - 4, xs.max() + 5, ys.min() - 4, ys.max() + 5
+        pixels[y0:y1, x0:x1] = pixels[y0:y1, x1:x1 + (x1 - x0)]
+    box = (math.ceil(left) + 2, 9, int(size - left) - 1, size - 8)             # inside the client's frame
+    Image.fromarray(pixels).crop(box).save(out)
+
+    def stage_point(x: float, y: float):
+        east, north = (x - left) / scale, height - (y - top) / scale
+        return (WIDTH / 2 + (east - camera.x) * CELL, HEIGHT / 2 - (north * math.sin(PITCH) - camera.up) * CELL)
+
+    (x0, y0), (x1, y1) = stage_point(box[0], box[1]), stage_point(box[2], box[3])
+    return {"image": "maps/" + os.path.basename(out), "x": round(x0), "y": round(y0),
+            "width": round(x1 - x0), "height": round(y1 - y0), "size": [box[2] - box[0], box[3] - box[1]]}
+
+
 # ---------- what covers the character ----------
 TALL, HANGING = 1.0, 5.5              # heights above the floor, in cells: worth covering; over every head
 BODY_WIDTH, BODY_HEIGHT = 50, 90      # the room a character takes above its feet, in image pixels
 BAND, ATLAS_WIDTH = TILE_HEIGHT // 2, 2048     # depth steps: half a tile
 
 
-def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndarray, tiles: list, tallest: float = TALL):
+def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndarray, types: np.ndarray, tiles: list,
+                 tallest: float = TALL):
     """The pieces of the picture to draw over the characters: an atlas of them and, for each piece,
     [atlas x, atlas y, width, height, x, y, depth]. Each pixel of a model is as deep as the ground right under it, so a
     character covers what stands north of its feet and is covered by what stands south; what hangs from the ceiling
@@ -438,6 +466,11 @@ def front_layers(canvas: Canvas, objects: list, camera: Camera, heights: np.ndar
         column = int(np.clip((low[0] + high[0]) / 2, 0, heights.shape[1] - 1))
         row = int(np.clip(low[2], 0, heights.shape[0] - 1))
         ground[number] = heights[row, column].mean()
+        # a bridge stands on the sea bed, but its floor is the deck: never lower than what is walked on within it
+        under = (slice(max(int(low[2]), 0), max(int(high[2]) + 1, 0)), slice(max(int(low[0]), 0), max(int(high[0]) + 1, 0)))
+        walked = heights[under][types[under] == 0]
+        if walked.size:
+            ground[number] = min(ground[number], float(np.median(walked)))
         tall[number] = ground[number] - low[1] >= tallest
         hanging[number] = ground[number] - high[1] >= HANGING
 
@@ -573,6 +606,7 @@ def main():
     parser.add_argument("--cutout", help="also write the picture with the open sea see-through (.webp), for an animated sea")
     parser.add_argument("--water", help="the animated sea (.webp in assets/maps) laid under --cutout; goes with it")
     parser.add_argument("--water-tile", type=float, default=220, help="stage pixels one repetition of the sea covers")
+    parser.add_argument("--minimap", help="also write the client's minimap (.png), with where it lies on the stage")
     parser.add_argument("--floor", type=lambda text: [int(v) for v in text.split(",")], action="append", default=[],
                         help="x0,y0,x1,y1 in stage pixels: ground to walk on that the .gat blocks (may repeat)")
     args = parser.parse_args()
@@ -611,7 +645,7 @@ def main():
     tiles = walkable_tiles(mask, spawn)
     front = None
     if args.front:
-        atlas, parts = front_layers(canvas, objects, camera, heights, tiles, args.tall)
+        atlas, parts = front_layers(canvas, objects, camera, heights, types, tiles, args.tall)
         atlas.save(args.front, quality=90)
         front = {"image": "maps/" + os.path.basename(args.front), "size": atlas.size, "parts": parts}
     water = None
@@ -619,11 +653,13 @@ def main():
         cutout(canvas).save(args.cutout, quality=86)
         water = {"over": "maps/" + os.path.basename(args.cutout), "animation": "maps/" + os.path.basename(args.water),
                  "tile": args.water_tile}
+    mini = minimap(args.folder, args.minimap, camera, width, height) if args.minimap else None
     os.makedirs(os.path.dirname(args.grid), exist_ok=True)
     with open(args.grid, "w", encoding="utf-8") as file:
         json.dump({"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
                    "spawn": spawn, **({"front": front} if front else {}),
-                   **({"water": water} if water else {}), "tiles": tiles},
+                   **({"water": water} if water else {}),
+                   **({"minimap": mini} if mini else {}), "tiles": tiles},
                   file, separators=(",", ":"))
     print("spawn", spawn, "points", points)
 
