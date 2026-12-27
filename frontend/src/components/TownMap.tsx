@@ -13,11 +13,11 @@ const PLACES_VISIBLE_MS = 5000;
 export interface ViewCenter { at: () => [number, number] }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, center, corner, below, detail = 1, sea, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corner, below, detail = 1, sea, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
-  center?: ViewCenter;
+  focus?: ViewCenter;
   /** how many times larger than usual the map is (see lib/zoom.ts) */
   detail?: number;
   /** a control of its own in the lower right corner */
@@ -33,7 +33,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, center, cor
   const [size, setSize] = useState({ width: 800, height: 600 });
   /** The default zoom, centered on the character */
   const homeView = (): zoomLib.View => {
-    const [x, y] = center?.at() ?? [0.5, 0.5];
+    const [x, y] = focus?.at() ?? [0.5, 0.5];
     return zoomLib.clampView(mapZoom() * detail, x, y, sizeRef.current.width, sizeRef.current.height, detail);
   };
   const sizeRef = useRef(size);
