@@ -10,6 +10,7 @@ Os monstros aparecem no mapa em **grupos**, como no Dofus (`backend/core/spots.p
 - Cada grupo tem de **1 a 6 monstros**, sorteados pela chance (`spawn_rate`) de cada um no mapa, mais **1 por companheiro** do [grupo](party.md) que possa lutar. O que aparece é o que se enfrenta.
 - Os monstros passeiam perto do lugar do grupo. Clicar em qualquer um deles seleciona o grupo e mostra o botão **Hunt** sobre ele.
 - Vencendo, o grupo some e outro pode surgir. Perdendo ou saindo da batalha, ele continua lá.
+- **Cada vez que um personagem chega ao mapa** (a pé ou de barco), os grupos são sorteados de novo. Ir para a batalha ou abrir um menu não muda nada.
 - Os grupos ficam na memória do servidor: reiniciar o backend sorteia outros.
 - O ícone **Info**, no canto do mapa, lista os monstros do mapa com a chance e os detalhes.
 

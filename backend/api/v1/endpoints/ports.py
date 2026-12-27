@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models.character_model import CharacterModel
 from models.maps_model import MapModel
 from schemas.character_schema import CharacterSchemaResponse
+from core import spots
 from core.deps import get_session
 from core.rest import stand_up
 from core.ports import PORT_DESTINATIONS, BOAT_IMAGE
@@ -48,6 +49,7 @@ async def sail(body: SailSchema, db: AsyncSession = Depends(get_session)):
     stand_up(character)
     character.zeny -= destination["cost"]
     character.current_map, character.current_map_id = game_map.name, game_map.id
+    spots.reset(game_map.id)
     await db.commit()
     character = await db.get(CharacterModel, character.id, populate_existing=True)
     return {"character": CharacterSchemaResponse.model_validate(character)}

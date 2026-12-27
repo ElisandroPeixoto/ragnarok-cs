@@ -1,6 +1,6 @@
 """The groups of monsters on a hunting ground (docs/sistema-de-combate.md): the player hunts the group they pick.
 How many groups there are, where they stand and who is in each are rolled here; they live in memory, shared by the
-map's visitors, until hunted down."""
+map's visitors, until hunted down or someone arrives on the map again."""
 import random
 import uuid
 from dataclasses import dataclass
@@ -57,6 +57,12 @@ def spots_of(map_id: str, spawns: list, grid: dict) -> list[Spot]:
                               random.choices(ids, weights, k=MAX_COMPANIONS)))
     SPOTS[map_id] = spots
     return spots
+
+
+def reset(map_id: str) -> None:
+    """A character arrived on the map: its groups are rolled anew"""
+    SPOTS.pop(map_id, None)
+    _wanted.pop(map_id, None)
 
 
 def find(map_id: str, spot_id: str) -> Spot | None:

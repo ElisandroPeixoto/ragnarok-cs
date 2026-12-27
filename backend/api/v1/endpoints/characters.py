@@ -6,6 +6,7 @@ from models.character_model import CharacterModel
 from models.character_item_model import CharacterItemModel
 from models.battle_record_model import BattleRecordModel
 from schemas.battle_record_schema import BattleRecordSchema
+from core import spots
 from core.battle_history import RECORDS_KEPT
 from models.maps_model import MapModel
 from schemas.character_schema import CharacterSchemaCreate, CharacterSchemaResponse, CharacterSchemaPlaceUpdate, CharacterAttributes, CharacterSkillLevels, CharacterParty
@@ -216,6 +217,7 @@ async def delete_sit(character_id: int, db: AsyncSession = Depends(get_session))
 async def move_character(db: AsyncSession, character: CharacterModel, game_map: MapModel) -> CharacterModel:
     character.current_map = game_map.name
     character.current_map_id = game_map.id
+    spots.reset(game_map.id)
     await db.commit()
     # a plain refresh leaves the class (sheet, badge) expired, so load the row again with its relationships
     character = await db.get(CharacterModel, character.id, populate_existing=True)
