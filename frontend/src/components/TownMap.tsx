@@ -8,17 +8,16 @@ import * as zoomLib from "../lib/zoom";
 import type { MapRect } from "./MapWalkLayer";
 
 const PLACES_VISIBLE_MS = 5000;
-const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers each frame
 
-/** What the camera keeps in the middle while it moves: its point of the image, as fractions (0-1) */
-export interface CameraTarget { at: () => [number, number]; moving: boolean }
+/** Where the view centers when the map opens or its zoom is reset: a point of the image, as fractions (0-1) */
+export interface ViewCenter { at: () => [number, number] }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, follow, corner, below, detail = 1, sea, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, center, corner, below, detail = 1, sea, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
-  follow?: CameraTarget;
+  center?: ViewCenter;
   /** how many times larger than usual the map is (see lib/zoom.ts) */
   detail?: number;
   /** a control of its own in the lower right corner */
@@ -32,23 +31,14 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
-  /** The default zoom, centered on who is being followed */
+  /** The default zoom, centered on the character */
   const homeView = (): zoomLib.View => {
-    const [x, y] = follow?.at() ?? [0.5, 0.5];
+    const [x, y] = center?.at() ?? [0.5, 0.5];
     return zoomLib.clampView(mapZoom() * detail, x, y, sizeRef.current.width, sizeRef.current.height, detail);
   };
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const [view, setView] = useState<zoomLib.View>(homeView);
-  // the camera chases the character from the moment it walks until it catches up, unless the map is dragged away
-  const chasing = useRef(false);
-  const followRef = useRef(follow);
-  followRef.current = follow;
-
-  useEffect(() => {
-    if (follow?.moving) chasing.current = true;
-  }, [follow?.moving]);
-
   // a new default zoom in Settings shows at once on the map behind the pop up
   const preferred = useMapZoom();
   const applied = useRef(preferred);
@@ -57,28 +47,6 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
     applied.current = preferred;
     setView(homeView());
   }, [preferred]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    let frame = 0;
-    const step = () => {
-      frame = requestAnimationFrame(step);
-      const target = followRef.current;
-      if (!target || !chasing.current) return;
-      const [x, y] = target.at();
-      setView((current) => {
-        const [zoom, cx, cy] = current;
-        const { width, height } = sizeRef.current;
-        const [, tx, ty] = zoomLib.clampView(zoom, x, y, width, height, detail);
-        if (Math.abs(tx - cx) + Math.abs(ty - cy) < 0.0005) {
-          if (!target.moving) chasing.current = false;
-          return current;
-        }
-        return zoomLib.clampView(zoom, cx + (tx - cx) * CAMERA_EASE, cy + (ty - cy) * CAMERA_EASE, width, height, detail);
-      });
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, []);
 
   // the labels start hidden and, once asked for, hide again on their own
   const [showPlaces, setShowPlaces] = useState(false);
@@ -131,7 +99,6 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
   }
   const onClick = (event: React.MouseEvent) => {
     if (moved.current || (event.target as HTMLElement).closest("button, .town-controls, .map-actions")) return;
-    chasing.current = true; // a new order brings a dragged camera back
     onTap?.(...toImage(event), touch.current);
   };
 
@@ -152,7 +119,6 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
         if (!moved.current && Math.abs(dx) + Math.abs(dy) < 3) return;
         if (!moved.current) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
         moved.current = true;
-        chasing.current = false;
         pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         setView((current) => zoomLib.pan(current, dx, dy, width, height, detail));
       }
@@ -208,7 +174,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, follow, cor
         <div className="zoom-buttons">
           <button className="round" title="Zoom out" onClick={() => zoomBy(1 / zoomLib.BUTTON_STEP, ...center)}><Minus size={18} /></button>
           <button className="round" title="Zoom in" onClick={() => zoomBy(zoomLib.BUTTON_STEP, ...center)}><Plus size={18} /></button>
-          <button className="round" title="Reset zoom" onClick={() => { setView(homeView()); chasing.current = !!follow?.moving; }}><Maximize size={16} /></button>
+          <button className="round" title="Reset zoom" onClick={() => setView(homeView())}><Maximize size={16} /></button>
         </div>
         {below}
       </div>

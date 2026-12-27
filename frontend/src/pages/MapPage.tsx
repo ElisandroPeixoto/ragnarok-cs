@@ -166,9 +166,8 @@ function MapScreen({ map }: { map: GameMap }) {
     return tile ? [{ id: place.id, name: place.target!.name, tile }] : [];
   });
 
-  const CAMERA_HEIGHT = 25; // the camera looks at the body, a little above the feet
-  const follow = map.grid ? {
-    moving: walker.walking,
+  const CAMERA_HEIGHT = 25; // the view centers on the body, a little above the feet
+  const center = map.grid ? {
     at: (): [number, number] => {
       const here = walker.pose();
       const [x, y] = tileToPixel(here.col, here.row, map.grid!);
@@ -248,7 +247,7 @@ function MapScreen({ map }: { map: GameMap }) {
                   ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="town-controls">{routeList}</div>{actions}</div>
               : <TownMap image={map.grid?.water?.over ?? map.town_image}
                          sea={map.grid?.water ? { image: map.grid.water.animation, tile: map.grid.water.tile / map.grid.width } : undefined}
-                         places={places} isSelected={isSelected} onPlace={onPlace} follow={follow} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
+                         places={places} isSelected={isSelected} onPlace={onPlace} center={center} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
                          corner={<>{actions}{map.grid?.minimap && <MiniMap grid={map.grid} walker={walker} />}</>}
                          onTap={map.grid ? onTap : undefined}>
                   {map.grid ? (rect) => (
