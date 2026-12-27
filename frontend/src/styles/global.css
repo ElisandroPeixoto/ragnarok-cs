@@ -13,11 +13,14 @@
   --sidebar: #ffffff;
   --text: #1c202b;
   --muted: #697084;
-  --primary: #3b5bdb;
+  --primary: #b98300;
   --alert: #c93c3c;
   --gold: #a97800;
   --accent: #b98300;
-  --accent-soft: rgba(185, 131, 0, 0.1);
+  --accent-soft: rgba(185, 131, 0, 0.13);
+  --accent-line: rgba(185, 131, 0, 0.45);
+  --gold-fill: linear-gradient(90deg, #f2c230, #dca714);
+  --on-gold: #241a00;
   --hp: #d1493f;
   --exp: #d4a017;
   --bar-bg: #e3e6ed;
@@ -50,11 +53,12 @@
   --sidebar: #0e111a;
   --text: #e4e7ef;
   --muted: #8d94a8;
-  --primary: #4c6ef5;
+  --primary: #f2c230;
   --alert: #d9534f;
   --gold: #b98300;
   --accent: #f2c230;
-  --accent-soft: rgba(242, 194, 48, 0.1);
+  --accent-soft: rgba(242, 194, 48, 0.12);
+  --accent-line: rgba(242, 194, 48, 0.32);
   --hp: #e0625a;
   --exp: #f2c230;
   --bar-bg: #2a3042;
@@ -103,7 +107,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .btn:hover:not(:disabled) { filter: brightness(1.1); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: default; }
-.btn-primary { background: var(--primary); }
+.btn-primary { background: var(--gold-fill); color: var(--on-gold); }
 .btn-alert { background: var(--alert); }
 .btn-gold { background: var(--gold); }
 .btn-secondary, .btn-bevel { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
@@ -178,6 +182,23 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
   border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 12px; color: var(--muted);
 }
 .theme-corner:hover { color: var(--text); background: var(--hover); }
+
+/* the menus in gold: the game's accent colors the side bar, the windows' titles, the tabs and the pop ups */
+.sidebar { background: linear-gradient(180deg, var(--accent-soft), transparent 45%), var(--sidebar); border-right-color: var(--accent-line); }
+.side-character, .menu-button { border-color: var(--accent-line); background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface); }
+.side-section { border-top-color: var(--accent-line); }
+.side-heading { color: var(--gold-text); }
+.side-item .menu-icon, .menu-button, .side-close { color: var(--accent); }
+.side-item:hover:not(.disabled) { background: var(--accent-soft); }
+.side-item.active, .side-item.active:hover { background: var(--gold-fill); color: var(--on-gold); font-weight: 600; }
+.side-item.active .menu-icon { color: var(--on-gold); }
+.side-item.active::after { display: none; }
+.side-item.disabled .menu-icon { color: inherit; }
+.ro-title { background: linear-gradient(90deg, var(--accent-soft), transparent), var(--surface-2); border-bottom-color: var(--accent-line); }
+.ro-title h2 { color: var(--gold-text); }
+.ro-title h2 svg { color: var(--accent); }
+.tab.selected { background: var(--accent-soft); border-color: var(--accent-line); color: var(--gold-text); }
+.dialog-title { color: var(--gold-text); }
 
 /* ---------- title pages ---------- */
 .logo { width: min(600px, 80vw); opacity: 0; transform: scale(0.7); transition: opacity 0.9s ease-out, transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -353,7 +374,7 @@ input[type="text"], .creation input, .quantity-card input {
 
 /* ---------- dialogs ---------- */
 .overlay { position: fixed; inset: 0; z-index: 50; background: var(--overlay); display: grid; place-items: center; padding: 12px; }
-.dialog { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; max-width: min(96vw, 440px); max-height: 92dvh; overflow: auto; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-float); }
+.dialog { background: var(--surface); border: 1px solid var(--accent-line); border-radius: 14px; padding: 18px 20px; max-width: min(96vw, 440px); max-height: 92dvh; overflow: auto; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-float); }
 .dialog-wide { max-width: min(96vw, 760px); width: 100%; }
 .dialog-title { font-size: 18px; font-weight: 700; text-align: center; }
 .dialog-actions { display: flex; justify-content: center; gap: 10px; }
@@ -490,13 +511,13 @@ input[type="text"], .creation input, .quantity-card input {
   .map-route strong { font-size: 11px; }
   .top-bar { display: flex; gap: 8px; margin-bottom: var(--gap); }
   .top-character { flex: 1; min-width: 0; }
-  .menu-button { flex: none; width: 56px; margin-left: auto; display: grid; place-items: center; padding: 0; cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+  .menu-button { flex: none; width: 56px; margin-left: auto; display: grid; place-items: center; padding: 0; cursor: pointer; border: 1px solid var(--accent-line); border-radius: var(--radius); background: var(--accent-soft); color: var(--accent); }
   .profile-grid { grid-template-columns: 1fr; }
   :root { --slot: 56px; --gap: 12px; }
   .sidebar { display: none; }
   /* the menu opened from the button: the side bar over the whole screen, above the map's labels and buttons */
   .sidebar.phone-open { display: flex; position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 20000; overscroll-behavior: contain; border: 0; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
-  .phone-open .side-close { display: grid; place-items: center; align-self: flex-end; flex: none; width: 40px; height: 40px; padding: 0; cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+  .phone-open .side-close { display: grid; place-items: center; align-self: flex-end; flex: none; width: 40px; height: 40px; padding: 0; cursor: pointer; border: 1px solid var(--accent-line); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); }
   .phone-open .side-item { min-height: 46px; font-size: 15px; }
   .phone-open .side-toggle { display: none; }
   .game-main { padding: 10px 8px calc(12px + env(safe-area-inset-bottom)); }
