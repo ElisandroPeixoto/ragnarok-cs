@@ -7,6 +7,9 @@ from schemas.map_schema import MapSchemaResponse, MapSchemaSummary
 from core.deps import get_session
 from core.attributes import MONSTER_STATS
 from core.map_grid import build_grid
+from core.party import party_size
+from core.spots import spots_of
+from models.character_model import CharacterModel
 from sqlalchemy.orm import selectinload
 from models.map_monster_model import MapMonsterModel
 from models.map_connection_model import MapConnectionModel
@@ -66,6 +69,27 @@ def to_response(map_model: MapModel) -> dict:
 async def get_maps(db: AsyncSession = Depends(get_session)):
     result = await db.execute(select(MapModel))
     return result.scalars().all()
+
+
+"""The groups of monsters standing on the map, as this character would fight them (a party brings more)"""
+@router.get("/{map_id}/spots", status_code=status.HTTP_200_OK)
+async def get_spots(map_id: str, character_id: int, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    query = (select(MapModel).where(MapModel.id == map_id)
+             .options(selectinload(MapModel.npcs), selectinload(MapModel.places),
+                      selectinload(MapModel.monster_spawns).selectinload(MapMonsterModel.monster)))
+    game_map = (await db.execute(query)).scalar_one_or_none()
+    if game_map is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Map not found")
+    grid = build_grid(game_map.id, game_map.places, game_map.npcs)
+    if grid is None:
+        return []
+    names = {spawn.monster_id: spawn.monster.name for spawn in game_map.monster_spawns}
+    size = await party_size(db, character)
+    return [{"id": spot.id, "tile": spot.tile, "monsters": [names[monster] for monster in spot.fighting(size)]}
+            for spot in spots_of(game_map.id, game_map.monster_spawns, grid)]
 
 
 """Retrieve a map with its NPCs, monsters and navigation"""

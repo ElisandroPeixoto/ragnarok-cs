@@ -92,6 +92,7 @@ class Battle:
     monster_names: dict = field(default_factory=dict)
     monster_damage: dict = field(default_factory=dict)    # damage the hero dealt to each monster
     settled: bool = False
+    spot_id: str = ""                    # the map's group of monsters being hunted (core/spots.py)
     background_image: str | None = None                   # the map's picture, faded behind the battle screen
     events: list = field(default_factory=list)            # events of the action being processed
     walls: list = field(default_factory=list)             # Fire Wall tiles: {"col", "row", "until", "damage", "caster"}

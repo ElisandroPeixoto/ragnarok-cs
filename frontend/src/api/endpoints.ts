@@ -1,6 +1,6 @@
 import { http } from "./client";
 import type {
-  Appearance, Attributes, Gender, BattleRecord, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, InventoryEntry, MapSummary, Port, SheetData,
+  Appearance, Attributes, Gender, BattleRecord, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, MonsterSpot, InventoryEntry, MapSummary, Port, SheetData,
 } from "../types";
 
 export const characters = {
@@ -21,6 +21,7 @@ export const characters = {
 };
 
 export const maps = {
+  spots: (mapId: string, characterId: number) => http.get<MonsterSpot[]>(`/maps/${mapId}/spots?character_id=${characterId}`),
   list: () => http.get<MapSummary[]>("/maps/"),
   get: (id: string, signal?: AbortSignal) => http.get<GameMap>(`/maps/${id}`, signal),
 };
@@ -37,8 +38,8 @@ export const inventory = {
 };
 
 export const battles = {
-  start: (characterId: number, mapId: string) =>
-    http.post<BattleReply>("/battles/", { character_id: characterId, map_id: mapId }),
+  start: (characterId: number, mapId: string, spotId: string) =>
+    http.post<BattleReply>("/battles/", { character_id: characterId, map_id: mapId, spot_id: spotId }),
   get: (id: string) => http.get<BattleState>(`/battles/${id}`),
   move: (id: string, col: number, row: number) => http.post<BattleReply>(`/battles/${id}/move`, { col, row }),
   attack: (id: string, targetId: string, skill: string) =>

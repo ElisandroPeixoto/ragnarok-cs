@@ -127,6 +127,14 @@ export interface MonsterDetails {
   hp_regen: number;
 }
 
+/** A group of monsters on the map, hunted as one */
+export interface MonsterSpot {
+  id: string;
+  tile: [number, number];
+  /** their names, one per monster */
+  monsters: string[];
+}
+
 export interface MapMonster {
   name: string;
   sheet: string;

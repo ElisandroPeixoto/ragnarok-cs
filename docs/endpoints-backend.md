@@ -130,6 +130,10 @@ Função: `get_maps`. Status: **200**. Resposta: lista de `MapSchemaSummary`.
 
 O frontend usa esta rota na inicialização (`MapService.get_map_ids_sync`) para registrar uma rota por mapa.
 
+### `GET /api/v1/maps/{map_id}/spots?character_id=`: grupos de monstros
+
+Lista `[{id, tile, monsters: [nomes]}]`, como este personagem os enfrentaria (o party aumenta cada grupo). **404** se o mapa ou o personagem não existe.
+
 ### `GET /api/v1/maps/{map_id}`: detalhes de um mapa
 
 Função: `get_map_by_id`. Status: **200**, ou **404** `{"detail": "Map not found"}`.
@@ -179,7 +183,9 @@ A batalha vive **na memória do servidor** (`core/battle_engine.py`, registro `B
 
 ### `POST /api/v1/battles/`: iniciar uma caçada
 
-Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_field_1" }`. Erros: **404** (personagem, job ou mapa), **409** `Equip a weapon first` (nenhuma arma que a classe possa usar nas mãos), **409** `No HP left: sit down to recover first`, **422** (o personagem não está nesse mapa), **400** `No monsters to hunt on this map`. O servidor sorteia de 1 a 6 monstros (`core/battle_rules.py`, ponderados por `spawn_rate`), levanta o personagem, posiciona as unidades (o herói com o HP que tem) e devolve `{ "events": [], "state" }`.
+O corpo leva `character_id`, `map_id` e `spot_id` (o grupo escolhido no mapa); **409** `Those monsters are gone` se ele não existe mais.
+
+Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_clearing", "spot_id": "a1b2c3d4" }`. Erros: **404** (personagem, job ou mapa), **409** `Equip a weapon first` (nenhuma arma que a classe possa usar nas mãos), **409** `No HP left: sit down to recover first`, **422** (o personagem não está nesse mapa). O servidor usa os monstros do grupo escolhido, levanta o personagem, posiciona as unidades (o herói com o HP que tem) e devolve `{ "events": [], "state" }`.
 
 `state` traz: `id`, `map_id`, `board` (geometria 10×10, tile 96×48, palco 1100×700), `units` (herói e monstros com `col`, `row`, `facing`, HP, AP, skills, `sheet`), `turn_order`, `current_unit`, `round`, `winner`, `turn_duration`, `time_left`, `skills`, `sheets` (JSON dos sprite sheets, só na resposta inicial), `log`, `background_image`, e, no turno do herói, `reachable` (tile → caminho) e `attack_tiles` (skill → tiles). Por isso o cliente não precisa de regra nenhuma para saber onde se pode andar ou atacar.
 
@@ -246,7 +252,8 @@ Rotas do painel de gerenciamento, com o prefixo `/api/v1/admin` e sem login: op�
 | DELETE | `/api/v1/characters/{character_id}/inventory/{entry_id}` | `destroy_item` | 200 | 404 |
 | GET | `/api/v1/maps/` | `get_maps` | 200 | n/a |
 | GET | `/api/v1/maps/{map_id}` | `get_map_by_id` | 200 | 404 |
-| POST | `/api/v1/battles/` | `start_battle` | 201 | 400, 404, 409, 422 |
+| GET | `/api/v1/maps/{map_id}/spots` | `get_spots` | 200 | 404 |
+| POST | `/api/v1/battles/` | `start_battle` | 201 | 404, 409, 422 |
 | GET | `/api/v1/battles/{id}` | `get_battle` | 200 | 404 |
 | POST | `/api/v1/battles/{id}/move`, `/attack`, `/end-turn`, `/timeout` | ações do herói | 200 | 404, 409, 422 |
 | POST | `/api/v1/battles/{id}/finish` | `finish` | 200 | 404, 409 |

@@ -2,6 +2,17 @@
 
 O combate é **por turnos, num tabuleiro isométrico 10×10** e roda **inteiro no servidor** (`backend/core/battle_engine.py`). O frontend só desenha o estado, anima os eventos e envia as ações do herói (ver [Endpoints](endpoints-backend.md#batalhas-apiv1endpointsbattlespy)).
 
+## Grupos de monstros no mapa
+
+Os monstros aparecem no mapa em **grupos**, como no Dofus (`backend/core/spots.py`):
+
+- Cada mapa de caça tem de **3 a 6 grupos**, em lugares sorteados (longe de NPCs, saídas e do ponto de chegada).
+- Cada grupo tem de **1 a 6 monstros**, sorteados pela chance (`spawn_rate`) de cada um no mapa, mais **1 por companheiro** do [grupo](party.md) que possa lutar. O que aparece é o que se enfrenta.
+- Os monstros passeiam perto do lugar do grupo. Clicar em qualquer um deles seleciona o grupo e mostra o botão **Hunt** sobre ele.
+- Vencendo, o grupo some e outro pode surgir. Perdendo ou saindo da batalha, ele continua lá.
+- Os grupos ficam na memória do servidor: reiniciar o backend sorteia outros.
+- O ícone **Info**, no canto do mapa, lista os monstros do mapa com a chance e os detalhes.
+
 ## Do botão Hunt até a tela
 
 ```mermaid
@@ -9,7 +20,7 @@ sequenceDiagram
     participant M as MapPage (Hunt)
     participant B as Backend /battles
     participant P as BattlePage
-    M->>B: POST {character_id, map_id}
+    M->>B: POST {character_id, map_id, spot_id}
     B-->>M: {events: [], state}
     M->>P: navigate /battle/{id}
     P->>B: GET /battles/{id} (ao recarregar a página)

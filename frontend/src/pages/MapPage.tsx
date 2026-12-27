@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowUpRight, Compass, Building2, Info, PawPrint, ShieldCheck, Swords } from "lucide-react";
+import { ArrowUpRight, Compass, Building2, Info, PawPrint, ShieldCheck } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
@@ -9,7 +9,7 @@ import { TownMap } from "../components/TownMap";
 import { MiniMap } from "../components/MiniMap";
 import { MapWalkLayer } from "../components/MapWalkLayer";
 import { useWalker } from "../components/useWalker";
-import { Button, Centered, Spinner, Window } from "../components/ui";
+import { Button, Centered, Dialog, Spinner, Window } from "../components/ui";
 import { RequireCharacter } from "../components/RequireCharacter";
 import { BattleResultDialog } from "../dialogs/BattleResultDialog";
 import { MonsterDetailsDialog } from "../dialogs/MonsterDetailsDialog";
@@ -20,7 +20,7 @@ import { buildRoutes, type Route } from "../lib/places";
 import { besideTile, findPath, sameTile, type Tile } from "../lib/tileWalk";
 import { pixelToTile, tileToPixel } from "./battle/model";
 import { useSession } from "../state/session";
-import type { BattleResult, GameMap, MapMonster, Npc, Place } from "../types";
+import type { BattleResult, GameMap, MapMonster, MonsterSpot, Npc, Place } from "../types";
 
 function ZoneTag({ zone }: { zone: string }) {
   // only safe zones are labeled: any other zone shows nothing
@@ -102,6 +102,9 @@ function MapScreen({ map }: { map: GameMap }) {
     if (character) characters.get(character.id).then(update).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [monsterDetails, setMonsterDetails] = useState<MapMonster | null>(null);
+  const [showMonsters, setShowMonsters] = useState(false);
+  const [spots, setSpots] = useState<MonsterSpot[]>([]);
+  const [spotId, setSpotId] = useState<string | null>(null);
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
   const [error, setError] = useState("");
@@ -110,6 +113,11 @@ function MapScreen({ map }: { map: GameMap }) {
   const characterId = character!.id;
 
   const walker = useWalker(map, characterId);
+
+  const loadSpots = () => {
+    if (map.grid && map.monsters.length) maps.spots(map.id, characterId).then(setSpots).catch(() => {});
+  };
+  useEffect(loadSpots, [map, characterId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Walking on the map stands a seated character up, as travelling and hunting do. */
   const walkTo = (tile: Tile) => {
@@ -170,6 +178,7 @@ function MapScreen({ map }: { map: GameMap }) {
 
   const tileAt = (x: number, y: number): Tile => pixelToTile(x * map.grid!.width, y * map.grid!.height, map.grid!);
   const onTap = (x: number, y: number) => {
+    setSpotId(null);
     const tile = tileAt(x, y);
     if (walker.free.has(`${tile[0]},${tile[1]}`)) goTo(tile);
   };
@@ -192,15 +201,17 @@ function MapScreen({ map }: { map: GameMap }) {
     if (tile) goTo(tile);
   };
 
-  const hunt = async () => {
+  const hunt = async (spot: string) => {
     setError("");
     try {
-      const reply = await battles.start(characterId, map.id);
+      const reply = await battles.start(characterId, map.id, spot);
       update({ ...character!, sitting: false });   // the server stood the character up
       navigate(`/battle/${reply.state.id}`, { state: { reply } });
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Could not start the hunt.");
       characters.get(characterId).then(update).catch(() => {});
+      setSpotId(null);
+      loadSpots();
     }
   };
 
@@ -208,11 +219,11 @@ function MapScreen({ map }: { map: GameMap }) {
 
   const actions = (
     <div className="map-actions" onPointerDown={(event) => event.stopPropagation()}>
-      {map.monsters.length > 0 && !character!.armed && <span className="hunt-warning" role="status">No weapon equipped</span>}
       <SitButton disabled={walker.walking} onError={setError} />
       {map.monsters.length > 0 && (
-        <button type="button" className="pill hunt-button" onClick={hunt} disabled={!character!.armed}>
-          <Swords size={16} aria-hidden />Hunt
+        <button type="button" className="round map-info" title="Info" aria-label="Info: monsters of this map"
+                onClick={() => setShowMonsters(true)}>
+          <Info size={18} />
         </button>
       )}
     </div>
@@ -221,8 +232,8 @@ function MapScreen({ map }: { map: GameMap }) {
     <RouteList routes={routes} selected={routeKey}
                onTravel={(route) => { setRouteKey(route.key); travel(route); }} />
   );
-  // outdoors with no monsters there is nothing to put beside the map
-  const beside = indoor || map.monsters.length > 0;
+  // outdoors there is nothing to put beside the map
+  const beside = indoor;
   const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={setSailor} />);
 
   return (
@@ -242,7 +253,8 @@ function MapScreen({ map }: { map: GameMap }) {
                          onTap={map.grid ? onTap : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
-                                  monsters={map.monsters} portals={portals} onPortal={goTo}
+                                  hunting={{ monsters: map.monsters, spots, selected: spotId, armed: character!.armed,
+                                             onSelect: setSpotId, onHunt: hunt }} portals={portals} onPortal={goTo}
                                   onNpc={visit} />
                   ) : undefined}
                 </TownMap>}
@@ -256,23 +268,27 @@ function MapScreen({ map }: { map: GameMap }) {
                   : <span className="muted">No one around</span>}
               </Window>
             )}
-            {map.monsters.length > 0 && (
-              <Window title="Monsters nearby" icon={PawPrint} className="monsters" bodyClassName="monster-list">
-                {map.monsters.map((monster) => (
-                  <div key={monster.name} className="monster-row">
-                    <strong>{monster.name}</strong><span className="muted">{monster.spawn_rate}%</span>
-                    <button type="button" className="icon-btn monster-details" title="Details" aria-label={`Details of ${monster.name}`}
-                            onClick={() => setMonsterDetails(monster)}>
-                      <Info size={18} />
-                    </button>
-                  </div>
-                ))}
-              </Window>
-            )}
           </div>}
         </div>
       </div>
       {result && <BattleResultDialog result={result} onClose={() => setResult(null)} />}
+      {showMonsters && (
+        <Dialog onClose={monsterDetails ? undefined : () => setShowMonsters(false)} title="Monsters of this map"
+                actions={<Button kind="secondary" onClick={() => setShowMonsters(false)}>CLOSE</Button>}>
+          <div className="monster-list">
+            {map.monsters.map((monster) => (
+              <div key={monster.name} className="monster-row">
+                <PawPrint size={16} aria-hidden />
+                <strong>{monster.name}</strong><span className="muted">{monster.spawn_rate}%</span>
+                <button type="button" className="icon-btn monster-details" title="Details" aria-label={`Details of ${monster.name}`}
+                        onClick={() => setMonsterDetails(monster)}>
+                  <Info size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </Dialog>
+      )}
       {monsterDetails && <MonsterDetailsDialog monster={monsterDetails} onClose={() => setMonsterDetails(null)} />}
       {vendor && <TradeDialog vendor={vendor} character={character!} onClose={() => setVendor(null)}
                               onSold={(updated) => { update(updated); setVendor(null); }} />}

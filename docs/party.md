@@ -10,7 +10,7 @@ Nada muda: no mapa anda só o personagem em uso. Os companheiros não precisam e
 
 - Todos os que podem lutar entram no Hunt. Quem está **sem arma equipada ou sem HP fica de fora** (a tela Party avisa). Quem estava sentado levanta.
 - **Você joga cada um no turno dele**: primeiro o personagem em uso, depois os companheiros, depois os monstros. Cada um tem o próprio AP, skills (nos níveis dele), efeitos e relógio de 30 s. Na batalha, o que está jogando tem a base com borda branca, e o painel Skills mostra o nome.
-- Cada companheiro soma **1 monstro** aos 1–6 sorteados.
+- Cada companheiro soma **1 monstro** a cada [grupo do mapa](sistema-de-combate.md#grupos-de-monstros-no-mapa) (já visível antes da caçada).
 - A caçada termina em derrota quando **todos** os personagens caem.
 - O HP de cada um é salvo como o do personagem em uso.
 

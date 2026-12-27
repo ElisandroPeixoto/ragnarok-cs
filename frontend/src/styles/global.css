@@ -296,7 +296,14 @@ input[type="text"], .creation input, .quantity-card input {
 .map-actions { position: absolute; right: 10px; bottom: 10px; z-index: 10001; display: flex; align-items: center; gap: 8px; cursor: default; }
 .map-actions .pill { min-height: 34px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
 .map-actions .pill:disabled { opacity: 0.5; cursor: default; }
-.map-actions .hunt-button { border-color: var(--accent); color: var(--accent); }
+.map-actions .map-info { width: 34px; height: 34px; }
+/* a group of monsters on the map (components/MapMonsters.tsx) */
+.map-monster-hit { position: absolute; pointer-events: auto; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.map-monster.selected { filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 2px var(--accent)); }
+.map-group { position: absolute; z-index: 10000; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: max-content; max-width: 220px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--float); border: 1px solid var(--border-strong); text-align: center; cursor: default; }
+.map-group small { font-size: 11px; }
+.map-group .hunt-button { min-height: 32px; padding: 5px 18px; font-size: 13px; font-weight: 600; border-color: var(--accent); color: var(--accent); }
+.map-group .hunt-button:disabled { opacity: 0.5; cursor: default; }
 .indoor-picture { position: relative; height: 340px; display: grid; place-items: center; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); }
 .indoor-picture img { max-height: 100%; object-fit: contain; }
 .monster-list { display: flex; flex-direction: column; }

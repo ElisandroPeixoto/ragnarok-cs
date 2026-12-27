@@ -1,7 +1,6 @@
 """Hunts (docs/sistema-de-combate.md). The battle lives on the server (core/battle_engine.py): the client starts it,
 sends the hero's actions and plays back the `events` each answer carries. The result is settled from what happened
 in the battle, never from what the client reports."""
-import random
 from fastapi import APIRouter, status, Depends, HTTPException
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +14,7 @@ from schemas.battle_schema import BattleSchemaCreate, BattleMove, BattleAttack
 from schemas.character_schema import CharacterSchemaResponse
 from core.deps import get_session
 from core.attributes import MIN_ATTRIBUTE, MONSTER_STATS
-from core.battle_rules import MIN_MONSTERS, MAX_MONSTERS
+from core import spots
 from core.exp_rule import exp_gain
 from core.settlement import settle_hunt
 from core import battle_engine as engine
@@ -96,8 +95,8 @@ def reply(battle: engine.Battle, events: list[dict]) -> dict:
     return {"events": events, "state": engine.snapshot(battle)}
 
 
-"""Start a hunt: the hero plus MIN_MONSTERS to MAX_MONSTERS monsters rolled from the map's monsters, weighted by each
-monster's spawn_rate (repeats allowed). The hunt ends when the hero kills them all (victory) or dies (defeat)"""
+"""Start a hunt against one of the map's groups of monsters (GET /maps/{id}/spots). The hunt ends when the party kills
+them all (victory) or falls (defeat)"""
 @router.post("/", status_code=status.HTTP_201_CREATED)
 async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(get_session)):
     character = await db.get(CharacterModel, battle.character_id)
@@ -112,11 +111,11 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
     if character.current_map_id != game_map.id:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The character is not on that map")
 
-    result = await db.execute(select(MapMonsterModel).where(MapMonsterModel.map_id == battle.map_id)
-                              .order_by(MapMonsterModel.monster_id))
-    spawns = [spawn for spawn in result.scalars().all() if spawn.spawn_rate > 0]
-    if not spawns:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No monsters to hunt on this map")
+    result = await db.execute(select(MapMonsterModel).where(MapMonsterModel.map_id == battle.map_id))
+    monsters = {spawn.monster_id: spawn.monster for spawn in result.scalars().all()}
+    spot = spots.find(battle.map_id, battle.spot_id)
+    if spot is None or not monsters.keys() >= set(spot.monsters + spot.extras):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Those monsters are gone")
 
     if not await has_weapon(db, character):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Equip a weapon first")
@@ -126,20 +125,20 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
         await db.commit()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="No HP left: sit down to recover first")
 
-    # the companions that can fight join wherever they are; each one brings one more monster
+    # the companions that can fight join wherever they are; each one brings one more of the group's monsters
     party = [character]
     for member in await companions(db, character):
         if can_fight(member):
             stand_up(member)
             party.append(member)
     jobs = [job, *[await db.get(JobModel, member.job) for member in party[1:]]]
-    rolled = random.choices(spawns, weights=[spawn.spawn_rate for spawn in spawns],
-                            k=random.randint(MIN_MONSTERS, MAX_MONSTERS) + len(party) - 1)
+    hunted = [monsters[monster_id] for monster_id in spot.fighting(len(party))]
     skills = {link.skill.name: skill_to_dict(link.skill)
-              for owner in (*jobs, *[spawn.monster for spawn in spawns]) for link in owner.skill_links}
+              for owner in (*jobs, *hunted) for link in owner.skill_links}
     heroes = [hero_unit(member, member_job) for member, member_job in zip(party, jobs)]
     live = engine.new_battle(character.id, game_map.id, heroes, skills,
-                             [monster_unit(spawn.monster, character.level) for spawn in rolled])
+                             [monster_unit(monster, character.level) for monster in hunted])
+    live.spot_id = spot.id
     live.background_image = game_map.background_image
     for member in party:
         engine.discard_for(member.id)
@@ -224,6 +223,8 @@ async def finish(battle_id: str, db: AsyncSession = Depends(get_session)):
     await record_battle(db, battle, battle.winner, exp_gained=outcome["gained"], exp_lost=outcome["lost"],
                         level_up=level_up, drops=outcome["drops"])
     engine.BATTLES.pop(battle_id, None)
+    if victory:
+        spots.remove(battle.map_id, battle.spot_id)
     return {
         "victory": victory,
         "damage_dealt": sum(entry["damage"] for entry in report),

@@ -16,6 +16,11 @@ async def companions(db: AsyncSession, leader: CharacterModel) -> list[Character
     return found
 
 
+async def party_size(db: AsyncSession, leader: CharacterModel) -> int:
+    """How many would fight: the leader and the companions able to"""
+    return 1 + sum(can_fight(member) for member in await companions(db, leader))
+
+
 def can_fight(character: CharacterModel) -> bool:
     """A companion without a weapon or without HP stays out of the hunt"""
     return character.armed and character.hp_now > 0
