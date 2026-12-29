@@ -633,5 +633,5 @@ button.quest-row:hover { background: var(--hover); }
 .quest-mark { position: absolute; right: calc(100% + 2px); bottom: -2px; width: 41px; height: 39px; background-repeat: no-repeat; image-rendering: pixelated; animation: quest-mark 1s steps(40) infinite; }
 .quest-mark.active { height: 30px; }
 @keyframes quest-mark { from { background-position: 0 0; } to { background-position: -1640px 0; } }
-/* the first frame is almost empty: without motion, show the whole mark */
-@media (prefers-reduced-motion: reduce) { .quest-mark { animation: none !important; background-position: -410px 0; } }
+/* a game sprite, like the portals and monsters: it plays with reduced motion too (the rule above would freeze it) */
+@media (prefers-reduced-motion: reduce) { .quest-mark { animation-duration: 1s !important; } }
