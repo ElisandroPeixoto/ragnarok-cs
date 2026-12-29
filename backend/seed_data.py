@@ -221,13 +221,9 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Port", "kind": "area", "icon": "port", "x": 0.674, "y": 0.348},
-            {"name": "Plaza", "kind": "area", "icon": "square", "x": 0.484, "y": 0.495},
-            {"name": "Market", "kind": "area", "icon": "square", "x": 0.548, "y": 0.385},
         ],
         "npcs": [
             ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?", "sailor"),
-            ("Hostess", "npcs/hostess.gif", "Plaza", "Welcome to Izlude!"),
-            ("Academy Vendor", "npcs/academy_vendor.gif", "Market", "Welcome! I buy whatever you carry.", "vendor"),
         ],
         "monsters": [],   # spawn chances, in percent
         "navigation": [],

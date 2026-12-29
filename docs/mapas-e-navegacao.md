@@ -57,7 +57,7 @@ python tools/render_ro_map.py <pasta izlude> izlude --image assets/maps/izlude.j
 | id | Nome | Zona | Arquivo do cliente | Lugares | NPCs | Conecta com |
 |---|---|---|---|---|---|---|
 | `novice_island` | Novice Island | `safe` | `novice_island` (cenário 3D) | Port (área, junto ao barco); Novice Academy 1F (North) | Sailor | `training_grounds_1f` |
-| `izlude` | Izlude | `safe` | `izlude` | Port, Plaza e Market (áreas); sem saídas a pé, chega-se de barco | Sailor, Hostess, Academy Vendor | nenhum (barco) |
+| `izlude` | Izlude | `safe` | `izlude` | Port (área); sem saídas a pé, chega-se de barco | Sailor | nenhum (barco) |
 | `training_grounds_1f` | Novice Academy 1F | `safe` | `iz_ac01` | Cafeteria, Reception (atrás do balcão da entrada) e Pulpit (áreas); Novice Island (South); Training Field (North) | Academy Vendor, Hostess, Trainer (no púlpito) | `novice_island`, `training_clearing` |
 | `training_clearing` | Training Field | `hostile_passive` | `clareira` (cenário 3D) | Training Post (área); 1F (saída, South); Training Field 2 (North) | Trainer | `training_grounds_1f`, `training_clearing_2` |
 | `training_clearing_2` | Training Field 2 | `hostile_passive` | `campo` (cenário 3D) | Training Field (saída, South) | nenhum | `training_clearing` |

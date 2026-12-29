@@ -210,7 +210,7 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
 | `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
 | `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |
-| `MAPS` | `izlude` (Sailor, Hostess, Academy Vendor), `novice_island` (Sailor), `training_grounds_1f` (Academy Vendor, Hostess, Trainer), sem monstros; `training_clearing` (Trainer), com Poring, Pupa, Lunatic e Fabre; `training_clearing_2`, com Poring, Wilow e Picky |
+| `MAPS` | `izlude` (Sailor), `novice_island` (Sailor), `training_grounds_1f` (Academy Vendor, Hostess, Trainer), sem monstros; `training_clearing` (Trainer), com Poring, Pupa, Lunatic e Fabre; `training_clearing_2`, com Poring, Wilow e Picky |
 
 Ordem de execução de `seed()`:
 
