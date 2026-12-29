@@ -9,13 +9,10 @@ import {
 } from "./model";
 
 const FPS = 30; // the board redraws ~30 times a second (sprites run at 6-12 fps; the walk is interpolated)
-const DEPTH = 26; // how thick the slab of the floor looks, in board pixels
 const HP_BAR = { width: 46, height: 6, gap: 5 }; // over each unit's head, in board pixels
 
 const COLORS = {
-  floor: ["#7fb042", "#77a73c"], light: "rgba(222,245,150,0.25)", dark: "rgba(38,70,18,0.3)",
-  blade: "rgba(63,104,30,0.6)", bladeLit: "rgba(190,224,110,0.6)", flower: "#fff6c8", lip: "#5f9430",
-  sideLeft: "#7a5530", sideRight: "#5e4024", pebble: "rgba(214,176,128,0.35)", seam: "rgba(30,40,10,0.6)",
+  floor: ["#7fb042", "#77a73c"], grid: "rgba(38,70,18,0.3)", seam: "rgba(30,40,10,0.6)",
   reach: "rgba(255,226,90,0.55)", reachLine: "#fff3b0", path: "rgba(47,122,214,0.85)", pathLine: "#cfe6ff",
   invalid: "rgba(192,69,60,0.7)", invalidLine: "#ffc4bd", attack: "rgba(222,66,66,0.72)", attackLine: "#ffd0c8",
   self: "rgba(58,132,226,0.72)", selfLine: "#cfe6ff", heroBase: "#3f8cf0", enemyBase: "#f07a28",
@@ -59,65 +56,22 @@ function polygon(points: [number, number][]) {
   return path;
 }
 
-/** The floor as a raised slab of grass over earth, two tones of tiles, built once per board (drawn every frame). */
+/** The flat floor, two tones of tiles, built once per board (drawn every frame). */
 function buildFloor(board: BoardConfig) {
   const tiles = [new Path2D(), new Path2D()];
-  const light = new Path2D(); const dark = new Path2D();
-  const blades = new Path2D(); const bladesLit = new Path2D(); const flowers = new Path2D();
-  const hw = board.tile_width / 2;
-  const hh = board.tile_height / 2;
   for (let row = 0; row < board.rows; row++) for (let col = 0; col < board.columns; col++) {
     diamond(tiles[(col + row) % 2], col, row, board);
-    const [x, y] = tileToPixel(col, row, board);
-    // a bevel: lit on the two upper sides, shaded on the lower ones
-    light.moveTo(x - hw + 4, y); light.lineTo(x, y - hh + 2); light.lineTo(x + hw - 4, y);
-    dark.moveTo(x - hw + 4, y); dark.lineTo(x, y + hh - 2); dark.lineTo(x + hw - 4, y);
-    // tufts of grass, the same ones every time
-    for (let n = 0; n < 2; n++) {
-      const seed = (col * 37 + row * 91 + n * 53) % 101;
-      const gx = x + ((seed % 11) - 5) * 5;
-      const gy = y + (((seed >> 2) % 7) - 3) * 3;
-      const tuft = seed % 3 ? blades : bladesLit;
-      tuft.moveTo(gx - 4, gy - 4); tuft.lineTo(gx - 1, gy + 1); tuft.lineTo(gx, gy - 6); tuft.moveTo(gx - 1, gy + 1); tuft.lineTo(gx + 3, gy - 4);
-    }
-    const seed = (col * 53 + row * 29) % 23; // a small flower on a few tiles
-    if (seed < 1) {
-      const fx = x + (seed - 1) * 14; const fy = y + (seed % 2) * 8 - 4;
-      flowers.moveTo(fx + 2, fy); flowers.arc(fx, fy, 2, 0, Math.PI * 2);
-    }
   }
+  const hw = board.tile_width / 2;
+  const hh = board.tile_height / 2;
   const [lastCol, lastRow] = [board.columns - 1, board.rows - 1];
   const [tx, ty] = tileToPixel(0, 0, board); const [rx, ry] = tileToPixel(lastCol, 0, board);
   const [bx, by] = tileToPixel(lastCol, lastRow, board); const [lx, ly] = tileToPixel(0, lastRow, board);
   const top: [number, number] = [tx, ty - hh]; const right: [number, number] = [rx + hw, ry];
   const bottom: [number, number] = [bx, by + hh]; const left: [number, number] = [lx - hw, ly];
-  const down = ([x, y]: [number, number], by = DEPTH): [number, number] => [x, y + by];
-  const sideLeft = polygon([left, bottom, down(bottom), down(left)]);
-  const sideRight = polygon([bottom, right, down(right), down(bottom)]);
-  // on the two visible sides: stones in the earth, and the grass hanging over the edge
-  const pebbles = new Path2D(); const lip = new Path2D();
-  const hang = (from: [number, number], to: [number, number], steps: number) => {
-    const at = (t: number): [number, number] => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-    lip.moveTo(from[0], from[1]); lip.lineTo(to[0], to[1]);
-    for (let step = steps; step > 0; step--) {
-      const [x, y] = at((step - 0.5) / steps);
-      lip.lineTo(x, y + 5 + ((step * 7) % 3));
-      const [ex, ey] = at((step - 1) / steps);
-      lip.lineTo(ex, ey + 2);
-    }
-    lip.closePath();
-    for (let step = 0; step < steps; step += 5) {
-      const [x, y] = at((step + 0.5) / steps);
-      const py = y + 15 + ((step * 5) % 7);
-      pebbles.moveTo(x + 4, py); pebbles.ellipse(x, py, 4, 2.5, 0, 0, Math.PI * 2);
-    }
-  };
-  hang(left, bottom, board.columns * 2);
-  hang(bottom, right, board.rows * 2);
   return {
-    tiles, light, dark, blades, bladesLit, flowers, sideLeft, sideRight, pebbles, lip,
+    tiles,
     outline: polygon([top, right, bottom, left]),
-    shadow: polygon([down(left, DEPTH), down(top, DEPTH), down(right, DEPTH), down(bottom, DEPTH + 18)]),
     center: [(left[0] + right[0]) / 2, (top[1] + bottom[1]) / 2] as [number, number],
   };
 }
@@ -180,19 +134,10 @@ function BattleBoardView(props: Props) {
         shade.addColorStop(0, "rgba(12,10,20,0.18)");
         shade.addColorStop(1, "rgba(12,10,20,0.6)");
         context.fillStyle = shade; context.fillRect(0, 0, board.width, board.height);
-        context.fillStyle = "rgba(0,0,0,0.4)"; context.fill(shapes.shadow);
-        context.fillStyle = COLORS.sideLeft; context.fill(shapes.sideLeft);
-        context.fillStyle = COLORS.sideRight; context.fill(shapes.sideRight);
-        context.fillStyle = COLORS.pebble; context.fill(shapes.pebbles);
         shapes.tiles.forEach((path, tone) => { context.fillStyle = COLORS.floor[tone]; context.fill(path); });
-        context.lineWidth = 1.5;
-        context.strokeStyle = COLORS.blade; context.stroke(shapes.blades);
-        context.strokeStyle = COLORS.bladeLit; context.stroke(shapes.bladesLit);
-        context.fillStyle = COLORS.flower; context.fill(shapes.flowers);
-        context.fillStyle = COLORS.lip; context.fill(shapes.lip);
+        context.lineWidth = 1;
+        context.strokeStyle = COLORS.grid; shapes.tiles.forEach((path) => context.stroke(path));
         context.lineWidth = 2;
-        context.strokeStyle = COLORS.light; context.stroke(shapes.light);
-        context.strokeStyle = COLORS.dark; context.stroke(shapes.dark);
         context.strokeStyle = COLORS.seam; context.stroke(shapes.outline);
       }
 
