@@ -71,12 +71,12 @@ function QuestLog() {
         </Dialog>
       )}
       {open && giveUp && (
-        <Dialog title={`Give up ${open.title}?`} onClose={() => setGiveUp(false)}
+        <Dialog title="Give up this quest?" onClose={() => setGiveUp(false)}
                 actions={<>
                   <Button kind="secondary" onClick={() => setGiveUp(false)}>Keep it</Button>
                   <Button disabled={busy} onClick={() => change(characters.dropQuest(character!.id, open.id))}>Give up</Button>
                 </>}>
-          <p>The quest is removed. To take it again, speak with the {open.giver}.</p>
+          <p>The quest will be removed. To take it again, speak with whoever gave it to you.</p>
           {error && <p className="error-text" role="alert">{error}</p>}
         </Dialog>
       )}
