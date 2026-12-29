@@ -24,6 +24,10 @@
   --gold-click: #ffd84a;
   --gold-fill: linear-gradient(90deg, #cfa84c, #ad8430);
   --on-gold: #1f1600;
+  /* the secondary colour, light blue: menus' headings, dividers, hover and secondary buttons */
+  --second: #6fbdee;
+  --second-soft: rgba(111, 189, 238, 0.22);
+  --second-text: #1f6391;
   --hp: #d1493f;
   --exp: #d4a017;
   --bar-bg: #e3e6ed;
@@ -62,6 +66,9 @@
   --accent: #c9a24a;
   --accent-soft: rgba(201, 162, 74, 0.13);
   --accent-line: rgba(201, 162, 74, 0.45);
+  --second: #7cc8f5;
+  --second-soft: rgba(124, 200, 245, 0.17);
+  --second-text: #9ad6fb;
   --hp: #e0625a;
   --exp: #f2c230;
   --bar-bg: #2a3042;
@@ -188,20 +195,21 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; width: 100%;
 .theme-corner:hover { color: var(--text); background: var(--hover); }
 
 /* the menus in gold: the game's accent colors the side bar, the windows' titles, the tabs and the pop ups */
-.sidebar { background: linear-gradient(180deg, var(--accent-soft), transparent 45%), var(--sidebar); border-right-color: var(--accent-line); }
-.side-character, .menu-button { border-color: var(--accent-line); background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface); }
-.side-section { border-top-color: var(--accent-line); }
-.side-heading { color: var(--gold-text); }
+.sidebar { background: linear-gradient(180deg, var(--accent-soft), transparent 35%, transparent 55%, var(--second-soft)), var(--sidebar); border-right-color: var(--second); }
+.side-character, .menu-button { border-color: var(--second); background: linear-gradient(135deg, var(--accent-soft), var(--second-soft)), var(--surface); }
+.side-section { border-top-color: var(--second); }
+.side-heading { color: var(--second-text); }
 .side-item .menu-icon, .menu-button, .side-close { color: var(--accent); }
-.side-item:hover:not(.disabled) { background: var(--accent-soft); }
+.side-item:hover:not(.disabled) { background: var(--second-soft); }
 .side-item.active, .side-item.active:hover { background: var(--gold-fill); color: var(--on-gold); font-weight: 600; }
 .side-item.active .menu-icon { color: var(--on-gold); }
 .side-item.active::after { display: none; }
 .side-item.disabled .menu-icon { color: inherit; }
-.ro-title { background: linear-gradient(90deg, var(--accent-soft), transparent), var(--surface-2); border-bottom-color: var(--accent-line); }
+.ro-title { background: linear-gradient(90deg, var(--accent-soft), var(--second-soft)), var(--surface-2); border-bottom-color: var(--second); }
 .ro-title h2 { color: var(--gold-text); }
 .ro-title h2 svg { color: var(--accent); }
 .tab.selected { background: var(--accent-soft); border-color: var(--accent-line); color: var(--gold-text); }
+.btn-secondary { border-color: var(--second); background: var(--second-soft); color: var(--second-text); }
 .dialog-title { color: var(--gold-text); }
 
 /* ---------- title pages ---------- */
@@ -637,14 +645,14 @@ button.quest-row:hover { background: var(--hover); }
 @media (prefers-reduced-motion: reduce) { .quest-mark { animation-duration: 1s !important; } }
 /* Wiki: the classes */
 .wiki-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.wiki-tabs button { cursor: pointer; font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: inherit; }
+.wiki-tabs button { cursor: pointer; font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--second); background: transparent; color: inherit; }
 .wiki-tabs button[aria-selected="true"] { background: var(--gold-fill); color: #fff; font-weight: 700; }
 .wiki-class h3, .wiki-class h4 { margin: 10px 0 8px; }
 .wiki-characters { display: flex; justify-content: center; gap: 40px; margin: 14px 0; }
 .wiki-characters figure { margin: 0; text-align: center; }
 .wiki-sprite { display: flex; align-items: flex-end; justify-content: center; min-width: 110px; height: 165px; }
 .wiki-skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.wiki-skills li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--accent); border-radius: 8px; }
+.wiki-skills li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--second); border-radius: 8px; }
 .wiki-skills img { width: 36px; height: 36px; image-rendering: pixelated; }
 .wiki-skills small { display: block; }
 .wiki-skills p { margin: 4px 0 0; }
