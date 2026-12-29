@@ -84,7 +84,7 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onN
       </div>
       {clicked && (() => {
         const [x, y] = tileToPixel(clicked.tile[0], clicked.tile[1], grid);
-        const width = Math.max(32, grid.tile_width * scale);
+        const width = Math.max(16, grid.tile_width * scale * 0.5);
         return <span key={clicked.at} className="map-click" aria-hidden
                      style={{ left: rect.left + x * scale, top: rect.top + y * scale, width, height: width / 2 }} />;
       })()}
