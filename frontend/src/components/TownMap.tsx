@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, Maximize, Minus, Plus } from "lucide-react";
+import { Eye, EyeOff, LocateFixed, Maximize, Minus, Plus } from "lucide-react";
 import type { Place } from "../types";
 import { assetUrl } from "../lib/format";
 import { placeIcon } from "../lib/places";
@@ -8,9 +8,12 @@ import * as zoomLib from "../lib/zoom";
 import type { MapRect } from "./MapWalkLayer";
 
 const PLACES_VISIBLE_MS = 5000;
+const CAMERA_EASE = 0.12; // share of the remaining distance the camera covers each frame
+const FOLLOW_KEY = "rcs_map_follow";
 
-/** Where the view centers when the map opens or its zoom is reset: a point of the image, as fractions (0-1) */
-export interface ViewCenter { at: () => [number, number] }
+/** What the view centers on (on opening, on reset and, if the player turns it on, while walking): a point of the image,
+ *  as fractions (0-1) */
+export interface ViewCenter { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
 export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corner, below, detail = 1, sea, children }: {
@@ -39,6 +42,45 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corn
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const [view, setView] = useState<zoomLib.View>(homeView);
+  // off unless the player turns it on; the choice is remembered. The camera then keeps the character in the middle
+  // while they walk, until the map is dragged away
+  const [follow, setFollow] = useState(() => localStorage.getItem(FOLLOW_KEY) === "on");
+  const chasing = useRef(false);
+  const focusRef = useRef(focus);
+  focusRef.current = focus;
+
+  useEffect(() => {
+    if (follow && focus?.moving) chasing.current = true;
+  }, [follow, focus?.moving]);
+
+  const toggleFollow = () => {
+    localStorage.setItem(FOLLOW_KEY, follow ? "off" : "on");
+    chasing.current = !follow; // turning it on brings the view to the character at once
+    setFollow(!follow);
+  };
+
+  useEffect(() => {
+    let frame = 0;
+    const step = () => {
+      frame = requestAnimationFrame(step);
+      const target = focusRef.current;
+      if (!target || !chasing.current) return;
+      const [x, y] = target.at();
+      setView((current) => {
+        const [zoom, cx, cy] = current;
+        const { width, height } = sizeRef.current;
+        const [, tx, ty] = zoomLib.clampView(zoom, x, y, width, height, detail);
+        if (Math.abs(tx - cx) + Math.abs(ty - cy) < 0.0005) {
+          if (!target.moving) chasing.current = false;
+          return current;
+        }
+        return zoomLib.clampView(zoom, cx + (tx - cx) * CAMERA_EASE, cy + (ty - cy) * CAMERA_EASE, width, height, detail);
+      });
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [detail]);
+
   // a new default zoom in Settings shows at once on the map behind the pop up
   const preferred = useMapZoom();
   const applied = useRef(preferred);
@@ -99,6 +141,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corn
   }
   const onClick = (event: React.MouseEvent) => {
     if (moved.current || (event.target as HTMLElement).closest("button, .town-controls, .map-actions")) return;
+    if (follow) chasing.current = true; // a new order brings a dragged camera back
     onTap?.(...toImage(event), touch.current);
   };
 
@@ -119,6 +162,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corn
         if (!moved.current && Math.abs(dx) + Math.abs(dy) < 3) return;
         if (!moved.current) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
         moved.current = true;
+        chasing.current = false;
         pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         setView((current) => zoomLib.pan(current, dx, dy, width, height, detail));
       }
@@ -175,6 +219,8 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corn
           <button className="round" title="Zoom out" onClick={() => zoomBy(1 / zoomLib.BUTTON_STEP, ...center)}><Minus size={18} /></button>
           <button className="round" title="Zoom in" onClick={() => zoomBy(zoomLib.BUTTON_STEP, ...center)}><Plus size={18} /></button>
           <button className="round" title="Reset zoom" onClick={() => setView(homeView())}><Maximize size={16} /></button>
+          {focus && <button className={`round ${follow ? "on" : ""}`} aria-pressed={follow} onClick={toggleFollow}
+            title="Keep the character centered while walking" aria-label="Keep the character centered while walking"><LocateFixed size={16} /></button>}
         </div>
         {below}
       </div>

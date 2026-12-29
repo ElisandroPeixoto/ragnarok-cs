@@ -312,6 +312,7 @@ input[type="text"], .creation input, .quantity-card input {
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 14px; background: var(--float); border: 1px solid var(--border-strong); font-size: 11px; cursor: pointer; }
 .zoom-buttons { display: flex; gap: 6px; }
 .round { width: 30px; height: 30px; border-radius: 50%; background: var(--float); border: 1px solid var(--border-strong); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.round.on { background: var(--gold-fill); border-color: var(--accent); color: var(--on-gold); }
 .map-portal { position: absolute; z-index: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .map-portal span { position: absolute; pointer-events: none; background-repeat: no-repeat; }
 .map-actions { position: absolute; right: 10px; bottom: 10px; z-index: 10001; display: flex; align-items: center; gap: 8px; cursor: default; }

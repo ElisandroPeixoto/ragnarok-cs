@@ -22,7 +22,7 @@ Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabu
 - Clique num tile livre para andar até ele. O mapa não marca o tile apontado nem mostra a grade ou o caminho; no toque, um toque já anda.
 - Andar até o tile de uma saída faz a viagem (ou entra no prédio). Os botões de rota, dentro do mapa abaixo do zoom, e o rótulo da saída fazem o mesmo: o personagem caminha até a saída e viaja.
 - Clicar num NPC leva o personagem até o lado dele e abre o que ele oferece (vender, navegar).
-- A câmera não segue o personagem: o mapa abre centrado nele e só o jogador move a visão (arrastar e zoom). O botão de redefinir o zoom volta a centrar no personagem.
+- O mapa abre centrado no personagem e, por padrão, só o jogador move a visão (arrastar e zoom). O botão de redefinir o zoom volta a centrar nele. O botão de **centralizar** (ao lado dos de zoom) faz a câmera acompanhar o personagem enquanto ele anda; arrastar o mapa a solta até o próximo comando de andar. A escolha fica salva no navegador (`rcs_map_follow`).
 - **Portais**: cada saída para outro mapa (inclusive a porta da Novice Academy) tem um portal animado (`components/WarpPortal.tsx`, `assets/effects/warp_portal/`). Clicar nele leva o personagem até lá e, ao chegar, ao outro mapa.
 - **Monstros no mapa** (`components/MapMonsters.tsx`): os [grupos sorteados pelo servidor](sistema-de-combate.md#grupos-de-monstros-no-mapa) (`GET /maps/{id}/spots`). Cada monstro passeia a até 3 tiles do lugar do grupo (os de IA `passive`, como a Pupa, ficam parados).
 - Andar levanta o personagem sentado. O botão **Sit**/**Stand** fica no canto inferior direito do mapa.

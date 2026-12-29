@@ -168,6 +168,7 @@ function MapScreen({ map }: { map: GameMap }) {
 
   const CAMERA_HEIGHT = 25; // the view centers on the body, a little above the feet
   const focus = map.grid ? {
+    moving: walker.walking,
     at: (): [number, number] => {
       const here = walker.pose();
       const [x, y] = tileToPixel(here.col, here.row, map.grid!);
