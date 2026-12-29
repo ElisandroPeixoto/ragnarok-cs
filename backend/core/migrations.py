@@ -57,8 +57,33 @@ def _set_monster_values(connection) -> None:
         connection.exec_driver_sql(f"UPDATE monsters SET attack = {attack} WHERE name = '{name}' AND attack = 4")
 
 
-# maps renamed after they were created (the ids stay): old name -> new name
+# maps renamed after they were created: old name -> new name
 RENAMED_MAPS = {"Training Clearing": "Training Field", "Training Clearing 2": "Training Field 2"}
+
+
+# map ids renamed to follow the maps' names (the id is what the game's address shows): old id -> new id
+RENAMED_MAP_IDS = {"training_grounds_1f": "novice_academy_1f", "training_clearing": "training_field",
+                   "training_clearing_2": "training_field_2"}
+MAP_REFERENCES = (("maps", "parent_map_id"), ("map_places", "map_id"), ("map_places", "target_map_id"), ("npcs", "map_id"),
+                  ("map_monsters", "map_id"), ("map_connections", "from_map_id"), ("map_connections", "to_map_id"),
+                  ("characters", "current_map_id"), ("battle_records", "map_id"))
+
+
+def _rename_map_ids(connection, inspector) -> None:
+    """A copy of the map takes the new id, everything that points to the old one moves to it, the old one goes
+    (the foreign keys hold at every step, as Postgres checks them)"""
+    if not inspector.has_table("maps"):
+        return
+    columns = [column["name"] for column in inspector.get_columns("maps") if column["name"] != "id"]
+    listed = ", ".join(columns)
+    for old, new in RENAMED_MAP_IDS.items():
+        if not connection.exec_driver_sql(f"SELECT 1 FROM maps WHERE id = '{old}'").first():
+            continue
+        connection.exec_driver_sql(f"INSERT INTO maps (id, {listed}) SELECT '{new}', {listed} FROM maps WHERE id = '{old}'")
+        for table, column in MAP_REFERENCES:
+            if inspector.has_table(table):
+                connection.exec_driver_sql(f"UPDATE {table} SET {column} = '{new}' WHERE {column} = '{old}'")
+        connection.exec_driver_sql(f"DELETE FROM maps WHERE id = '{old}'")
 
 
 def _rename_maps(connection, inspector) -> None:
@@ -74,6 +99,7 @@ def add_missing_columns(connection) -> None:
     """`connection` is a synchronous SQLAlchemy connection (use AsyncConnection.run_sync)"""
     inspector = inspect(connection)
     _rename_maps(connection, inspector)
+    _rename_map_ids(connection, inspector)
     for table, columns in ADDED_COLUMNS.items():
         if not inspector.has_table(table):
             continue

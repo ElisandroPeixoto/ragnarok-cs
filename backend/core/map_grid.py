@@ -10,9 +10,9 @@ TILE_WIDTH, TILE_HEIGHT = 48, 24
 
 # map id -> file in core/maps_data
 MAPS = {
-    "training_grounds_1f": "iz_ac01.json",
-    "training_clearing": "clareira.json",
-    "training_clearing_2": "clareira_2.json",
+    "novice_academy_1f": "iz_ac01.json",
+    "training_field": "clareira.json",
+    "training_field_2": "clareira_2.json",
     "novice_island": "novice_island.json",
     "izlude": "izlude.json",
 }

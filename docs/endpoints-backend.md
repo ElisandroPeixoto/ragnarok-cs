@@ -185,7 +185,7 @@ A batalha vive **na memória do servidor** (`core/battle_engine.py`, registro `B
 
 O corpo leva `character_id`, `map_id` e `spot_id` (o grupo escolhido no mapa); **409** `Those monsters are gone` se ele não existe mais.
 
-Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_clearing", "spot_id": "a1b2c3d4" }`. Erros: **404** (personagem, job ou mapa), **409** `Equip a weapon first` (nenhuma arma que a classe possa usar nas mãos), **409** `No HP left: sit down to recover first`, **422** (o personagem não está nesse mapa). O servidor usa os monstros do grupo escolhido, levanta o personagem, posiciona as unidades (o herói com o HP que tem) e devolve `{ "events": [], "state" }`.
+Status **201**. Corpo: `{ "character_id": 1, "map_id": "training_field", "spot_id": "a1b2c3d4" }`. Erros: **404** (personagem, job ou mapa), **409** `Equip a weapon first` (nenhuma arma que a classe possa usar nas mãos), **409** `No HP left: sit down to recover first`, **422** (o personagem não está nesse mapa). O servidor usa os monstros do grupo escolhido, levanta o personagem, posiciona as unidades (o herói com o HP que tem) e devolve `{ "events": [], "state" }`.
 
 `state` traz: `id`, `map_id`, `board` (geometria 10×10, tile 96×48, palco 1100×700), `units` (herói e monstros com `col`, `row`, `facing`, HP, AP, skills, `sheet`), `turn_order`, `current_unit`, `round`, `winner`, `turn_duration`, `time_left`, `skills`, `sheets` (JSON dos sprite sheets, só na resposta inicial), `log`, `background_image`, e, no turno do herói, `reachable` (tile → caminho) e `attack_tiles` (skill → tiles). Por isso o cliente não precisa de regra nenhuma para saber onde se pode andar ou atacar.
 

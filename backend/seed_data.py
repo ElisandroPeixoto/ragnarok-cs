@@ -173,7 +173,7 @@ MONSTERS = {
 FIRST_MAP = "novice_island"   # where new characters start (CharacterModel.current_map_id default)
 MAPS = {
     # inside maps drawn from the client's files (tools/render_ro_map.py)
-    "training_grounds_1f": {
+    "novice_academy_1f": {
         "name": "Novice Academy 1F", "level_range": "", "zone": "safe",
         "about": "The academy's ground floor: the auditorium, its pulpit and the cafeteria.",
         "town_image": "maps/iz_ac01.jpg",
@@ -186,7 +186,7 @@ MAPS = {
              "target": "novice_island", "direction": "South"},
             {"name": "Pulpit", "kind": "area", "icon": "square", "x": 0.462, "y": 0.19},
             {"name": "Training Field", "kind": "exit", "icon": "exit", "x": 0.466, "y": 0.163,
-             "target": "training_clearing", "direction": "North"},
+             "target": "training_field", "direction": "North"},
         ],
         "npcs": [
             ("Academy Vendor", "npcs/academy_vendor.gif", "Cafeteria", "Welcome! I buy whatever you carry.", "vendor"),
@@ -194,7 +194,7 @@ MAPS = {
             ("Hostess", "npcs/hostess.gif", "Reception", "Welcome Adventurer! Here is the beginning of a great journey."),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["novice_island", "training_clearing"],
+        "navigation": ["novice_island", "training_field"],
     },
     # the island around the academy, drawn by tools/render_scene.py; the Sailor waits by the boat
     "novice_island": {
@@ -205,13 +205,13 @@ MAPS = {
         "places": [
             {"name": "Port", "kind": "area", "icon": "port", "x": 0.5, "y": 0.775},
             {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.5,
-             "target": "training_grounds_1f", "direction": "North"},
+             "target": "novice_academy_1f", "direction": "North"},
         ],
         "npcs": [
             ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?", "sailor"),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds_1f"],
+        "navigation": ["novice_academy_1f"],
     },
     # the port city, drawn from the client's map files (tools/render_ro_map.py); reached by boat (core/ports.py)
     "izlude": {
@@ -229,7 +229,7 @@ MAPS = {
         "navigation": [],
     },
     # an outdoor scenery drawn by tools/render_scene.py: the hunting ground, reached from beside the Trainer
-    "training_clearing": {
+    "training_field": {
         "name": "Training Field", "level_range": "1 - 10", "zone": "hostile_passive",
         "about": "A clearing in the woods where novices test themselves.",
         "town_image": "maps/clareira.jpg",
@@ -237,30 +237,30 @@ MAPS = {
         "places": [
             {"name": "Training Post", "kind": "area", "icon": "square", "x": 0.57, "y": 0.6},
             {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
-             "target": "training_grounds_1f", "direction": "South"},
+             "target": "novice_academy_1f", "direction": "South"},
             {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.2,
-             "target": "training_clearing_2", "direction": "North"},
+             "target": "training_field_2", "direction": "North"},
         ],
         "npcs": [
             ("Trainer", "npcs/trainer.gif", "Training Post", "Show me what you have learned."),
         ],
         "monsters": [("Poring", 40), ("Pupa", 10), ("Lunatic", 30), ("Fabre", 20)],   # spawn chances, in percent
-        "navigation": ["training_grounds_1f", "training_clearing_2"],
+        "navigation": ["novice_academy_1f", "training_field_2"],
     },
     # the second hunting ground (tools/render_scene.py), reached from the first
-    "training_clearing_2": {
+    "training_field_2": {
         "name": "Training Field 2", "level_range": "1 - 10", "zone": "hostile_passive",
         "about": "An open field crossed by a dirt path.",
         "town_image": "maps/clareira_2.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Training Field", "kind": "exit", "icon": "exit", "x": 0.6, "y": 0.75,
-             "target": "training_clearing", "direction": "South"},
+             "target": "training_field", "direction": "South"},
         ],
         "npcs": [
         ],
         "monsters": [("Poring", 60), ("Wilow", 30), ("Picky", 10)],   # spawn chances, in percent
-        "navigation": ["training_clearing"],
+        "navigation": ["training_field"],
     },
 }
 
