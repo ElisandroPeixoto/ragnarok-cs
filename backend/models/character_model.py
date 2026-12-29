@@ -4,6 +4,7 @@ from core.rest import rested_hp
 from core.inventory_rules import is_usable_weapon
 from core.sprites import character_sheet, head_name
 from core import skills as skill_rules
+from core.quests import quest_log
 from sqlalchemy import JSON, Column, Float, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
 
@@ -33,7 +34,7 @@ class CharacterModel(DBBaseModel):
     # skill name -> level, only the learned ones (core/skills.py); the free points follow from the level
     skill_levels: dict = Column(JSON, nullable=False, default=dict)
     party: list = Column(JSON, nullable=False, default=list)   # ids of the companions (core/party.py)
-    quests: dict = Column(JSON, nullable=False, default=dict)   # quest id -> status (core/quests.py)
+    quests: dict = Column(JSON, nullable=False, default=dict)   # quest id -> where received, pinned (core/quests.py)
     max_sp: int = Column(Integer, nullable=False, default=10)
     gender: str = Column(String(10), nullable=False, default="male")
     hair: int = Column(Integer, nullable=False, default=1)           # the head sheet: <hair>_<gender>
@@ -43,6 +44,10 @@ class CharacterModel(DBBaseModel):
 
     # read only: the inventory rows are written and deleted on their own (endpoints/inventory.py)
     carried = relationship("CharacterItemModel", lazy="selectin", viewonly=True)
+
+    @property
+    def quest_log(self) -> list[dict]:
+        return quest_log(self.quests)
 
     @property
     def armed(self) -> bool:

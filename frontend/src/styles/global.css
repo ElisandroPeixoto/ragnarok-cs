@@ -623,3 +623,9 @@ input[type="text"], .creation input, .quantity-card input {
 .quest-row { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .quest-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .quest-status { color: var(--gold-text); font-size: 12px; font-weight: 700; }
+button.quest-row { width: 100%; text-align: left; background: var(--surface); cursor: pointer; font: inherit; color: inherit; }
+button.quest-row:hover { background: var(--hover); }
+.quest-row strong, .quest-map { display: inline-flex; align-items: center; gap: 4px; }
+/* the pinned quests, on the left of the map under the title and the minimap */
+.pinned-quests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 100%; }
+.pinned-quests a { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--accent-line); border-radius: var(--radius-sm); background: var(--float); color: var(--gold-text); padding: 3px 9px; font-size: 12px; font-weight: 700; text-decoration: none; box-shadow: var(--shadow); }

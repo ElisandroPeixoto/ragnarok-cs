@@ -3,14 +3,19 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.deps import get_session
 from core.dialogues import dialogue_for
-from core.quests import ACTIVE, quest_log
+from core.quests import entry_of, new_entry, quest_log
 from models.character_model import CharacterModel
+from schemas.character_schema import CharacterSchemaResponse
 
 router = APIRouter()
 
 
 class Talk(BaseModel):
     npc: str
+
+
+class Pin(BaseModel):
+    pinned: bool
 
 
 async def get_character(db: AsyncSession, character_id: int) -> CharacterModel:
@@ -40,12 +45,34 @@ async def post_dialogue_finish(character_id: int, talk: Talk, db: AsyncSession =
     character = await get_character(db, character_id)
     quest = heard(character, talk.npc)["quest"]
     if quest:
-        character.quests = {**(character.quests or {}), quest: ACTIVE}   # a new dict, so the column is saved
+        # a new dict, so the column is saved
+        character.quests = {**(character.quests or {}), quest: new_entry(character.current_map)}
         await db.commit()
-    return {"started": quest_log({quest: ACTIVE})[0] if quest else None}
+    return {"started": next((each for each in character.quest_log if each["id"] == quest), None),
+            "character": CharacterSchemaResponse.model_validate(character)}
 
 
-"""The character's quests"""
-@router.get("/{character_id}/quests", status_code=status.HTTP_200_OK)
-async def get_quests(character_id: int, db: AsyncSession = Depends(get_session)):
-    return quest_log((await get_character(db, character_id)).quests)
+def has_quest(character: CharacterModel, quest_id: str) -> None:
+    if quest_id not in (character.quests or {}):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="You do not have this quest")
+
+
+"""Pins a quest to the map screen, or takes it off"""
+@router.put("/{character_id}/quests/{quest_id}", response_model=CharacterSchemaResponse)
+async def put_quest(character_id: int, quest_id: str, pin: Pin, db: AsyncSession = Depends(get_session)):
+    character = await get_character(db, character_id)
+    has_quest(character, quest_id)
+    entry = {**entry_of(character.quests[quest_id]), "pinned": pin.pinned}
+    character.quests = {**character.quests, quest_id: entry}
+    await db.commit()
+    return character
+
+
+"""Gives a quest up: it is removed, and its NPC offers it again"""
+@router.delete("/{character_id}/quests/{quest_id}", response_model=CharacterSchemaResponse)
+async def delete_quest(character_id: int, quest_id: str, db: AsyncSession = Depends(get_session)):
+    character = await get_character(db, character_id)
+    has_quest(character, quest_id)
+    character.quests = {key: value for key, value in character.quests.items() if key != quest_id}
+    await db.commit()
+    return character

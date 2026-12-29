@@ -19,18 +19,24 @@ Hoje só a **Hostess** da Novice Academy 1F tem diálogo.
 
 ## Quests
 
-Ficam em `backend/core/quests.py`; as de cada personagem, em `characters.quests` (id → situação). A aba **Quests** da sidebar (`/quests`) as lista.
+Ficam em `backend/core/quests.py`; as de cada personagem, em `characters.quests` (id → `{map, pinned}`: o mapa onde foi recebida e se está fixada). Vêm no personagem, em `quest_log`.
 
-| id | Nome | Quem dá |
-|---|---|---|
-| `first_steps` | First Steps | Hostess |
+| id | Nome | Quem dá | O que pede |
+|---|---|---|---|
+| `first_steps` | First Steps | Hostess (Novice Academy 1F) | ir até o Trainer, no Pulpit |
 
-Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa: a quest fica "In progress".
+A aba **Quests** (`/quests`) mostra nome, "In progress", quem deu e o mapa. Clicar abre os detalhes, com:
+
+- **Pin / Unpin:** fixa a quest; o nome das fixadas aparece no lado esquerdo da tela do mapa, abaixo do título (e do minimapa), e leva à aba Quests.
+- **Give up:** pede confirmação e remove a quest. Para tê-la de novo é preciso falar com o NPC, que repete o diálogo completo.
+
+Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o Trainer ainda não tem diálogo.
 
 ## API
 
 | Rota | O que faz |
 |---|---|
 | `POST /api/v1/characters/{id}/dialogue` `{npc}` | devolve `{npc, art, pages, quest}` |
-| `POST /api/v1/characters/{id}/dialogue/finish` `{npc}` | fim do diálogo: inicia a quest (uma vez) e devolve `{started}` |
-| `GET /api/v1/characters/{id}/quests` | as quests do personagem |
+| `POST /api/v1/characters/{id}/dialogue/finish` `{npc}` | fim do diálogo: inicia a quest (uma vez) e devolve `{started, character}` |
+| `PUT /api/v1/characters/{id}/quests/{quest_id}` `{pinned}` | fixa ou solta; devolve o personagem |
+| `DELETE /api/v1/characters/{id}/quests/{quest_id}` | desiste; devolve o personagem |

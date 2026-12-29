@@ -43,6 +43,8 @@ export interface Character {
   skill_points: number;
   /** the companions' ids */
   party: number[];
+  /** the quests in progress */
+  quest_log: Quest[];
   zeny: number;
   current_map: string;
   current_map_id: string;
@@ -125,6 +127,10 @@ export interface Quest {
   giver: string;
   description: string;
   status: string;
+  /** where it was received */
+  map: string;
+  /** its title is shown on the map screen */
+  pinned: boolean;
 }
 
 /** What the monster's Details pop up shows */

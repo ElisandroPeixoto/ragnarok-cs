@@ -4,6 +4,7 @@ import { characters } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { Button } from "../components/ui";
 import { assetUrl } from "../lib/format";
+import { useSession } from "../state/session";
 import type { Dialogue } from "../types";
 
 /** Talking to an NPC: their art at the bottom of the screen and what they say beside it, a page at a time. Reaching the
@@ -11,6 +12,7 @@ import type { Dialogue } from "../types";
 export function NpcDialogue({ characterId, dialogue, onClose }: {
   characterId: number; dialogue: Dialogue; onClose: () => void;
 }) {
+  const { update } = useSession();
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,6 +27,7 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
     setError("");
     try {
       const reply = await characters.finishDialogue(characterId, dialogue.npc);
+      update(reply.character);
       if (reply.started) setStarted(reply.started.title);
       else onClose();
     } catch (e) {

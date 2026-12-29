@@ -19,8 +19,11 @@ export const characters = {
   /** What an NPC of the current map says now. */
   dialogue: (id: number, npc: string) => http.post<Dialogue>(`/characters/${id}/dialogue`, { npc }),
   /** The last page was reached: starts the dialogue's quest. */
-  finishDialogue: (id: number, npc: string) => http.post<{ started: Quest | null }>(`/characters/${id}/dialogue/finish`, { npc }),
-  quests: (id: number) => http.get<Quest[]>(`/characters/${id}/quests`),
+  finishDialogue: (id: number, npc: string) =>
+    http.post<{ started: Quest | null; character: Character }>(`/characters/${id}/dialogue/finish`, { npc }),
+  pinQuest: (id: number, questId: string, pinned: boolean) => http.put<Character>(`/characters/${id}/quests/${questId}`, { pinned }),
+  /** Gives the quest up; its NPC offers it again. */
+  dropQuest: (id: number, questId: string) => http.del<Character>(`/characters/${id}/quests/${questId}`),
   /** Moves to a map the current one leads to. */
   travel: (id: number, mapId: string) => http.post<Character>(`/characters/${id}/travel`, { map_id: mapId }),
 };

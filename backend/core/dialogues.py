@@ -6,18 +6,12 @@ DIALOGUES = {
         "art": "npcs/art/hostess.webp",
         "quest": "first_steps",
         "pages": [
-            "Welcome to the Novice Academy, {name}! I am the Hostess, and I receive every adventurer who arrives here.",
-            "Every great journey begins with small steps. At the Academy you can learn to fight before the world asks you to.",
-            "First, look at your Inventory. Your Novice Knife should be in your hand: without a weapon, you cannot hunt.",
-            "In the Cafeteria, the Academy Vendor buys whatever you bring back. At the Pulpit, north of here, you will find the Trainer.",
-            "Past the Pulpit lies the Training Field. Click a group of monsters there and choose Hunt to start your first battle.",
-            "If you get hurt, sit down and rest until you feel better. There is no shame in catching your breath.",
-            "Let this be your first quest: First Steps. You will find it in your Quests. Good luck, adventurer!",
+            "Welcome, {name}! It is a pleasure to have you at the Novice Academy.",
+            "This island is where every Novice begins their journey. All the adventurers you will meet out in the world once stood right where you are.",
+            "Take your time to get to know the place. When you feel ready, you will find the Trainer at the Pulpit, north of here.",
+            "Let this be your first step: go and speak with the Trainer. Good luck!",
         ],
-        "again": [
-            "Welcome back, {name}. The Training Field is north, past the Pulpit.",
-            "Keep your weapon in hand, and rest whenever you need to.",
-        ],
+        "again": ["Welcome back, {name}. The Trainer is at the Pulpit, north of here."],
     },
 }
 

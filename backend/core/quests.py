@@ -1,19 +1,30 @@
-"""The quests (docs/quests.md). A character's are kept in `characters.quests` (quest id -> status); they are started by
-an NPC's dialogue (core/dialogues.py). There are no objectives to track nor rewards yet."""
-
-ACTIVE = "active"
+"""The quests (docs/quests.md). A character's are kept in `characters.quests`: quest id -> {"map": where it was
+received, "pinned": shown on the map screen}. They are started by an NPC's dialogue (core/dialogues.py); giving one up
+removes it, so the NPC offers it again. There are no objectives to track nor rewards yet."""
 
 QUESTS = {
     "first_steps": {
         "title": "First Steps",
         "giver": "Hostess",
-        "description": "The Hostess welcomed you to the Novice Academy. Check that your Novice Knife is in your hand, "
-                       "meet the Trainer at the Pulpit and try your first hunt in the Training Field, north of it.",
+        "map": "Novice Academy 1F",   # where it is given
+        "description": "The Hostess welcomed you to the Novice Academy. Go to the Trainer, at the Pulpit of the "
+                       "Novice Academy 1F, north of the Hostess.",
     },
 }
 
 
+def new_entry(map_name: str) -> dict:
+    return {"map": map_name, "pinned": False}
+
+
+def entry_of(value) -> dict:
+    """A quest saved by the first version is just its status, a text"""
+    return value if isinstance(value, dict) else {}
+
+
 def quest_log(started: dict) -> list[dict]:
-    """A character's quests as the screen lists them"""
-    return [{"id": quest_id, **QUESTS[quest_id], "status": status}
-            for quest_id, status in (started or {}).items() if quest_id in QUESTS]
+    """A character's quests as the screens list them"""
+    return [{"id": quest_id, **QUESTS[quest_id], "status": "active",
+             "map": entry_of(value).get("map") or QUESTS[quest_id]["map"],
+             "pinned": bool(entry_of(value).get("pinned"))}
+            for quest_id, value in (started or {}).items() if quest_id in QUESTS]

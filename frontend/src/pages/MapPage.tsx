@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
-import { ArrowUpRight, Compass, Building2, Info, PawPrint, ShieldCheck } from "lucide-react";
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { ArrowUpRight, Compass, Building2, Info, PawPrint, Pin, ShieldCheck } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
@@ -41,6 +41,19 @@ function TitleCard({ map }: { map: GameMap }) {
       {level && <div>Recommended Level: {level}</div>}
       {map.parent_map && <div className="parent"><Building2 size={12} /> {map.parent_map.name}</div>}
     </header>
+  );
+}
+
+/** The titles of the pinned quests, on the left side of the map */
+function PinnedQuests() {
+  const pinned = useSession().character!.quest_log.filter((quest) => quest.pinned);
+  if (!pinned.length) return null;
+  return (
+    <ul className="pinned-quests" aria-label="Pinned quests">
+      {pinned.map((quest) => (
+        <li key={quest.id}><Link to="/quests"><Pin size={12} aria-hidden /> {quest.title}</Link></li>
+      ))}
+    </ul>
   );
 }
 
@@ -282,7 +295,7 @@ function MapScreen({ map }: { map: GameMap }) {
           <div className="map-left">
             {indoor
               ? <div className="indoor-picture">{map.town_image
-                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="map-head"><TitleCard map={map} /></div><div className="town-controls">{routeList}</div>{actions}</div>
+                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="map-head"><TitleCard map={map} /><PinnedQuests /></div><div className="town-controls">{routeList}</div>{actions}</div>
               : <TownMap image={map.grid?.water?.over ?? map.town_image}
                          sea={map.grid?.water ? { image: map.grid.water.animation, tile: map.grid.water.tile / map.grid.width } : undefined}
                          places={places} isSelected={isSelected} onPlace={onPlace} focus={focus} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
@@ -290,6 +303,7 @@ function MapScreen({ map }: { map: GameMap }) {
                            <div className="map-head" onPointerDown={(event) => event.stopPropagation()}>
                              <TitleCard map={map} />
                              {map.grid?.minimap && <MiniMap grid={map.grid} walker={walker} />}
+                             <PinnedQuests />
                            </div>
                            {actions}
                          </>}

@@ -1,44 +1,85 @@
-import { useEffect, useState } from "react";
-import { ScrollText } from "lucide-react";
+import { useState } from "react";
+import { MapPin, Pin, PinOff, ScrollText } from "lucide-react";
 import { characters } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
 import { RequireCharacter } from "../components/RequireCharacter";
-import { Spinner, Window } from "../components/ui";
+import { Button, Dialog, Window } from "../components/ui";
 import { useSession } from "../state/session";
-import type { Quest } from "../types";
+import type { Character } from "../types";
 
+/** The quests in progress: choosing one opens its details, where it can be pinned to the map or given up */
 function QuestLog() {
-  const characterId = useSession().character!.id;
-  const [quests, setQuests] = useState<Quest[] | null>(null);
+  const { character, update } = useSession();
+  const [openId, setOpenId] = useState("");
+  const [giveUp, setGiveUp] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const quests = character!.quest_log;
+  const open = quests.find((quest) => quest.id === openId);
 
-  useEffect(() => {
-    characters.quests(characterId).then(setQuests)
-      .catch((e) => setError(e instanceof ApiError ? e.detail : "Could not load the quests."));
-  }, [characterId]);
+  const close = () => {
+    setOpenId("");
+    setGiveUp(false);
+    setError("");
+  };
+  const change = async (request: Promise<Character>) => {
+    setBusy(true);
+    setError("");
+    try {
+      update(await request);
+      if (giveUp) close();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Could not change the quest.");
+    }
+    setBusy(false);
+  };
 
   return (
     <GameLayout>
       <div className="page-content quests-page">
         <Window title="Quests" icon={ScrollText}>
-          {error && <p className="error-text" role="alert">{error}</p>}
-          {!quests && !error && <Spinner />}
-          {quests && !quests.length && <p className="muted">No quests yet.</p>}
+          {!quests.length && <p className="muted">No quests yet.</p>}
           <ul className="quest-rows">
-            {quests?.map((quest) => (
-              <li key={quest.id} className="quest-row">
-                <div className="quest-head">
-                  <strong>{quest.title}</strong>
-                  <span className="quest-status">In progress</span>
-                </div>
-                <p>{quest.description}</p>
-                <small className="muted">Given by the {quest.giver}</small>
+            {quests.map((quest) => (
+              <li key={quest.id}>
+                <button type="button" className="quest-row" onClick={() => setOpenId(quest.id)}>
+                  <span className="quest-head">
+                    <strong>{quest.pinned && <Pin size={14} aria-label="Pinned" />} {quest.title}</strong>
+                    <span className="quest-status">In progress</span>
+                  </span>
+                  <small className="muted">Given by: {quest.giver}</small>
+                  <small className="muted quest-map"><MapPin size={12} aria-hidden /> {quest.map}</small>
+                </button>
               </li>
             ))}
           </ul>
         </Window>
       </div>
+      {open && !giveUp && (
+        <Dialog title={open.title} onClose={close}
+                actions={<>
+                  <Button kind="secondary" disabled={busy} onClick={() => change(characters.pinQuest(character!.id, open.id, !open.pinned))}>
+                    {open.pinned ? <><PinOff size={14} /> Unpin</> : <><Pin size={14} /> Pin</>}
+                  </Button>
+                  <Button kind="secondary" disabled={busy} onClick={() => setGiveUp(true)}>Give up</Button>
+                  <Button onClick={close}>Close</Button>
+                </>}>
+          <p>{open.description}</p>
+          <small className="muted">In progress · Given by: {open.giver} · {open.map}</small>
+          {error && <p className="error-text" role="alert">{error}</p>}
+        </Dialog>
+      )}
+      {open && giveUp && (
+        <Dialog title={`Give up ${open.title}?`} onClose={() => setGiveUp(false)}
+                actions={<>
+                  <Button kind="secondary" onClick={() => setGiveUp(false)}>Keep it</Button>
+                  <Button disabled={busy} onClick={() => change(characters.dropQuest(character!.id, open.id))}>Give up</Button>
+                </>}>
+          <p>The quest is removed. To take it again, speak with the {open.giver}.</p>
+          {error && <p className="error-text" role="alert">{error}</p>}
+        </Dialog>
+      )}
     </GameLayout>
   );
 }
