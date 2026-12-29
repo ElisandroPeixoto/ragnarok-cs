@@ -10,7 +10,7 @@ A tela **Inventory** (`/inventory`) mostra o que o personagem carrega. Abre pelo
 
 | Lado esquerdo | Lado direito |
 |---|---|
-| Head (`head`) | Robe (`garment`, capa) |
+| Head (`head`) | Face (`garment`) |
 | Body (`armor`) | Shoes (`shoes`) |
 | R-Hand (`right_hand`) | L-Hand (`left_hand`) |
 | Accessory (`accessory_1`) | Accessory (`accessory_2`) |
