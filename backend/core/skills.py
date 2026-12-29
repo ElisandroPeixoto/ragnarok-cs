@@ -92,6 +92,10 @@ def describe(name: str, base_damage: int, level: int) -> str:
     return f"{text}, freezes" if name == FREEZE else text
 
 # the catalogue entries (seed_data.py and core/classes.py use them)
+BASIC_ATTACK = {"ap_cost": 2, "damage": 100, "range": 1, "icon": "skills/Basic Attack.png",
+    "description": "A plain strike with whatever the adventurer holds. Hits one enemy on the next tile."}
+
+
 SWORDMAN_SKILLS = {
     "Bash": {"ap_cost": 3, "damage": 200, "range": 1, "icon": "skills/Bash.png",
         "description": "A crushing blow on one enemy on the next tile."},

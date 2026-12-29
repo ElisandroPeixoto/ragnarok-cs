@@ -635,3 +635,16 @@ button.quest-row:hover { background: var(--hover); }
 @keyframes quest-mark { from { background-position: 0 0; } to { background-position: -1640px 0; } }
 /* a game sprite, like the portals and monsters: it plays with reduced motion too (the rule above would freeze it) */
 @media (prefers-reduced-motion: reduce) { .quest-mark { animation-duration: 1s !important; } }
+/* Wiki: the classes */
+.wiki-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.wiki-tabs button { cursor: pointer; font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: inherit; }
+.wiki-tabs button[aria-selected="true"] { background: var(--gold-fill); color: #fff; font-weight: 700; }
+.wiki-class h3, .wiki-class h4 { margin: 10px 0 8px; }
+.wiki-characters { display: flex; justify-content: center; gap: 40px; margin: 14px 0; }
+.wiki-characters figure { margin: 0; text-align: center; }
+.wiki-sprite { display: flex; align-items: flex-end; justify-content: center; min-width: 110px; height: 165px; }
+.wiki-skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wiki-skills li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--accent); border-radius: 8px; }
+.wiki-skills img { width: 36px; height: 36px; image-rendering: pixelated; }
+.wiki-skills small { display: block; }
+.wiki-skills p { margin: 4px 0 0; }

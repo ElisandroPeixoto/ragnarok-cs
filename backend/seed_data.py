@@ -21,7 +21,7 @@ from models.monster_drop_model import MonsterDropModel
 from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from core.starter import STARTERS
 from core.classes import FIRST_CLASSES
-from core.skills import MAGE_SKILLS, SWORDMAN_SKILLS
+from core.skills import BASIC_ATTACK, MAGE_SKILLS, SWORDMAN_SKILLS
 from core.inventory_rules import can_hold, free_bag_slot
 from core.level_progression import MAX_EXP, level_for_exp
 from core.migrations import add_missing_columns
@@ -34,8 +34,7 @@ THIS FILE IS ONLY TO INSERT NEW DATA ON THE DATABASE, STILL THERE IS NO ADMIN IN
 
 SKILLS = {
     # "damage" is a percent of the attacker's attack (docs/atributos.md)
-    "Basic Attack": {"ap_cost": 2, "damage": 100, "range": 1, "icon": "skills/Basic Attack.png",
-        "description": "A plain strike with whatever the adventurer holds. Hits one enemy on the next tile."},
+    "Basic Attack": BASIC_ATTACK,
     **SWORDMAN_SKILLS,   # core/skills.py
     **MAGE_SKILLS,
 }

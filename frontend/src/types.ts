@@ -6,6 +6,13 @@ export interface Appearance {
   genders: { id: Gender; hairs: { hair: number; head: string; sheet: string }[] }[];
 }
 
+export interface WikiClass {
+  name: string;
+  description: string;
+  skills: { name: string; icon: string; description: string; ap_cost: number; range: number; passive: boolean }[];
+  characters: { gender: Gender; sheet: string }[];
+}
+
 export type AttributeId = "str" | "agi" | "vit" | "int" | "dex" | "luk";
 export type Attributes = Record<AttributeId, number>;
 

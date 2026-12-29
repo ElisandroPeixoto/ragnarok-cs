@@ -29,7 +29,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { icon: "castle", label: "Instances" },
   ] },
   { title: "Game", items: [
-    { icon: "menuBook", label: "Wiki" },
+    { icon: "menuBook", label: "Wiki", to: "/wiki" },
     { icon: "switchAccount", label: "Change Character", to: "/characters" },
   ] },
 ];

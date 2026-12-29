@@ -2,6 +2,7 @@
 from fastapi import APIRouter
 from core.inventory_rules import BAG_ROWS, BAG_COLUMNS, TAB_SIZE, TABS, EQUIP_SLOTS
 from core.sprites import GENDERS, character_sheet, head_name, list_heads
+from core import wiki
 
 router = APIRouter()
 
@@ -15,6 +16,12 @@ async def get_appearance():
     return {"genders": [{"id": gender, "hairs": [
         {"hair": hair, "head": head_name(hair, gender), "sheet": character_sheet(STARTING_SHEET, gender, hair)}
         for hair in list_heads(gender)]} for gender in GENDERS]}
+
+
+"""The Wiki's classes (core/wiki.py)"""
+@router.get("/wiki")
+async def get_wiki():
+    return {"classes": wiki.classes()}
 
 
 """The bag's size and tabs (docs/inventario.md) and the equipment slots"""
