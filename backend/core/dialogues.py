@@ -8,6 +8,8 @@ DIALOGUES = {
         "pages": [
             "Welcome, {name}! It is a pleasure to have you at the Novice Academy.",
             "This island is where every Novice begins their journey. All the adventurers you will meet out in the world once stood right where you are.",
+            "The Academy stands here on the island to prepare young apprentices for what lies beyond its shores.",
+            "Great warriors of Rune-Midgard have passed through these halls. Who knows? One day your name may be told among theirs.",
             "Take your time to get to know the place. When you feel ready, you will find the Trainer at the Pulpit, north of here.",
             "Let this be your first step: go and speak with the Trainer. Good luck!",
         ],
