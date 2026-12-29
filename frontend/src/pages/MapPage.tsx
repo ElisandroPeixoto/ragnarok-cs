@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { ArrowUpRight, Compass, Building2, Info, PawPrint, Pin, ShieldCheck } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
@@ -16,6 +16,7 @@ import { BattleResultDialog } from "../dialogs/BattleResultDialog";
 import { MonsterDetailsDialog } from "../dialogs/MonsterDetailsDialog";
 import { NpcDialogue } from "../dialogs/NpcDialogue";
 import { PortDialog } from "../dialogs/PortDialog";
+import { QuestDialog } from "../dialogs/QuestDialog";
 import { TradeDialog } from "../dialogs/TradeDialog";
 import { assetUrl } from "../lib/format";
 import { buildRoutes, type Route } from "../lib/places";
@@ -45,13 +46,13 @@ function TitleCard({ map }: { map: GameMap }) {
 }
 
 /** The titles of the pinned quests, on the left side of the map */
-function PinnedQuests() {
+function PinnedQuests({ onOpen }: { onOpen: (questId: string) => void }) {
   const pinned = useSession().character!.quest_log.filter((quest) => quest.pinned);
   if (!pinned.length) return null;
   return (
     <ul className="pinned-quests" aria-label="Pinned quests">
       {pinned.map((quest) => (
-        <li key={quest.id}><Link to="/quests"><Pin size={12} aria-hidden /> {quest.title}</Link></li>
+        <li key={quest.id}><button type="button" onClick={() => onOpen(quest.id)}><Pin size={12} aria-hidden /> {quest.title}</button></li>
       ))}
     </ul>
   );
@@ -126,6 +127,8 @@ function MapScreen({ map }: { map: GameMap }) {
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const [questId, setQuestId] = useState("");
+  const quest = character!.quest_log.find((each) => each.id === questId);
   const [error, setError] = useState("");
 
   const indoor = !!map.parent_map;
@@ -295,7 +298,7 @@ function MapScreen({ map }: { map: GameMap }) {
           <div className="map-left">
             {indoor
               ? <div className="indoor-picture">{map.town_image
-                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="map-head"><TitleCard map={map} /><PinnedQuests /></div><div className="town-controls">{routeList}</div>{actions}</div>
+                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="map-head"><TitleCard map={map} /><PinnedQuests onOpen={setQuestId} /></div><div className="town-controls">{routeList}</div>{actions}</div>
               : <TownMap image={map.grid?.water?.over ?? map.town_image}
                          sea={map.grid?.water ? { image: map.grid.water.animation, tile: map.grid.water.tile / map.grid.width } : undefined}
                          places={places} isSelected={isSelected} onPlace={onPlace} focus={focus} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
@@ -303,7 +306,7 @@ function MapScreen({ map }: { map: GameMap }) {
                            <div className="map-head" onPointerDown={(event) => event.stopPropagation()}>
                              <TitleCard map={map} />
                              {map.grid?.minimap && <MiniMap grid={map.grid} walker={walker} />}
-                             <PinnedQuests />
+                             <PinnedQuests onOpen={setQuestId} />
                            </div>
                            {actions}
                          </>}
@@ -349,6 +352,7 @@ function MapScreen({ map }: { map: GameMap }) {
       {monsterDetails && <MonsterDetailsDialog monster={monsterDetails} onClose={() => setMonsterDetails(null)} />}
       {vendor && <TradeDialog vendor={vendor} character={character!} onClose={() => setVendor(null)}
                               onSold={(updated) => { update(updated); setVendor(null); }} />}
+      {quest && <QuestDialog quest={quest} onClose={() => setQuestId("")} />}
       {dialogue && <NpcDialogue characterId={characterId} dialogue={dialogue} onClose={() => setDialogue(null)} />}
       {sailor && <PortDialog sailor={sailor} character={character!} onClose={() => setSailor(null)}
                              onSailed={(updated) => { update(updated); setSailor(null); navigate(`/map/${updated.current_map_id}`, { replace: true }); }} />}

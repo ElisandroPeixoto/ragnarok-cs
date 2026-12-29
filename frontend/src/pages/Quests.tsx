@@ -1,39 +1,16 @@
 import { useState } from "react";
-import { MapPin, Pin, PinOff, ScrollText } from "lucide-react";
-import { characters } from "../api/endpoints";
-import { ApiError } from "../api/client";
+import { MapPin, Pin, ScrollText } from "lucide-react";
 import { GameLayout } from "../components/Layout";
 import { RequireCharacter } from "../components/RequireCharacter";
-import { Button, Dialog, Window } from "../components/ui";
+import { Window } from "../components/ui";
+import { QuestDialog } from "../dialogs/QuestDialog";
 import { useSession } from "../state/session";
-import type { Character } from "../types";
 
-/** The quests in progress: choosing one opens its details, where it can be pinned to the map or given up */
+/** The quests in progress: choosing one opens its details */
 function QuestLog() {
-  const { character, update } = useSession();
+  const quests = useSession().character!.quest_log;
   const [openId, setOpenId] = useState("");
-  const [giveUp, setGiveUp] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const quests = character!.quest_log;
   const open = quests.find((quest) => quest.id === openId);
-
-  const close = () => {
-    setOpenId("");
-    setGiveUp(false);
-    setError("");
-  };
-  const change = async (request: Promise<Character>) => {
-    setBusy(true);
-    setError("");
-    try {
-      update(await request);
-      if (giveUp) close();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.detail : "Could not change the quest.");
-    }
-    setBusy(false);
-  };
 
   return (
     <GameLayout>
@@ -56,30 +33,7 @@ function QuestLog() {
           </ul>
         </Window>
       </div>
-      {open && !giveUp && (
-        <Dialog title={open.title} onClose={close}
-                actions={<>
-                  <Button kind="secondary" disabled={busy} onClick={() => change(characters.pinQuest(character!.id, open.id, !open.pinned))}>
-                    {open.pinned ? <><PinOff size={14} /> Unpin</> : <><Pin size={14} /> Pin</>}
-                  </Button>
-                  <Button kind="secondary" disabled={busy} onClick={() => setGiveUp(true)}>Give up</Button>
-                  <Button onClick={close}>Close</Button>
-                </>}>
-          <p>{open.description}</p>
-          <small className="muted">In progress · Given by: {open.giver} · {open.map}</small>
-          {error && <p className="error-text" role="alert">{error}</p>}
-        </Dialog>
-      )}
-      {open && giveUp && (
-        <Dialog title="Give up this quest?" onClose={() => setGiveUp(false)}
-                actions={<>
-                  <Button kind="secondary" onClick={() => setGiveUp(false)}>Keep it</Button>
-                  <Button disabled={busy} onClick={() => change(characters.dropQuest(character!.id, open.id))}>Give up</Button>
-                </>}>
-          <p>The quest will be removed. To take it again, speak with whoever gave it to you.</p>
-          {error && <p className="error-text" role="alert">{error}</p>}
-        </Dialog>
-      )}
+      {open && <QuestDialog quest={open} onClose={() => setOpenId("")} />}
     </GameLayout>
   );
 }
