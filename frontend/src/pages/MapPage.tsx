@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { ArrowUpRight, Compass, Building2, Info, PawPrint, ShieldCheck } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
@@ -94,7 +94,7 @@ function RouteList({ routes, selected, onTravel }: {
 
 function MapScreen({ map }: { map: GameMap }) {
   const navigate = useNavigate();
-  const { character, update, pendingResult, setResult: setPendingResult } = useSession();
+  const { character, select, update, pendingResult, setResult: setPendingResult } = useSession();
   const places = map.places;
   const routes = buildRoutes(map);
   const [routeKey, setRouteKey] = useState<string | number | null>(null);
@@ -141,8 +141,10 @@ function MapScreen({ map }: { map: GameMap }) {
     if (tile && !(await walkTo(tile))) return; // another order replaced the walk
     try {
       update(await characters.travel(characterId, route.mapId));
-      navigate(`/map/${route.mapId}`);
+      navigate(`/map/${route.mapId}`, { replace: true });   // the map left behind is not a place to go back to
     } catch (e) {
+      // the character is not where this screen shows it: back to the character selection
+      if (e instanceof ApiError && e.detail.startsWith("There is no way")) return select(null);
       setError(e instanceof ApiError ? e.detail : "Could not travel.");
     }
   };
@@ -322,13 +324,18 @@ function MapScreen({ map }: { map: GameMap }) {
       {vendor && <TradeDialog vendor={vendor} character={character!} onClose={() => setVendor(null)}
                               onSold={(updated) => { update(updated); setVendor(null); }} />}
       {sailor && <PortDialog sailor={sailor} character={character!} onClose={() => setSailor(null)}
-                             onSailed={(updated) => { update(updated); setSailor(null); navigate(`/map/${updated.current_map_id}`); }} />}
+                             onSailed={(updated) => { update(updated); setSailor(null); navigate(`/map/${updated.current_map_id}`, { replace: true }); }} />}
     </GameLayout>
   );
 }
 
 function MapLoader() {
   const { mapId = "" } = useParams();
+  const { character, select, update } = useSession();
+  const characterId = character!.id;
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
   const [map, setMap] = useState<GameMap | null>(null);
   const [missing, setMissing] = useState(false);
 
@@ -336,11 +343,29 @@ function MapLoader() {
     const controller = new AbortController();
     setMap(null);
     setMissing(false);
-    maps.get(mapId, controller.signal).then(setMap).catch((e) => {
+    const load = async () => {
+      // only the server says where the character is: the address bar never moves it
+      const fresh = await characters.get(characterId);
+      if (controller.signal.aborted) return;
+      if (fresh.current_map_id !== mapId) {
+        // the browser's Back inside the game shows the current map; a typed or changed address logs the character off
+        if (navigationType === "POP" && key !== "default") {
+          update(fresh);
+          navigate(`/map/${fresh.current_map_id}`, { replace: true });
+        } else {
+          select(null);   // RequireCharacter then shows the character selection
+        }
+        return;
+      }
+      update(fresh);
+      const loaded = await maps.get(mapId, controller.signal);
+      if (!controller.signal.aborted) setMap(loaded);
+    };
+    load().catch((e) => {
       if (!(e instanceof DOMException)) setMissing(true);
     });
     return () => controller.abort();
-  }, [mapId]);
+  }, [mapId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (missing) return <Centered><p>Map '{mapId}' not found</p></Centered>;
   if (!map) return <Centered><Spinner /></Centered>;

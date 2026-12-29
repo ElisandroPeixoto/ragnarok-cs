@@ -27,6 +27,7 @@ Nos mapas com imagem, o personagem anda por **tiles** isométricos, como no tabu
 - **Portais**: cada saída para outro mapa (inclusive a porta da Academia) tem um portal animado (`components/WarpPortal.tsx`, `assets/effects/warp_portal/`). Clicar nele leva o personagem até lá e, ao chegar, ao outro mapa.
 - **Monstros no mapa** (`components/MapMonsters.tsx`): os [grupos sorteados pelo servidor](sistema-de-combate.md#grupos-de-monstros-no-mapa) (`GET /maps/{id}/spots`). Cada monstro passeia a até 3 tiles do lugar do grupo (os de IA `passive`, como a Pupa, ficam parados).
 - Andar levanta o personagem sentado. O botão **Sit**/**Stand** fica no canto inferior direito do mapa.
+- **A URL não move o personagem:** ao abrir `/map/<id>`, a tela pergunta ao servidor onde ele está. Se o endereço foi digitado ou alterado para outro mapa, o personagem é deslogado e volta à seleção de personagem (o mesmo se uma viagem for recusada com *There is no way…*). O botão Voltar dentro do jogo apenas mostra o mapa atual.
 - A posição dentro do mapa é só visual e fica no navegador (`localStorage` `rcs_map_pos_<id>`); o servidor guarda apenas o mapa. Ao chegar num mapa, o personagem aparece na saída que leva de volta ao anterior.
 - Prédios não têm imagem de mapa e continuam sem caminhada.
 
