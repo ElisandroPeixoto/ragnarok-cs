@@ -8,6 +8,7 @@ import { SitButton } from "../components/SitButton";
 import { TownMap } from "../components/TownMap";
 import { MiniMap } from "../components/MiniMap";
 import { MapWalkLayer } from "../components/MapWalkLayer";
+import { useArrowKeys } from "../components/useArrowKeys";
 import { useWalker } from "../components/useWalker";
 import { Button, Centered, Dialog, Spinner, Window } from "../components/ui";
 import { RequireCharacter } from "../components/RequireCharacter";
@@ -185,6 +186,24 @@ function MapScreen({ map }: { map: GameMap }) {
     setClicked({ tile, at: performance.now() });
     goTo(tile);
   };
+
+  // the arrow keys walk a step at a time; a way out is gone through, as when it is clicked
+  useArrowKeys(async ([dc, dr]) => {
+    if (!map.grid) return false;
+    const here = walker.pose();
+    const [col, row] = [Math.round(here.col), Math.round(here.row)];
+    // against a wall on a diagonal or straight step: slide along it if one of its halves is free
+    const next = ([[dc, dr], [dc, 0], [0, dr]] as Tile[])
+      .map(([c, r]): Tile => [col + c, row + r])
+      .find(([c, r]) => (c !== col || r !== row) && walker.free.has(`${c},${r}`));
+    if (!next) return false;
+    setSpotId(null);
+    if (routeAt(next)?.mapId) {
+      goTo(next);
+      return false;
+    }
+    return walkTo(next);
+  });
 
   /** Walks up to the NPC and then does what it offers. */
   const visit = async (npc: Npc) => {

@@ -57,9 +57,23 @@ def _set_monster_values(connection) -> None:
         connection.exec_driver_sql(f"UPDATE monsters SET attack = {attack} WHERE name = '{name}' AND attack = 4")
 
 
+# maps renamed after they were created (the ids stay): old name -> new name
+RENAMED_MAPS = {"Training Clearing": "Training Field", "Training Clearing 2": "Training Field 2"}
+
+
+def _rename_maps(connection, inspector) -> None:
+    """The name is also copied to the exits' labels, the characters and the battle history"""
+    for table, column in (("maps", "name"), ("map_places", "name"), ("characters", "current_map"),
+                          ("battle_records", "map_name")):
+        if inspector.has_table(table):
+            for old, new in RENAMED_MAPS.items():
+                connection.exec_driver_sql(f"UPDATE {table} SET {column} = '{new}' WHERE {column} = '{old}'")
+
+
 def add_missing_columns(connection) -> None:
     """`connection` is a synchronous SQLAlchemy connection (use AsyncConnection.run_sync)"""
     inspector = inspect(connection)
+    _rename_maps(connection, inspector)
     for table, columns in ADDED_COLUMNS.items():
         if not inspector.has_table(table):
             continue

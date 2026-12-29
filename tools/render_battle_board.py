@@ -1,4 +1,4 @@
-"""Draws the battle board's background from the Training Clearing's scenery: its grass, with a few of its trees
+"""Draws the battle board's background from the Training Field's scenery: its grass, with a few of its trees
 placed around the grid (the board itself stays open).
 
     python tools/render_battle_board.py <scene folder> --image assets/battle_boards/<name>.jpg

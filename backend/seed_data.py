@@ -203,7 +203,7 @@ MAPS = {
              "target": "training_grounds",
              "direction": "South"},
             {"name": "Pulpit", "kind": "area", "icon": "square", "x": 0.462, "y": 0.19},
-            {"name": "Training Clearing", "kind": "exit", "icon": "exit", "x": 0.466, "y": 0.163,
+            {"name": "Training Field", "kind": "exit", "icon": "exit", "x": 0.466, "y": 0.163,
              "target": "training_clearing", "direction": "North"},
         ],
         "npcs": [
@@ -251,7 +251,7 @@ MAPS = {
     },
     # an outdoor scenery drawn by tools/render_scene.py: the hunting ground, reached from beside the Trainer
     "training_clearing": {
-        "name": "Training Clearing", "level_range": "1 - 10", "zone": "hostile_passive",
+        "name": "Training Field", "level_range": "1 - 10", "zone": "hostile_passive",
         "about": "A clearing in the woods where novices test themselves.",
         "town_image": "maps/clareira.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
@@ -259,7 +259,7 @@ MAPS = {
             {"name": "Training Post", "kind": "area", "icon": "square", "x": 0.57, "y": 0.6},
             {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.68,
              "target": "training_grounds_1f", "direction": "South"},
-            {"name": "Training Clearing 2", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.2,
+            {"name": "Training Field 2", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.2,
              "target": "training_clearing_2", "direction": "North"},
         ],
         "npcs": [
@@ -270,12 +270,12 @@ MAPS = {
     },
     # the second hunting ground (tools/render_scene.py), reached from the first
     "training_clearing_2": {
-        "name": "Training Clearing 2", "level_range": "1 - 10", "zone": "hostile_passive",
+        "name": "Training Field 2", "level_range": "1 - 10", "zone": "hostile_passive",
         "about": "An open field crossed by a dirt path.",
         "town_image": "maps/clareira_2.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Training Clearing", "kind": "exit", "icon": "exit", "x": 0.6, "y": 0.75,
+            {"name": "Training Field", "kind": "exit", "icon": "exit", "x": 0.6, "y": 0.75,
              "target": "training_clearing", "direction": "South"},
         ],
         "npcs": [
