@@ -32,6 +32,10 @@ A aba **Quests** (`/quests`) mostra nome, "In progress", quem deu e o mapa. Clic
 
 Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o Trainer ainda não tem diálogo.
 
+## Ícone no mapa
+
+À esquerda do nome do NPC (`assets/effects/quest_icons/`): **!** quando ele tem uma quest para dar; **?** quando há quest em andamento, tanto em quem deu quanto em quem ela manda procurar (`target` em `core/quests.py`). Vem no personagem, em `quest_marks` (NPCs do mapa atual).
+
 ## API
 
 | Rota | O que faz |

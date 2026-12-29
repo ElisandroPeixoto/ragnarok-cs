@@ -14,6 +14,8 @@ const SPRITE_SCALE = 0.55;
 /** The Trainer's picture is drawn larger than the other NPCs'. */
 const NPC_SCALE: Record<string, number> = { Trainer: 0.9 };
 const NPC_FOOT_MARGIN = 4; // empty pixels under the feet in the NPC pictures
+// animated sheets of 40 frames, 41 px wide, one second a loop (styles in .quest-mark)
+const QUEST_ICONS = { offer: "effects/quest_icons/quest_sheet.png", active: "effects/quest_icons/quest_question_sheet.png" };
 
 /** Where the zoomed map image is inside its frame */
 export interface MapRect { left: number; top: number; width: number; height: number; frameWidth: number; frameHeight: number }
@@ -107,7 +109,14 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onN
                  onLoad={(event) => event.currentTarget.parentElement!.style.setProperty("--tall", `${event.currentTarget.naturalHeight - NPC_FOOT_MARGIN}`)}
                  style={{ transform: `translate(-50%, calc(-100% + ${NPC_FOOT_MARGIN}px)) scale(${size})`,
                           transformOrigin: `50% calc(100% - ${NPC_FOOT_MARGIN}px)` }} />
-            <span>{npc.name}</span>
+            <span>
+              {character.quest_marks[npc.name] && (
+                <i className={`quest-mark ${character.quest_marks[npc.name]}`} role="img"
+                   aria-label={character.quest_marks[npc.name] === "offer" ? "Has a quest" : "Quest in progress"}
+                   style={{ backgroundImage: `url(${assetUrl(QUEST_ICONS[character.quest_marks[npc.name]])})` }} />
+              )}
+              {npc.name}
+            </span>
           </button>
         );
       })}

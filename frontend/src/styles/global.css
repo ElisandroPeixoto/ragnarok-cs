@@ -629,3 +629,9 @@ button.quest-row:hover { background: var(--hover); }
 /* the pinned quests, on the left of the map under the title and the minimap */
 .pinned-quests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 100%; }
 .pinned-quests button { cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--accent-line); border-radius: var(--radius-sm); background: var(--float); color: var(--gold-text); padding: 3px 9px; font-size: 12px; font-weight: 700; box-shadow: var(--shadow); }
+/* the quest icon, on the left of the NPC's name: "!" offers a quest, "?" has one in progress */
+.quest-mark { position: absolute; right: calc(100% + 2px); bottom: -2px; width: 41px; height: 39px; background-repeat: no-repeat; image-rendering: pixelated; animation: quest-mark 1s steps(40) infinite; }
+.quest-mark.active { height: 30px; }
+@keyframes quest-mark { from { background-position: 0 0; } to { background-position: -1640px 0; } }
+/* the first frame is almost empty: without motion, show the whole mark */
+@media (prefers-reduced-motion: reduce) { .quest-mark { animation: none !important; background-position: -410px 0; } }

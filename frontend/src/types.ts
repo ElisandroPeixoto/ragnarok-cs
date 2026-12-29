@@ -45,6 +45,8 @@ export interface Character {
   party: number[];
   /** the quests in progress */
   quest_log: Quest[];
+  /** the quest icon of the current map's NPCs, by name */
+  quest_marks: Record<string, "offer" | "active">;
   zeny: number;
   current_map: string;
   current_map_id: string;

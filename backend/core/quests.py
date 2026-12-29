@@ -7,6 +7,7 @@ QUESTS = {
         "title": "First Steps",
         "giver": "Hostess",
         "map": "Novice Academy 1F",   # where it is given
+        "target": ("novice_academy_1f", "Trainer"),   # who it sends the player to: (map id, NPC name)
         "description": "The Hostess welcomed you to the Novice Academy. Go to the Trainer, at the Pulpit of the "
                        "Novice Academy 1F, north of the Hostess.",
     },
@@ -24,7 +25,7 @@ def entry_of(value) -> dict:
 
 def quest_log(started: dict) -> list[dict]:
     """A character's quests as the screens list them"""
-    return [{"id": quest_id, **QUESTS[quest_id], "status": "active",
+    return [{"id": quest_id, **{key: value_ for key, value_ in QUESTS[quest_id].items() if key != "target"}, "status": "active",
              "map": entry_of(value).get("map") or QUESTS[quest_id]["map"],
              "pinned": bool(entry_of(value).get("pinned"))}
             for quest_id, value in (started or {}).items() if quest_id in QUESTS]

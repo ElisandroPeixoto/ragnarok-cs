@@ -5,6 +5,7 @@ from core.inventory_rules import is_usable_weapon
 from core.sprites import character_sheet, head_name
 from core import skills as skill_rules
 from core.quests import quest_log
+from core.dialogues import quest_marks
 from sqlalchemy import JSON, Column, Float, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
 
@@ -48,6 +49,10 @@ class CharacterModel(DBBaseModel):
     @property
     def quest_log(self) -> list[dict]:
         return quest_log(self.quests)
+
+    @property
+    def quest_marks(self) -> dict[str, str]:
+        return quest_marks(self.current_map_id, self.quests)
 
     @property
     def armed(self) -> bool:

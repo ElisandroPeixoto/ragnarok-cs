@@ -70,6 +70,7 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     skill_points: int           # still free to spend
     party: list[int] = []       # the companions' ids
     quest_log: list[dict] = []  # the quests in progress (core/quests.py)
+    quest_marks: dict[str, str] = {}   # quest icon of the current map's NPCs: name -> "offer" | "active"
     sheet: str | None = None    # "<body sheet>+<head sheet>" (core/sprites.py)
     head: str | None = None     # the head sheet alone, for the face pictures
     gender: str = "male"

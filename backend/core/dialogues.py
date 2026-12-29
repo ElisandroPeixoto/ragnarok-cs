@@ -1,6 +1,8 @@
 """What the NPCs say (docs/quests.md), by (map id, NPC name): a list of short pages the player turns. `quest` is started
 when the player reaches the end; once it is, the NPC says `again` instead. "{name}" is the character's name."""
 
+from core.quests import QUESTS
+
 DIALOGUES = {
     ("novice_academy_1f", "Hostess"): {
         "art": "npcs/art/hostess.webp",
@@ -16,6 +18,18 @@ DIALOGUES = {
         "again": ["Welcome back, {name}. The Trainer is at the Pulpit, north of here."],
     },
 }
+
+
+def quest_marks(map_id: str, started: dict) -> dict[str, str]:
+    """The quest icon beside the NPCs of a map: "offer" for one with a quest to give, "active" for those of a quest in
+    progress (who gave it and who it sends the player to)"""
+    started = started or {}
+    marks = {quest["target"][1]: "active" for quest_id, quest in QUESTS.items()
+             if quest_id in started and quest["target"][0] == map_id}
+    for (dialogue_map, npc), dialogue in DIALOGUES.items():
+        if dialogue_map == map_id:
+            marks[npc] = "active" if dialogue["quest"] in started else "offer"
+    return marks
 
 
 def dialogue_for(map_id: str, npc: str, name: str, started: dict) -> dict | None:
