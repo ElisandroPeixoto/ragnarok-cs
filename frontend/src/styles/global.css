@@ -19,6 +19,7 @@
   --accent: #b98300;
   --accent-soft: rgba(185, 131, 0, 0.13);
   --accent-line: rgba(185, 131, 0, 0.45);
+  --gold-click: #ffd84a;
   --gold-fill: linear-gradient(90deg, #f2c230, #dca714);
   --on-gold: #241a00;
   --hp: #d1493f;
@@ -299,6 +300,11 @@ input[type="text"], .creation input, .quantity-card input {
 .minimap img { width: 100%; height: auto; display: block; }
 .minimap-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ff2d2d; border: 1.5px solid #fff; box-shadow: 0 0 4px rgba(0,0,0,0.8); }
 .map-hero { position: absolute; pointer-events: none; background-repeat: no-repeat; }
+/* where the map was clicked: two rings on the ground that close in and fade */
+.map-click { position: absolute; z-index: 9999; transform: translate(-50%, -50%); pointer-events: none; }
+.map-click::before, .map-click::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--gold-click); border-radius: 50%; box-shadow: 0 0 4px rgba(0,0,0,0.6); opacity: 0; animation: map-click 0.7s ease-out forwards; }
+.map-click::after { animation-delay: 0.15s; }
+@keyframes map-click { 0% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(0.25); opacity: 0; } }
 .map-npc { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .map-npc img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: auto; }
 .map-npc span { position: absolute; left: 0; top: 4px; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; background: var(--float); color: var(--text); font-size: 10px; white-space: nowrap; }
@@ -540,6 +546,9 @@ input[type="text"], .creation input, .quantity-card input {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* the click's mark is information, not decoration: it stays for its moment, only without moving */
+  .map-click::before { animation: map-click-still 0.7s forwards !important; }
+  @keyframes map-click-still { 0%, 70% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 }
 
 /* a phone or tablet held upright: a tall battlefield; vertical swipes it cannot use move the page */

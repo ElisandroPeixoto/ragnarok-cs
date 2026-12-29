@@ -29,10 +29,12 @@ interface Props {
   onPortal: (tile: Tile) => void;
   hunting: SpotsProps;
   onNpc: (npc: Npc) => void;
+  /** where the map was last clicked to walk; `at` tells one click from the next */
+  clicked: { tile: Tile; at: number } | null;
 }
 
 /** The NPCs, the monsters and the character, over the town map. */
-export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onNpc, portals, onPortal }: Props) {
+export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onNpc, portals, onPortal, clicked }: Props) {
   const hero = useRef<HTMLDivElement>(null);
   const sheet = useSheet(character.sheet);
   const scale = rect.width / grid.width; // screen pixels per stage pixel
@@ -80,6 +82,12 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onN
       <div style={{ display: "contents", "--x": `${rect.left}px`, "--y": `${rect.top}px`, "--s": `${scale}px` } as CSSProperties}>
         {front}
       </div>
+      {clicked && (() => {
+        const [x, y] = tileToPixel(clicked.tile[0], clicked.tile[1], grid);
+        const width = Math.max(32, grid.tile_width * scale);
+        return <span key={clicked.at} className="map-click" aria-hidden
+                     style={{ left: rect.left + x * scale, top: rect.top + y * scale, width, height: width / 2 }} />;
+      })()}
       {portals.map((portal) => {
         const [x, y] = tileToPixel(portal.tile[0], portal.tile[1], grid);
         return <WarpPortal key={portal.id} name={portal.name} x={rect.left + x * scale} y={rect.top + y * scale} scale={scale}

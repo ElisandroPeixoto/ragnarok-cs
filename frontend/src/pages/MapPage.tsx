@@ -105,6 +105,7 @@ function MapScreen({ map }: { map: GameMap }) {
   const [showMonsters, setShowMonsters] = useState(false);
   const [spots, setSpots] = useState<MonsterSpot[]>([]);
   const [spotId, setSpotId] = useState<string | null>(null);
+  const [clicked, setClicked] = useState<{ tile: Tile; at: number } | null>(null);
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
   const [error, setError] = useState("");
@@ -180,7 +181,9 @@ function MapScreen({ map }: { map: GameMap }) {
   const onTap = (x: number, y: number) => {
     setSpotId(null);
     const tile = tileAt(x, y);
-    if (walker.free.has(`${tile[0]},${tile[1]}`)) goTo(tile);
+    if (!walker.free.has(`${tile[0]},${tile[1]}`)) return;
+    setClicked({ tile, at: performance.now() });
+    goTo(tile);
   };
 
   /** Walks up to the NPC and then does what it offers. */
@@ -254,7 +257,7 @@ function MapScreen({ map }: { map: GameMap }) {
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
                                   hunting={{ monsters: map.monsters, spots, selected: spotId, armed: character!.armed,
-                                             onSelect: setSpotId, onHunt: hunt }} portals={portals} onPortal={goTo}
+                                             onSelect: setSpotId, onHunt: hunt }} clicked={clicked} portals={portals} onPortal={goTo}
                                   onNpc={visit} />
                   ) : undefined}
                 </TownMap>}
