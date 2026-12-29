@@ -140,7 +140,7 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corn
     return [(event.clientX - bounds.left - left) / width, (event.clientY - bounds.top - top) / height];
   }
   const onClick = (event: React.MouseEvent) => {
-    if (moved.current || (event.target as HTMLElement).closest("button, .town-controls, .map-actions")) return;
+    if (moved.current || (event.target as HTMLElement).closest("button, .town-controls, .map-actions, .map-head")) return;
     if (follow) chasing.current = true; // a new order brings a dragged camera back
     onTap?.(...toImage(event), touch.current);
   };

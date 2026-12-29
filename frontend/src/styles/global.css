@@ -272,20 +272,20 @@ input[type="text"], .creation input, .quantity-card input {
 .bar-fill { height: 100%; transition: width 0.3s; }
 
 /* ---------- map ---------- */
-.zone-pill { padding: 6px 12px; border-radius: var(--radius-sm); background: var(--inner); }
-.zone-tag { display: inline-flex; align-items: center; gap: 2px; color: var(--safe); font-size: 12px; }
+.zone-tag { display: inline-flex; align-items: center; gap: 2px; color: var(--safe); font-size: 11px; font-weight: 600; }
 .map-page { max-width: 1900px; }
 .map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--gap); align-items: start; }
 .map-grid.indoor { grid-template-columns: 340px minmax(0, 1fr); }
 .map-grid.alone { grid-template-columns: minmax(0, 1fr); }
 .map-left, .map-right { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
-.title-card { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); padding: 10px 14px; box-shadow: var(--shadow); }
-.title-card h1 { font-size: 20px; font-weight: 650; }
-.title-card div { font-size: 12px; color: var(--muted); }
-.title-card .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text); }
-.title-card .zone-pill { flex: none; }
+/* the map's name (and the minimap, under it) over the top left corner of the map, clear of the controls on the right */
+.map-head { position: absolute; left: 10px; top: 10px; z-index: 10001; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 180px); cursor: default; }
+.title-card { max-width: 100%; border: 1px solid var(--accent-line); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--float); color: var(--text); padding: 5px 10px; box-shadow: var(--shadow); }
+.title-card h1 { font-size: 14px; font-weight: 650; line-height: 1.3; }
+.title-card div { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.title-card .title-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; color: var(--text); }
 .title-card .parent { display: flex; align-items: center; gap: 4px; }
-.town-frame { isolation: isolate; position: relative; width: 100%; height: calc(100dvh - 130px); min-height: 420px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+.town-frame { isolation: isolate; position: relative; width: 100%; height: calc(100dvh - 50px); min-height: 420px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
   background: var(--surface); touch-action: none; user-select: none; cursor: grab; }
 .town-frame.empty { background: var(--surface); cursor: default; }
 .town-image { position: absolute; max-width: none; pointer-events: none; }
@@ -296,7 +296,7 @@ input[type="text"], .creation input, .quantity-card input {
 /* walking over the map (components/MapWalkLayer.tsx): sprites stack by their height on the map, labels stay above */
 .map-front { position: absolute; pointer-events: none; background-repeat: no-repeat; }
 /* the small picture of the map with where the character is (components/MiniMap.tsx) */
-.minimap { position: absolute; left: 10px; top: 10px; z-index: 10001; width: 170px; line-height: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); cursor: default; }
+.minimap { position: relative; width: 170px; line-height: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); cursor: default; }
 .minimap img { width: 100%; height: auto; display: block; }
 .minimap-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ff2d2d; border: 1.5px solid #fff; box-shadow: 0 0 4px rgba(0,0,0,0.8); }
 .map-hero { position: absolute; pointer-events: none; background-repeat: no-repeat; }
@@ -512,9 +512,10 @@ input[type="text"], .creation input, .quantity-card input {
 }
 @media (max-width: 760px) {
   /* a tall map for playing in portrait, leaving room for the character card and the title */
-  .town-frame { height: calc(100dvh - 200px - env(safe-area-inset-bottom)); min-height: 320px; }
+  .town-frame { height: calc(100dvh - 132px - env(safe-area-inset-bottom)); min-height: 320px; }
   .map-routes { max-width: 140px; }
-  .minimap { width: 120px; left: 6px; top: 6px; }
+  .minimap { width: 120px; }
+  .map-head { left: 6px; top: 6px; max-width: calc(100% - 160px); }
   .map-route strong { font-size: 11px; }
   .top-bar { display: flex; gap: 8px; margin-bottom: var(--gap); }
   .top-character { flex: 1; min-width: 0; }

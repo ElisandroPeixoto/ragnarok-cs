@@ -28,15 +28,17 @@ function ZoneTag({ zone }: { zone: string }) {
   return zone === "safe" ? <span className="zone-tag"><ShieldCheck size={14} /> Safe Zone</span> : null;
 }
 
+/** The map's name, over the top left corner of the map */
 function TitleCard({ map }: { map: GameMap }) {
+  const level = map.level_range && map.level_range !== "-" ? map.level_range : "";
   return (
     <header className="title-card">
       <div className="title-row">
         <h1>{map.name}</h1>
-        {map.zone === "safe" && <span className="zone-pill"><ZoneTag zone={map.zone} /></span>}
+        <ZoneTag zone={map.zone} />
       </div>
-      {map.level_range && map.level_range !== "-" && <div>Recommended Level: {map.level_range}</div>}
-      {map.parent_map && <div className="parent"><Building2 size={14} /> {map.parent_map.name}</div>}
+      {level && <div>Recommended Level: {level}</div>}
+      {map.parent_map && <div className="parent"><Building2 size={12} /> {map.parent_map.name}</div>}
     </header>
   );
 }
@@ -264,14 +266,19 @@ function MapScreen({ map }: { map: GameMap }) {
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className={`map-grid ${indoor ? "indoor" : ""} ${beside ? "" : "alone"}`}>
           <div className="map-left">
-            <TitleCard map={map} />
             {indoor
               ? <div className="indoor-picture">{map.town_image
-                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="town-controls">{routeList}</div>{actions}</div>
+                  ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="map-head"><TitleCard map={map} /></div><div className="town-controls">{routeList}</div>{actions}</div>
               : <TownMap image={map.grid?.water?.over ?? map.town_image}
                          sea={map.grid?.water ? { image: map.grid.water.animation, tile: map.grid.water.tile / map.grid.width } : undefined}
                          places={places} isSelected={isSelected} onPlace={onPlace} focus={focus} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
-                         corner={<>{actions}{map.grid?.minimap && <MiniMap grid={map.grid} walker={walker} />}</>}
+                         corner={<>
+                           <div className="map-head" onPointerDown={(event) => event.stopPropagation()}>
+                             <TitleCard map={map} />
+                             {map.grid?.minimap && <MiniMap grid={map.grid} walker={walker} />}
+                           </div>
+                           {actions}
+                         </>}
                          onTap={map.grid ? onTap : undefined}>
                   {map.grid ? (rect) => (
                     <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
