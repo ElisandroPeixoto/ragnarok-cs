@@ -10,10 +10,10 @@ A tela **Inventory** (`/inventory`) mostra o que o personagem carrega. Abre pelo
 
 | Lado esquerdo | Lado direito |
 |---|---|
-| Head (`head`) | Garment (`garment`, capa) |
-| Armor (`armor`) | Shoes (`shoes`) |
-| Right Hand (`right_hand`) | Left Hand (`left_hand`) |
-| Accessory 1 (`accessory_1`) | Accessory 2 (`accessory_2`) |
+| Head (`head`) | Robe (`garment`, capa) |
+| Body (`armor`) | Shoes (`shoes`) |
+| R-Hand (`right_hand`) | L-Hand (`left_hand`) |
+| Accessory (`accessory_1`) | Accessory (`accessory_2`) |
 
 O personagem está de frente para o jogador, por isso a mão direita fica do lado esquerdo da tela.
 

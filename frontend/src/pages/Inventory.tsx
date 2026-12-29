@@ -10,8 +10,8 @@ import { useSession } from "../state/session";
 import type { GameConfig, InventoryEntry } from "../types";
 
 // equipment slots around the sprite: (slot, label). The character faces the viewer, so the right hand is on the left
-const EQUIP_LEFT = [["head", "Head"], ["armor", "Armor"], ["right_hand", "Right Hand"], ["accessory_1", "Accessory 1"]];
-const EQUIP_RIGHT = [["garment", "Garment"], ["shoes", "Shoes"], ["left_hand", "Left Hand"], ["accessory_2", "Accessory 2"]];
+const EQUIP_LEFT = [["head", "Head"], ["armor", "Body"], ["right_hand", "R-Hand"], ["accessory_1", "Accessory"]];
+const EQUIP_RIGHT = [["garment", "Robe"], ["shoes", "Shoes"], ["left_hand", "L-Hand"], ["accessory_2", "Accessory"]];
 
 interface Drag { slot: string; entry: InventoryEntry; x: number; y: number; started: boolean; startX: number; startY: number }
 
