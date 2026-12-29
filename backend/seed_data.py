@@ -170,28 +170,9 @@ MONSTERS = {
 #   kind "area" holds NPCs, "building" is a place to enter (link comes later), "exit" leads to the "target"
 #   map in "direction" (keep that map in "navigation" too). "icon" is a key the frontend turns into an icon
 # npcs: (name, image, area name, greeting[, role]); "role" "vendor" gives the NPC Buy / Sell buttons and "sailor" makes Talk open the port's destinations; the area must be a place of kind "area" with a unique name (None in indoor maps)
-FIRST_MAP = "training_grounds"   # where new characters start (CharacterModel.current_map_id default)
+FIRST_MAP = "novice_island"   # where new characters start (CharacterModel.current_map_id default)
 MAPS = {
     # inside maps drawn from the client's files (tools/render_ro_map.py)
-    "training_grounds": {
-        "name": "Novice Academy", "level_range": "", "zone": "safe",
-        "about": "Where new adventurers arrive.",
-        "town_image": "maps/new_1-2_evt.jpg",
-        "background_image": "maps/backgrounds/forest.jpg",
-        "places": [
-            {"name": "Reception", "kind": "area", "icon": "square", "x": 0.483, "y": 0.466},
-            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.425,
-             "target": "training_grounds_1f",
-             "direction": "North"},
-            {"name": "Novice Island", "kind": "exit", "icon": "exit", "x": 0.497, "y": 0.56,
-             "target": "novice_island", "direction": "South"},
-        ],
-        "npcs": [
-            ("Hostess", "npcs/hostess.gif", "Reception", "Welcome Adventurer! Here is the beginning of a great journey."),
-        ],
-        "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds_1f", "novice_island"],
-    },
     "training_grounds_1f": {
         "name": "Novice Academy 1F", "level_range": "", "zone": "safe",
         "about": "The academy's ground floor: the auditorium, its pulpit and the cafeteria.",
@@ -199,9 +180,10 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Cafeteria", "kind": "area", "icon": "square", "x": 0.687, "y": 0.778},
-            {"name": "Novice Academy", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.809,
-             "target": "training_grounds",
-             "direction": "South"},
+            # behind the counter at the entrance
+            {"name": "Reception", "kind": "area", "icon": "square", "x": 0.431, "y": 0.78},
+            {"name": "Novice Island", "kind": "exit", "icon": "exit", "x": 0.431, "y": 0.809,
+             "target": "novice_island", "direction": "South"},
             {"name": "Pulpit", "kind": "area", "icon": "square", "x": 0.462, "y": 0.19},
             {"name": "Training Field", "kind": "exit", "icon": "exit", "x": 0.466, "y": 0.163,
              "target": "training_clearing", "direction": "North"},
@@ -209,9 +191,10 @@ MAPS = {
         "npcs": [
             ("Academy Vendor", "npcs/academy_vendor.gif", "Cafeteria", "Welcome! I buy whatever you carry.", "vendor"),
             ("Trainer", "npcs/trainer.gif", "Pulpit", "Ready to train?"),
+            ("Hostess", "npcs/hostess.gif", "Reception", "Welcome Adventurer! Here is the beginning of a great journey."),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds", "training_clearing"],
+        "navigation": ["novice_island", "training_clearing"],
     },
     # the island around the academy, drawn by tools/render_scene.py; the Sailor waits by the boat
     "novice_island": {
@@ -221,14 +204,14 @@ MAPS = {
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
             {"name": "Port", "kind": "area", "icon": "port", "x": 0.5, "y": 0.775},
-            {"name": "Novice Academy", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.5,
-             "target": "training_grounds", "direction": "North"},
+            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.5, "y": 0.5,
+             "target": "training_grounds_1f", "direction": "North"},
         ],
         "npcs": [
             ("Sailor", "npcs/sailor.gif", "Port", "Let's go somewhere?", "sailor"),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["training_grounds"],
+        "navigation": ["training_grounds_1f"],
     },
     # the port city, drawn from the client's map files (tools/render_ro_map.py); reached by boat (core/ports.py)
     "izlude": {

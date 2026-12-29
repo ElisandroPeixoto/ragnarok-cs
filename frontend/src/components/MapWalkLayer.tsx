@@ -100,9 +100,11 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onN
         const size = SPRITE_SCALE * scale * (NPC_SCALE[npc.name] ?? 1);
         return (
           <button key={npc.name} type="button" className="map-npc" title={npc.name}
-                  style={{ left: rect.left + x * scale, top: rect.top + y * scale, zIndex: Math.round(y) }}
+                  style={{ left: rect.left + x * scale, top: rect.top + y * scale, zIndex: Math.round(y), "--size": size } as CSSProperties}
                   onClick={(event) => { event.stopPropagation(); onNpc(npc); }}>
+            {/* the picture's height puts the name right above it */}
             <img src={assetUrl(npc.image)} alt={npc.name} draggable={false}
+                 onLoad={(event) => event.currentTarget.parentElement!.style.setProperty("--tall", `${event.currentTarget.naturalHeight - NPC_FOOT_MARGIN}`)}
                  style={{ transform: `translate(-50%, calc(-100% + ${NPC_FOOT_MARGIN}px)) scale(${size})`,
                           transformOrigin: `50% calc(100% - ${NPC_FOOT_MARGIN}px)` }} />
             <span>{npc.name}</span>

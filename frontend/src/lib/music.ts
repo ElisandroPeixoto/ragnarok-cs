@@ -8,7 +8,7 @@ import { assetUrl } from "./format";
 const TITLE_TRACK = "01";   // start page and character selection/creation
 // the track of each map; a map that is not here is silent
 const MAP_TRACKS: Record<string, string> = {
-  training_grounds: "30", training_grounds_1f: "30", training_clearing: "30", training_clearing_2: "30", novice_island: "30", izlude: "26",   // Izlude's own theme, for its buildings too when they come
+  training_grounds_1f: "30", training_clearing: "30", training_clearing_2: "30", novice_island: "30", izlude: "26",   // Izlude's own theme, for its buildings too when they come
 };
 const TITLE_PATHS = ["/", "/characters", "/characters/new"];
 const VOLUME = 0.4;         // the music at full, under the sound effects

@@ -7,7 +7,7 @@ A música de fundo do jogo. Os arquivos ficam em `assets/music/<faixa>.mp3` (ser
 | Faixa | Onde toca |
 |---|---|
 | `01.mp3` | Tela inicial (`/`), seleção de personagens (`/characters`) e criação de personagem (`/characters/new`) |
-| `30.mp3` | Novice Academy (`training_grounds`, `_1f`) Training Field, Training Field 2 e Novice Island |
+| `30.mp3` | Novice Academy 1F, Training Field, Training Field 2 e Novice Island |
 | `26.mp3` | Izlude (e, quando existirem, os interiores dela: acrescente cada um a `MAP_TRACKS`) |
 
 - As demais telas de jogo (batalha, perfil, inventário, histórico) continuam com a música do mapa onde o personagem está.

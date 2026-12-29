@@ -101,7 +101,7 @@ Observações:
 
 | Pasta em `assets/` | Conteúdo |
 |---|---|
-| `maps/` | o **mapa da cidade** de cada mapa, direto na pasta (`new_1-2_evt.jpg`, `iz_ac01.jpg`, gerados por `tools/render_ro_map.py`; `clareira.jpg`, `clareira_2.jpg` e `novice_island.jpg`, gerados por `tools/render_scene.py`) |
+| `maps/` | o **mapa da cidade** de cada mapa, direto na pasta (`iz_ac01.jpg`, `izlude.jpg`, gerados por `tools/render_ro_map.py`; `clareira.jpg`, `clareira_2.jpg` e `novice_island.jpg`, gerados por `tools/render_scene.py`) |
 | `maps/backgrounds/` | as imagens de **fundo da tela do mapa** (escurecidas atrás do conteúdo), como `forest.jpg` |
 | `npcs/` | os NPCs dos mapas |
 | `items/<id>/`, `objects/` | imagens dos itens; o barco da tela do porto |

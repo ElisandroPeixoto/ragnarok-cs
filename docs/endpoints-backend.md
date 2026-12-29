@@ -124,7 +124,7 @@ Função: `destroy_item`. Status: **200** ou **404** (`Character not found` / `I
 Função: `get_maps`. Status: **200**. Resposta: lista de `MapSchemaSummary`.
 
 ```json
-[ { "id": "training_grounds", "name": "Novice Academy" },
+[ { "id": "novice_island", "name": "Novice Island" },
   { "id": "training_field_1", "name": "Training Field 1" } ]
 ```
 
