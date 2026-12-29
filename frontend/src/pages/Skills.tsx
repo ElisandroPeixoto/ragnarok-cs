@@ -82,8 +82,6 @@ function SkillTree({ character }: { character: Character }) {
 
   return (
     <Window title="Skills" icon={Zap} action={<span className="muted">Points: <strong>{free}</strong></span>}>
-      <p className="muted">1 point per level. A skill works in battle from level 1 and grows stronger with each level.</p>
-      {!names.length && <p className="muted">The {character.job} has no skills to learn yet.</p>}
       <ul className="skill-rows">
         {character.skills.map((skill) => (
           <SkillRow key={skill.name} skill={skill} level={skill.max_level ? draft[skill.name] ?? skill.level : 0}
