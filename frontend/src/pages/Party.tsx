@@ -63,10 +63,6 @@ function PartyContent() {
     <GameLayout>
       <div className="page-content party-page">
         <Window title="Party" icon={Users} action={<span className="muted"><strong>{members.length + 1}</strong>/{MAX_COMPANIONS + 1}</span>}>
-          <p className="muted">
-            Your party fights beside you in hunts: you play each one on its own turn. The EXP is split between those left
-            standing, the items go to {character.name}, and each companion brings one more monster.
-          </p>
           <ul className="party-rows">
             <Member character={character} action={<span className="muted">Leader</span>} />
             {members.map((member) => (
