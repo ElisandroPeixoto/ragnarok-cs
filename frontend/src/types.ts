@@ -107,6 +107,24 @@ export interface Npc {
   place_id: number | null;
   greeting: string;
   role: string | null;
+  /** has lines to say (POST /characters/{id}/dialogue) */
+  dialogue: boolean;
+}
+
+export interface Dialogue {
+  npc: string;
+  art: string;
+  pages: string[];
+  /** the quest that reaching the last page starts */
+  quest: string | null;
+}
+
+export interface Quest {
+  id: string;
+  title: string;
+  giver: string;
+  description: string;
+  status: string;
 }
 
 /** What the monster's Details pop up shows */

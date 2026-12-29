@@ -21,7 +21,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { icon: "groups", label: "Party", to: "/party" },
     { icon: "backpack", label: "Inventory", to: "/inventory" },
     { icon: "history", label: "Battle History", to: "/battles" },
-    { icon: "assignment", label: "Quests" },
+    { icon: "assignment", label: "Quests", to: "/quests" },
   ] },
   { title: "World", items: [
     { icon: "locationOn", label: "Current Map", to: CURRENT_MAP },

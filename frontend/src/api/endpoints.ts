@@ -1,6 +1,6 @@
 import { http } from "./client";
 import type {
-  Appearance, Attributes, Gender, BattleRecord, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, MonsterSpot, InventoryEntry, MapSummary, Port, SheetData,
+  Appearance, Attributes, Dialogue, Quest, Gender, BattleRecord, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, MonsterSpot, InventoryEntry, MapSummary, Port, SheetData,
 } from "../types";
 
 export const characters = {
@@ -16,6 +16,11 @@ export const characters = {
   remove: (id: number) => http.del(`/characters/${id}`),
   /** The last 10 hunts, newest first. */
   battles: (id: number) => http.get<BattleRecord[]>(`/characters/${id}/battles`),
+  /** What an NPC of the current map says now. */
+  dialogue: (id: number, npc: string) => http.post<Dialogue>(`/characters/${id}/dialogue`, { npc }),
+  /** The last page was reached: starts the dialogue's quest. */
+  finishDialogue: (id: number, npc: string) => http.post<{ started: Quest | null }>(`/characters/${id}/dialogue/finish`, { npc }),
+  quests: (id: number) => http.get<Quest[]>(`/characters/${id}/quests`),
   /** Moves to a map the current one leads to. */
   travel: (id: number, mapId: string) => http.post<Character>(`/characters/${id}/travel`, { map_id: mapId }),
 };

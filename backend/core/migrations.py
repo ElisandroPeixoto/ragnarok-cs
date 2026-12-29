@@ -10,6 +10,7 @@ ADDED_COLUMNS = {
         "sitting_since": "DOUBLE PRECISION",
         "skill_levels": "JSON NOT NULL DEFAULT '{}'",
         "party": "JSON NOT NULL DEFAULT '[]'",
+        "quests": "JSON NOT NULL DEFAULT '{}'",
         **{f"stat_{name}": "INTEGER NOT NULL DEFAULT 1" for name in ("str", "agi", "vit", "int", "dex", "luk")},
     },
     "monsters": {

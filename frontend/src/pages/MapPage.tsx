@@ -14,6 +14,7 @@ import { Button, Centered, Dialog, Spinner, Window } from "../components/ui";
 import { RequireCharacter } from "../components/RequireCharacter";
 import { BattleResultDialog } from "../dialogs/BattleResultDialog";
 import { MonsterDetailsDialog } from "../dialogs/MonsterDetailsDialog";
+import { NpcDialogue } from "../dialogs/NpcDialogue";
 import { PortDialog } from "../dialogs/PortDialog";
 import { TradeDialog } from "../dialogs/TradeDialog";
 import { assetUrl } from "../lib/format";
@@ -21,7 +22,7 @@ import { buildRoutes, type Route } from "../lib/places";
 import { besideTile, findPath, sameTile, type Tile } from "../lib/tileWalk";
 import { pixelToTile, tileToPixel } from "./battle/model";
 import { useSession } from "../state/session";
-import type { BattleResult, GameMap, MapMonster, MonsterSpot, Npc, Place } from "../types";
+import type { BattleResult, Dialogue, GameMap, MapMonster, MonsterSpot, Npc, Place } from "../types";
 
 function ZoneTag({ zone }: { zone: string }) {
   // only safe zones are labeled: any other zone shows nothing
@@ -61,7 +62,7 @@ function NpcCard({ npc, onSell, onTalk }: { npc: Npc; onSell: (npc: Npc) => void
       <Button kind="bevel" disabled title="Nothing for sale yet">Buy</Button>
       <Button kind="bevel" onClick={() => onSell(npc)}>Sell</Button>
     </>);
-  } else if (npc.role === "sailor") {
+  } else if (npc.role === "sailor" || npc.dialogue) {
     actions = <Button kind="bevel" onClick={() => onTalk(npc)}>Talk</Button>;
   } else {
     actions = <Button kind="bevel" disabled title="Coming soon">Talk</Button>;
@@ -111,6 +112,7 @@ function MapScreen({ map }: { map: GameMap }) {
   const [clicked, setClicked] = useState<{ tile: Tile; at: number } | null>(null);
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
+  const [dialogue, setDialogue] = useState<Dialogue | null>(null);
   const [error, setError] = useState("");
 
   const indoor = !!map.parent_map;
@@ -219,6 +221,16 @@ function MapScreen({ map }: { map: GameMap }) {
     if (!sides.length || !(await walkTo(sides[0].tile))) return;
     if (npc.role === "vendor") setVendor(npc);
     if (npc.role === "sailor") setSailor(npc);
+    if (npc.dialogue) talk(npc);
+  };
+
+  const talk = async (npc: Npc) => {
+    setError("");
+    try {
+      setDialogue(await characters.dialogue(characterId, npc.name));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Could not talk.");
+    }
   };
 
   const onPlace = (place: Place) => {
@@ -260,7 +272,7 @@ function MapScreen({ map }: { map: GameMap }) {
   );
   // outdoors there is nothing to put beside the map
   const beside = indoor;
-  const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={setSailor} />);
+  const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={npc.role === "sailor" ? setSailor : talk} />);
 
   return (
     <GameLayout>
@@ -323,6 +335,7 @@ function MapScreen({ map }: { map: GameMap }) {
       {monsterDetails && <MonsterDetailsDialog monster={monsterDetails} onClose={() => setMonsterDetails(null)} />}
       {vendor && <TradeDialog vendor={vendor} character={character!} onClose={() => setVendor(null)}
                               onSold={(updated) => { update(updated); setVendor(null); }} />}
+      {dialogue && <NpcDialogue characterId={characterId} dialogue={dialogue} onClose={() => setDialogue(null)} />}
       {sailor && <PortDialog sailor={sailor} character={character!} onClose={() => setSailor(null)}
                              onSailed={(updated) => { update(updated); setSailor(null); navigate(`/map/${updated.current_map_id}`, { replace: true }); }} />}
     </GameLayout>
