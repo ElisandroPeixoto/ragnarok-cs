@@ -309,7 +309,7 @@ input[type="text"], .creation input, .quantity-card input {
 @keyframes map-click { 0% { transform: scale(1); opacity: 0.75; } 100% { transform: scale(0.35); opacity: 0; } }
 .map-npc { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .map-npc img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: auto; }
-.map-npc span { position: absolute; left: 0; bottom: calc(var(--tall, 100) * var(--size, 1) * 1px + 2px); transform: translateX(-50%); padding: 1px 7px; border-radius: 8px; background: var(--gold-fill); color: #c4160c; font-size: 12px; font-weight: 800; border: 1px solid #e8862e; box-shadow: 0 0 6px rgba(255, 170, 60, 0.55); white-space: nowrap; }
+.map-npc span { position: absolute; left: 0; bottom: calc(var(--tall, 100) * var(--size, 1) * 1px + 2px); transform: translateX(-50%); padding: 1px 7px; border-radius: 8px; background: var(--gold-fill); color: #fff; font-size: 12px; font-weight: 800; border: 1px solid #e8862e; box-shadow: 0 0 6px rgba(255, 170, 60, 0.55); white-space: nowrap; }
 .marker {
   z-index: 10000; position: absolute; transform: translate(-50%, -50%); height: 24px; display: inline-flex; align-items: center; gap: 4px;
   padding: 0 8px; border-radius: 12px; background: var(--float); border: 1px solid var(--border-strong);
