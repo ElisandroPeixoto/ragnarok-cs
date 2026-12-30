@@ -20,6 +20,7 @@ from models.character_item_model import CharacterItemModel
 from models.monster_drop_model import MonsterDropModel
 from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from core.starter import STARTERS
+from core.equipment import NOVICE_GEAR
 from core.classes import FIRST_CLASSES
 from core.skills import BASIC_ATTACK, MAGE_SKILLS, SWORDMAN_SKILLS
 from core.inventory_rules import can_hold, free_bag_slot
@@ -54,6 +55,7 @@ JOBS = {
 # every card (id ending in "_card") shares the same two images, in assets/items/cards/
 ITEMS = {
     **{item_id: dict(data) for item_id, data in STARTERS.values()},   # the starting weapons (core/starter.py)
+    **{item_id: dict(data) for item_id, data in NOVICE_GEAR.items()},   # the Novice's first set (core/equipment.py)
     "jellopy": {"name": "Jellopy", "type": "Misc", "drop_rate": 70, "sell_price": 6,
         "description": "A small, glossy crystal formed inside the bodies of soft monsters. Merchants buy it in bulk."},
     "empty_bottle": {"name": "Empty Bottle", "type": "Misc", "drop_rate": 15, "sell_price": 100,

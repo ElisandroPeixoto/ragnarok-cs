@@ -1,11 +1,12 @@
 from core import attributes as rules
 from core.config import DBBaseModel
 from core.rest import rested_hp
-from core.inventory_rules import is_usable_weapon
+from core.inventory_rules import is_usable_weapon, EQUIP_SLOTS
 from core.sprites import character_sheet, head_name
 from core import skills as skill_rules
 from core.quests import quest_log
 from core.dialogues import quest_marks
+from core.equipment import gear_bonus
 from sqlalchemy import JSON, Column, Float, Integer, String, ForeignKey
 from sqlalchemy.orm import relationship
 
@@ -61,7 +62,8 @@ class CharacterModel(DBBaseModel):
 
     @property
     def sheet(self) -> str | None:
-        return character_sheet(self.job_data.sheet, self.gender, self.hair) if self.job_data else None
+        headgear = next((entry.item_id for entry in self.carried if entry.slot == "head"), None)
+        return character_sheet(self.job_data.sheet, self.gender, self.hair, headgear) if self.job_data else None
 
     @property
     def head(self) -> str:
@@ -84,7 +86,15 @@ class CharacterModel(DBBaseModel):
     def stats(self) -> dict:
         weapons = {entry.item.type for entry in self.carried
                    if is_usable_weapon(entry.slot, entry.item.type, entry.item.job, self.job)}
-        return skill_rules.apply_passives(rules.derived(self.level, self.attributes), self.learned_skills, weapons)
+        stats = skill_rules.apply_passives(rules.derived(self.level, self.attributes), self.learned_skills, weapons)
+        for stat, value in self.gear_bonus.items():
+            stats[stat] += value
+        return stats
+
+    @property
+    def gear_bonus(self) -> dict[str, int]:
+        """What the equipped items add to the derived values (core/equipment.py)"""
+        return gear_bonus(entry.item_id for entry in self.carried if entry.slot in EQUIP_SLOTS)
 
     @property
     def max_hp(self) -> int:

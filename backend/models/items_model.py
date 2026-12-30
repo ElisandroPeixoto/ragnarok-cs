@@ -19,5 +19,6 @@ class ItemModel(DBBaseModel):
 
     @property
     def permanent(self) -> bool:
-        """A starting weapon: never sold or destroyed, so a character cannot be left unable to hunt"""
-        return self.id in ("novice_knife", "basic_sword")   # core/starter.py STARTERS
+        """A starting weapon or a piece of the first set: never sold or destroyed (it cannot be got again)"""
+        # core/starter.py STARTERS and core/equipment.py NOVICE_GEAR
+        return self.id in ("novice_knife", "basic_sword", "freshman_hat", "cotton_shirt", "sandals", "hood")

@@ -55,6 +55,7 @@ DIALOGUES = {
             "I look after every weapon and piece of equipment in the Academy. Not one leaves this room dull.",
             "Here, take this Novice Knife. It is nothing fancy, but it has started many great adventurers on their way.",
             "Treat it well and keep it in your hand. You cannot go hunting without a weapon.",
+            "And you should not fight unprotected either. Take a Freshman Hat, a Cotton Shirt, a pair of Sandals and a Hood.",
             "Now go back to the **Trainer**. He will be waiting to begin your training.",
         ],
         "again": ["Keep that blade close, {name}. The **Trainer** is the one to see now."],

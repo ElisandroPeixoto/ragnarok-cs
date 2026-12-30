@@ -66,6 +66,7 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     attributes: dict[str, int]
     attribute_points: int
     stats: dict[str, float]     # derived values (core/attributes.py)
+    gear_bonus: dict[str, int] = {}   # what the equipment adds to them, already counted in `stats`
     skills: list[CharacterSkill] = []
     skill_points: int           # still free to spend
     party: list[int] = []       # the companions' ids

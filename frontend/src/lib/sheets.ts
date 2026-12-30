@@ -4,7 +4,7 @@ import type { SheetData } from "../types";
 import { composeCharacter } from "./characterSheet";
 
 // Sprite sheet descriptions (frame size, anchor, clips) come from the backend; each one is fetched once.
-// A name like "novice_male+1_male" is a character: body and head, put together here (lib/characterSheet.ts).
+// A name like "novice_male+1_male" is a character: body, head and maybe headgear, put together here (lib/characterSheet.ts).
 const cache = new Map<string, SheetData>();
 const pending = new Map<string, Promise<SheetData | null>>();
 
@@ -17,11 +17,12 @@ export function loadSheet(name: string): Promise<SheetData | null> {
   if (known) return Promise.resolve(known);
   let request = pending.get(name);
   if (!request) {
-    const [body, head] = name.split("+");
-    request = (head
-      ? Promise.all([loadSheet(body), loadSheet(head)]).then(([b, h]) => {
-          if (!b || !h) throw new Error(`Missing sheet for ${name}`);
-          return composeCharacter(b, h);
+    const parts = name.split("+");
+    request = (parts.length > 1
+      ? Promise.all(parts.map(loadSheet)).then((sheets) => {
+          if (sheets.some((sheet) => !sheet)) throw new Error(`Missing sheet for ${name}`);
+          const [body, ...layers] = sheets as SheetData[];
+          return composeCharacter(body, ...layers);
         })
       : sprites.get(encodeURIComponent(name)))
       .then((sheet) => {

@@ -146,3 +146,18 @@ Veja [Endpoints do backend](endpoints-backend.md#inventário-apiv1endpointsinven
 ## Abas da bolsa
 
 A bolsa tem **4 abas**, cada uma com a sua grade de 8 × 5 slots: **Equips** (qualquer tipo que não seja Item, Misc ou Card), **Item**, **Misc** e **Cards** (`TABS` em `core/inventory_rules.py` e `services/inventory_service.py`). Os slots são numerados por todas as abas (a aba N começa em `bag_{N × 40}`). Um item só entra nos slots da aba do seu `type` (`can_hold`, no backend e no frontend); `give_item` coloca o drop no primeiro slot livre da aba dele, e uma aba cheia faz o drop ser perdido (`drops_lost`). Ao rodar o seed, itens que estavam na aba errada (por exemplo, depois de mudar o tipo de um item) vão para o primeiro slot livre da aba certa. Apple, Potato, Red Herb e Fly Wing são **Item**; todas as cartas são **Card**.
+
+## Primeiro equipamento do Novice
+
+Junto com a Novice Knife, o Weapon Maintainer entrega (`NOVICE_GEAR` em `core/equipment.py`):
+
+| Item | Slot | Bônus |
+|---|---|---|
+| Freshman Hat (só Novice) | Head | nenhum; aparece no sprite |
+| Cotton Shirt | Body | +1 Defense |
+| Sandals | Shoes | +1 Flee |
+| Hood | Face (slot `garment`) | +1 Magic Defense |
+
+Cada peça é entregue uma só vez, já equipada se o slot estiver livre; vale 0z e não pode ser vendida nem destruída. Os bônus (`BONUSES`) entram nos valores derivados e aparecem no Profile como `(+1 equip)`.
+
+**Itens de cabeça no sprite:** basta pôr as sheets em `assets/sprites/characters/<male|female>/headgear/<id do item>_<male|female>/`; equipado no slot Head, o item passa a ser desenhado sobre a cabeça.

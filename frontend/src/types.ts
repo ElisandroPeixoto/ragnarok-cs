@@ -46,6 +46,8 @@ export interface Character {
   /** points still free to spend */
   attribute_points: number;
   stats: CharacterStats;
+  /** what the equipment adds to `stats` (already counted there) */
+  gear_bonus: Partial<Record<keyof CharacterStats, number>>;
   skills: CharacterSkill[];
   skill_points: number;
   /** the companions' ids */

@@ -4,6 +4,7 @@ Monsters:   assets/sprites/monsters/<name>/<name>.json
 Characters: bodies and heads are separate sheets, one set per gender, and the client puts them together:
             assets/sprites/characters/<gender>/jobs/<any folder>/<job sheet>_<gender>.json
             assets/sprites/characters/<gender>/heads/<hair>_<gender>/<hair>_<gender>.json
+Headgear that shows on the character: assets/sprites/characters/<gender>/headgear/<item id>_<gender>/<same>.json
 Every sheet's image is <json name>_sheet.png beside its JSON.
 """
 import json
@@ -33,6 +34,9 @@ def find_sheet_file(name: str) -> Path | None:
     head = character_dir(gender, "heads") / name / f"{name}.json"
     if head.is_file():
         return head
+    headgear = character_dir(gender, "headgear") / name / f"{name}.json"
+    if headgear.is_file():
+        return headgear
     return next(iter(sorted(character_dir(gender, "jobs").glob(f"*/{name}.json"))), None)
 
 
@@ -74,9 +78,13 @@ def head_name(hair: int, gender: str) -> str:
     return f"{hair}_{gender}"
 
 
-def character_sheet(job_sheet: str, gender: str, hair: int) -> str:
-    """What the client asks for: "<body>+<head>", two sheets it draws as one"""
-    return f"{body_name(job_sheet, gender)}+{head_name(hair, gender)}"
+def character_sheet(job_sheet: str, gender: str, hair: int, headgear: str | None = None) -> str:
+    """What the client asks for: "<body>+<head>", two sheets it draws as one, plus "+<headgear>" when the equipped
+    head item has a sprite"""
+    name = f"{body_name(job_sheet, gender)}+{head_name(hair, gender)}"
+    if headgear and find_sheet_file(f"{headgear}_{gender}"):
+        name += f"+{headgear}_{gender}"
+    return name
 
 
 def sheets_for(names) -> dict:

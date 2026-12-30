@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen, Backpack, Shield, Trash2 } from "lucide-react";
-import { game, inventory } from "../api/endpoints";
+import { characters, game, inventory } from "../api/endpoints";
 import { GameLayout } from "../components/Layout";
 import { JobSprite } from "../components/SheetSprite";
 import { RequireCharacter } from "../components/RequireCharacter";
@@ -16,7 +16,7 @@ const EQUIP_RIGHT = [["garment", "Face"], ["shoes", "Shoes"], ["left_hand", "L-H
 interface Drag { slot: string; entry: InventoryEntry; x: number; y: number; started: boolean; startX: number; startY: number }
 
 function InventoryContent() {
-  const { character } = useSession();
+  const { character, update } = useSession();
   const [config, setConfig] = useState<GameConfig["inventory"] | null>(null);
   const [entries, setEntries] = useState<InventoryEntry[]>([]);
   const [error, setError] = useState("");
@@ -37,6 +37,9 @@ function InventoryContent() {
     }
   }, [characterId]);
 
+  // what is worn changes the sprite and the status values: take the character again after a change
+  const refresh = useCallback(() => characters.get(characterId).then(update).catch(() => {}), [characterId, update]);
+
   useEffect(() => {
     game.config().then((c) => setConfig(c.inventory)).catch(() => setError("Could not load the inventory"));
     load();
@@ -47,8 +50,8 @@ function InventoryContent() {
     if (from === to) return;
     setEntries((current) => current.map((entry) =>
       entry.slot === from ? { ...entry, slot: to } : entry.slot === to ? { ...entry, slot: from } : entry));
-    inventory.move(characterId, from, to).then(setEntries).catch(load);
-  }, [characterId, load]);
+    inventory.move(characterId, from, to).then(setEntries).then(refresh).catch(load);
+  }, [characterId, load, refresh]);
 
   // custom drag (pointer events): works the same with a mouse and with a finger
   const onSlotDown = (event: React.PointerEvent, slot: string, entry: InventoryEntry) => {
@@ -113,7 +116,7 @@ function InventoryContent() {
     setDestroying(null);
     setEntries((current) => current.filter((other) => other.id !== entry.id));
     setSelectedId(null);
-    inventory.destroy(characterId, entry.id).then(setEntries).catch(load);
+    inventory.destroy(characterId, entry.id).then(setEntries).then(refresh).catch(load);
   };
 
   const equipColumn = (slots: string[][]) => (

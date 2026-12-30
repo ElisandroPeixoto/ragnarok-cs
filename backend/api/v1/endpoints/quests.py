@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.deps import get_session
 from core.dialogues import DIALOGUES, dialogue_for
 from core.quests import entry_of, new_entry, quest_log, step_of
-from core.starter import STARTERS, give_starter
+from core.starter import STARTERS, give_gear, give_starter
 from models.character_model import CharacterModel
 from schemas.character_schema import CharacterSchemaResponse
 
@@ -55,9 +55,12 @@ async def post_dialogue_finish(character_id: int, talk: Talk, db: AsyncSession =
     received = None
     if quest and DIALOGUES[(character.current_map_id, talk.npc)].get("gives_weapon") and character.job in STARTERS:
         item_id, data = STARTERS[character.job]
+        names = []
         if not any(each.item_id == item_id for each in character.carried):   # a quest taken again gives nothing new
-            received = data["name"]
+            names.append(data["name"])
         await give_starter(db, character, from_quest=True)
+        names += await give_gear(db, character)
+        received = ", ".join(names) or None
     if quest:
         await db.commit()
         await db.refresh(character, ["carried"])

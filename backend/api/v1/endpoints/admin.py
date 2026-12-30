@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 from models.character_model import CharacterModel
 from models.monsters_model import MonsterModel
 from models.jobs_model import JobModel
-from core.starter import give_starter
+from core.starter import give_starter, unequip_forbidden
 from models.items_model import ItemModel
 from models.maps_model import MapModel
 from models.map_place_model import MapPlaceModel
@@ -152,6 +152,7 @@ async def admin_update_character(character_id: int, update: AdminCharacterUpdate
     if was_sitting:
         sit_down(character)
     if class_changed:
+        await unequip_forbidden(db, character)
         await give_starter(db, character, class_changed=True)
     await db.commit()
     return await db.get(CharacterModel, character_id, populate_existing=True)

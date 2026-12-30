@@ -79,11 +79,16 @@ export function AttributesPanel({ character }: { character: Character }) {
 
 export function StatusPanel({ character }: { character: Character }) {
   const s = character.stats;
-  const rows: [string, string | number][] = [
+  // the value, with what the equipment adds to it marked beside it
+  const geared = (stat: keyof typeof s) => {
+    const bonus = character.gear_bonus[stat];
+    return bonus ? <>{s[stat]} <small className="stat-bonus">(+{bonus} equip)</small></> : s[stat];
+  };
+  const rows: [string, React.ReactNode][] = [
     ["Max HP", s.max_hp], ["Base AP", character.base_ap], ["HP Regen", `${s.hp_regen} / 5s`], ["ASPD", s.aspd],
     ["Attack", s.attack], ["Long Range Attack", s.long_range_attack], ["Magic Attack", s.magic_attack],
-    ["Defense", s.defense], ["Magic Defense", s.magic_defense], ["Cast Time", `-${s.cast_reduction}%`],
-    ["Critical Chance", `${s.critical}%`], ["Hit", s.hit], ["Flee", s.flee],
+    ["Defense", geared("defense")], ["Magic Defense", geared("magic_defense")], ["Cast Time", `-${s.cast_reduction}%`],
+    ["Critical Chance", `${s.critical}%`], ["Hit", s.hit], ["Flee", geared("flee")],
   ];
   return (
     <Window title="Status" icon={Info} className="grow">
