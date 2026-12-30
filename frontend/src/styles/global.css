@@ -648,3 +648,6 @@ button.quest-row:hover { background: var(--hover); }
 .wiki-skills img { width: 36px; height: 36px; image-rendering: pixelated; }
 .wiki-skills small { display: block; }
 .wiki-skills p { margin: 4px 0 0; }
+/* the quest's details: a wider card, the objective set apart from the text */
+.dialog-wide:has(.quest-objective) { max-width: min(96vw, 580px); padding: 24px 28px; }
+.quest-objective { margin: 14px 0; padding-top: 16px; border-top: 1px solid var(--accent-line); }

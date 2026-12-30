@@ -38,7 +38,7 @@ export function QuestDialog({ quest, onClose }: { quest: Quest; onClose: () => v
     );
   }
   return (
-    <Dialog title={quest.title} onClose={onClose}
+    <Dialog title={quest.title} onClose={onClose} wide
             actions={<>
               <Button kind="secondary" disabled={busy} onClick={() => change(characters.pinQuest(character!.id, quest.id, !quest.pinned))}>
                 {quest.pinned ? <><PinOff size={14} /> Unpin</> : <><Pin size={14} /> Pin</>}
@@ -47,7 +47,7 @@ export function QuestDialog({ quest, onClose }: { quest: Quest; onClose: () => v
               <Button onClick={onClose}>Close</Button>
             </>}>
       <p>{quest.description}</p>
-      <p><strong>Objective:</strong> {quest.objective}</p>
+      <p className="quest-objective"><strong>Objective:</strong> {quest.objective}</p>
       <small className="muted">In progress · Given by: {quest.giver} · {quest.map}</small>
       {error && <p className="error-text" role="alert">{error}</p>}
     </Dialog>
