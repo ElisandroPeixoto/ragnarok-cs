@@ -1,7 +1,7 @@
 """What the NPCs say (docs/quests.md), by (map id, NPC name): a list of short pages the player turns. `quest` is started
 when the player reaches the end; once it is, the NPC says `again` instead. "{name}" is the character's name."""
 
-from core.quests import QUESTS
+from core.quests import QUESTS, current_step, step_of
 
 # **name** is shown highlighted: the NPCs a line talks about
 DIALOGUES = {
@@ -22,30 +22,56 @@ DIALOGUES = {
             "Your first step is to speak with the **Trainer**, at the Pulpit north of here. He will take it from there.",
             "When your training is done, come back to me, and I will show you the next steps of your journey. Good luck!",
         ],
-        "again": ["Welcome back, {name}. The **Trainer** is waiting for you at the Pulpit, north of here.",
-                  "Come back to me once your training is done."],
+        "again": ["Welcome back, {name}. Carry on with your training.",
+                  "Come back to me once it is done."],
+    },
+    # "step": this NPC moves the quest on, when it is at that step; "before" is what they say without the quest
+    ("novice_academy_1f", "Trainer"): {
+        "art": "npcs/art/trainer.webp",
+        "quest": "first_steps",
+        "step": 0,
+        "before": ["Hello there. If you have just arrived, speak with the Hostess at the entrance first."],
+        "pages": [
+            "So you are {name}. The Hostess sends every new face my way, and for good reason.",
+            "I am the Trainer. From today on, I will guide you through your Novice training.",
+            "You will learn to choose your targets, to move around the battlefield and to spend your strength wisely. Courage alone does not win a fight.",
+            "You will practise in the Training Field, against creatures that are weak but far from harmless. Every hunt will teach you something.",
+            "Listen well, train hard and do not be ashamed to fall back and rest. A living Novice can always try again.",
+            "But before we begin, you will need weapons. No one goes into training empty-handed.",
+            "Go and speak with the **Weapon Maintainer**, in the armory, and get your first equipment. Then we start.",
+        ],
+        "again": ["The **Weapon Maintainer** is waiting for you in the armory. Get your equipment, {name}."],
     },
 }
 
 
 def quest_marks(map_id: str, started: dict) -> dict[str, str]:
     """The quest icon beside the NPCs of a map: "offer" for one with a quest to give, "active" for those of a quest in
-    progress (who gave it and who it sends the player to)"""
+    progress (who gave it and who its current step sends the player to)"""
     started = started or {}
-    marks = {quest["target"][1]: "active" for quest_id, quest in QUESTS.items()
-             if quest_id in started and quest["target"][0] == map_id}
+    marks = {}
+    for quest_id, value in started.items():
+        if quest_id in QUESTS:
+            target_map, target = current_step(quest_id, value)["target"]
+            if target_map == map_id:
+                marks[target] = "active"
     for (dialogue_map, npc), dialogue in DIALOGUES.items():
-        if dialogue_map == map_id:
+        if dialogue_map == map_id and "step" not in dialogue:   # the NPCs that give quests
             marks[npc] = "active" if dialogue["quest"] in started else "offer"
     return marks
 
 
 def dialogue_for(map_id: str, npc: str, name: str, started: dict) -> dict | None:
-    """The pages this character would hear now, and the quest reaching the end would start"""
+    """The pages this character would hear now, and the quest that reaching the end would start or move on"""
     dialogue = DIALOGUES.get((map_id, npc))
     if dialogue is None:
         return None
-    done = dialogue["quest"] in (started or {})
-    pages = dialogue["again" if done else "pages"]
-    return {"npc": npc, "art": dialogue["art"], "pages": [page.replace("{name}", name) for page in pages],
-            "quest": None if done else dialogue["quest"]}
+    quest, started = dialogue["quest"], started or {}
+    if "step" not in dialogue:   # gives the quest
+        key = "again" if quest in started else "pages"
+    elif quest not in started:
+        key = "before"
+    else:
+        key = "pages" if step_of(quest, started[quest]) == dialogue["step"] else "again"
+    return {"npc": npc, "art": dialogue["art"], "pages": [page.replace("{name}", name) for page in dialogue[key]],
+            "quest": quest if key == "pages" else None}

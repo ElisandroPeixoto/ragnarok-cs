@@ -17,7 +17,9 @@ Fechar antes da última página não inicia a quest. O servidor só responde por
 
 Nas falas, o texto entre `**` aparece destacado (nomes de NPCs).
 
-Hoje só a **Hostess** da Novice Academy 1F tem diálogo.
+Hoje a **Hostess** e o **Trainer** da Novice Academy 1F têm diálogo.
+
+A quest tem etapas (`steps` em `core/quests.py`). A Hostess a inicia; no fim do diálogo do Trainer ela avança para a etapa 2, **falar com o Weapon Maintainer** (que ainda não tem diálogo). Sem a quest, o Trainer manda falar com a Hostess.
 
 ## Quests
 
@@ -34,7 +36,7 @@ A aba **Quests** (`/quests`) mostra nome, "In progress", quem deu e o mapa. Clic
 - **Fixar:** uma quest nova já entra fixada no mapa; dá para desafixar nos detalhes.
 - **Give up:** pede confirmação e remove a quest. Para tê-la de novo é preciso falar com o NPC, que repete o diálogo completo.
 
-Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o Trainer ainda não tem diálogo. A Hostess também apresenta o descanso da Chambermaid (50z, HP cheio), as frutas do Academy Vendor e as armas do Weapon Maintainer, que ainda não existem no jogo.
+Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o Weapon Maintainer ainda não tem diálogo. A Hostess também apresenta o descanso da Chambermaid (50z, HP cheio), as frutas do Academy Vendor e as armas do Weapon Maintainer, que ainda não existem no jogo.
 
 ## Ícone no mapa
 
@@ -45,6 +47,6 @@ Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o Tr
 | Rota | O que faz |
 |---|---|
 | `POST /api/v1/characters/{id}/dialogue` `{npc}` | devolve `{npc, art, pages, quest}` |
-| `POST /api/v1/characters/{id}/dialogue/finish` `{npc}` | fim do diálogo: inicia a quest (uma vez) e devolve `{started, character}` |
+| `POST /api/v1/characters/{id}/dialogue/finish` `{npc}` | fim do diálogo: inicia a quest ou avança a etapa (uma vez) e devolve `{started, updated, character}` |
 | `PUT /api/v1/characters/{id}/quests/{quest_id}` `{pinned}` | fixa ou solta; devolve o personagem |
 | `DELETE /api/v1/characters/{id}/quests/{quest_id}` | desiste; devolve o personagem |

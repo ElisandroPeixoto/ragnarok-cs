@@ -126,7 +126,7 @@ export interface Dialogue {
   npc: string;
   art: string;
   pages: string[];
-  /** the quest that reaching the last page starts */
+  /** the quest that reaching the last page starts or moves on */
   quest: string | null;
 }
 

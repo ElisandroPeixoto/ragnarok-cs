@@ -1,23 +1,30 @@
 """The quests (docs/quests.md). A character's are kept in `characters.quests`: quest id -> {"map": where it was
-received, "pinned": shown on the map screen}. They are started by an NPC's dialogue (core/dialogues.py); giving one up
-removes it, so the NPC offers it again. The objective is only a text: nothing tracks it, and there are no rewards yet."""
+received, "pinned": shown on the map screen, "step": how far it went}. They are started by an NPC's dialogue (core/dialogues.py) and move to their next step at
+the end of another's; giving one up removes it, so the NPC offers it again. The objective is only a text: nothing tracks it, and there are no rewards yet."""
 
 QUESTS = {
     "first_steps": {
         "title": "First Steps",
         "giver": "Hostess",
         "map": "Novice Academy 1F",   # where it is given
-        "target": ("novice_academy_1f", "Trainer"),   # who it sends the player to: (map id, NPC name)
-        "description": "The Hostess welcomed you to the Novice Academy and showed you around. Speak with the Trainer, "
-                       "at the Pulpit of the Novice Academy 1F, and learn how to fight and hunt. When your training is "
-                       "done, return to the Hostess for the next steps of your journey.",
-        "objective": "Find the Trainer.",
+        # in order: who each step sends the player to, as (map id, NPC name), and what the quest reads meanwhile
+        "steps": [
+            {"target": ("novice_academy_1f", "Trainer"),
+             "objective": "Find the Trainer.",
+             "description": "The Hostess welcomed you to the Novice Academy and showed you around. Speak with the "
+                            "Trainer, at the Pulpit of the Novice Academy 1F, and learn how to fight and hunt. When "
+                            "your training is done, return to the Hostess for the next steps of your journey."},
+            {"target": ("novice_academy_1f", "Weapon Maintainer"),
+             "objective": "Speak with the Weapon Maintainer.",
+             "description": "The Trainer will guide your training, but first you need weapons. Speak with the Weapon "
+                            "Maintainer, in the armory of the Novice Academy 1F, to receive your first equipment."},
+        ],
     },
 }
 
 
 def new_entry(map_name: str) -> dict:
-    return {"map": map_name, "pinned": True}   # a new quest is shown on the map at once
+    return {"map": map_name, "pinned": True, "step": 0}   # a new quest is shown on the map at once
 
 
 def entry_of(value) -> dict:
@@ -25,9 +32,19 @@ def entry_of(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+def step_of(quest_id: str, value) -> int:
+    return min(entry_of(value).get("step", 0), len(QUESTS[quest_id]["steps"]) - 1)
+
+
+def current_step(quest_id: str, value) -> dict:
+    return QUESTS[quest_id]["steps"][step_of(quest_id, value)]
+
+
 def quest_log(started: dict) -> list[dict]:
     """A character's quests as the screens list them"""
-    return [{"id": quest_id, **{key: value_ for key, value_ in QUESTS[quest_id].items() if key != "target"}, "status": "active",
+    return [{"id": quest_id, "title": QUESTS[quest_id]["title"], "giver": QUESTS[quest_id]["giver"], "status": "active",
+             "objective": current_step(quest_id, value)["objective"],
+             "description": current_step(quest_id, value)["description"],
              "map": entry_of(value).get("map") or QUESTS[quest_id]["map"],
              "pinned": bool(entry_of(value).get("pinned"))}
             for quest_id, value in (started or {}).items() if quest_id in QUESTS]

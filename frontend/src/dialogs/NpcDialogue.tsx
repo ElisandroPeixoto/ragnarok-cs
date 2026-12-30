@@ -19,22 +19,23 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [started, setStarted] = useState("");
+  const [notice, setNotice] = useState("");   // what reaching the end did to a quest
   const last = page === dialogue.pages.length - 1;
 
   const back = () => setPage((current) => Math.max(0, current - 1));
   const next = async () => {
-    if (started || (last && !dialogue.quest)) return onClose();
+    if (notice || (last && !dialogue.quest)) return onClose();
     if (!last) return setPage(page + 1);
     setBusy(true);
     setError("");
     try {
       const reply = await characters.finishDialogue(characterId, dialogue.npc);
       update(reply.character);
-      if (reply.started) setStarted(reply.started.title);
+      if (reply.started) setNotice(`New quest: ${reply.started.title}`);
+      else if (reply.updated) setNotice(`Quest updated: ${reply.updated.objective}`);
       else onClose();
     } catch (e) {
-      setError(e instanceof ApiError ? e.detail : "Could not start the quest.");
+      setError(e instanceof ApiError ? e.detail : "Could not update the quest.");
     }
     setBusy(false);
   };
@@ -56,13 +57,13 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
         <button type="button" className="icon-btn npc-close" onClick={onClose} title="Close" aria-label="Close"><X size={18} /></button>
         <h3>{dialogue.npc}</h3>
         <p aria-live="polite">{marked(dialogue.pages[page])}</p>
-        {started && <p className="npc-quest">New quest: <strong>{started}</strong></p>}
+        {notice && <p className="npc-quest"><strong>{notice}</strong></p>}
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className="npc-pages">
-          <Button kind="secondary" disabled={page === 0 || !!started} onClick={back}><ChevronLeft size={16} /> Back</Button>
+          <Button kind="secondary" disabled={page === 0 || !!notice} onClick={back}><ChevronLeft size={16} /> Back</Button>
           <span className="muted">{page + 1}/{dialogue.pages.length}</span>
           <Button disabled={busy} onClick={next}>
-            {started || (last && !dialogue.quest) ? "Close" : last ? "Accept" : <>Next <ChevronRight size={16} /></>}
+            {notice || (last && !dialogue.quest) ? "Close" : last ? "Accept" : <>Next <ChevronRight size={16} /></>}
           </Button>
         </div>
       </div>

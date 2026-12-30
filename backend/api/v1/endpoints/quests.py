@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.deps import get_session
 from core.dialogues import dialogue_for
-from core.quests import entry_of, new_entry, quest_log
+from core.quests import entry_of, new_entry, quest_log, step_of
 from models.character_model import CharacterModel
 from schemas.character_schema import CharacterSchemaResponse
 
@@ -39,16 +39,21 @@ async def post_dialogue(character_id: int, talk: Talk, db: AsyncSession = Depend
     return heard(await get_character(db, character_id), talk.npc)
 
 
-"""The player reached the last page: the dialogue's quest starts (once)"""
+"""The player reached the last page: the dialogue's quest starts, or moves on to its next step (once)"""
 @router.post("/{character_id}/dialogue/finish", status_code=status.HTTP_200_OK)
 async def post_dialogue_finish(character_id: int, talk: Talk, db: AsyncSession = Depends(get_session)):
     character = await get_character(db, character_id)
     quest = heard(character, talk.npc)["quest"]
+    updated = quest in (character.quests or {})
     if quest:
+        value = character.quests[quest] if updated else None
+        entry = ({**entry_of(value), "step": step_of(quest, value) + 1} if updated
+                 else new_entry(character.current_map))
         # a new dict, so the column is saved
-        character.quests = {**(character.quests or {}), quest: new_entry(character.current_map)}
+        character.quests = {**(character.quests or {}), quest: entry}
         await db.commit()
-    return {"started": next((each for each in character.quest_log if each["id"] == quest), None),
+    changed = next((each for each in character.quest_log if each["id"] == quest), None)
+    return {"started": None if updated else changed, "updated": changed if updated else None,
             "character": CharacterSchemaResponse.model_validate(character)}
 
 
