@@ -1,9 +1,8 @@
 """The Wiki's content (docs/wiki.md): for now, the classes and their skills. The sheets and skills come from the
 game's own tables; only the texts are written here."""
-import random
 from core.classes import FIRST_CLASSES
 from core.skills import BASIC_ATTACK, MAGE_SKILLS, MASTERIES, SWORDMAN_SKILLS
-from core.sprites import GENDERS, character_sheet, list_heads
+from core.sprites import GENDERS, character_sheet
 
 CLASSES = {
     "Novice": "Every adventurer of Rune-Midgard starts here. Novices have no calling yet: on the island of the Novice "
@@ -27,6 +26,12 @@ CLASSES = {
                     "many of them.",
 }
 
+# the hair of each class's (male, female) characters
+HEADS = {
+    "Novice": (1, 1), "Swordman": (3, 3), "Mage": (5, 5), "Archer": (7, 7), "Acolyte": (9, 9), "Merchant": (11, 11),
+    "Thief": (13, 13), "Gunslinger": (15, 15), "Ninja": (17, 17), "Taekwon Kid": (19, 19), "Super Novice": (21, 21),
+}
+
 _SKILLS = {"Basic Attack": BASIC_ATTACK, **SWORDMAN_SKILLS, **MAGE_SKILLS}
 _PASSIVES = {*MASTERIES, "Increase HP Recovery", "Increase SP Recovery"}
 
@@ -38,8 +43,7 @@ def _skill(name: str) -> dict:
 
 
 def classes() -> list[dict]:
-    """Each class with its skills and a male and a female sprite, the hair drawn at random on every call"""
-    heads = {gender: list_heads(gender) for gender in GENDERS}
+    """Each class with its skills and a male and a female sprite"""
     entries = []
     for name, text in CLASSES.items():
         data = FIRST_CLASSES.get(name, {"sheet": "novice", "skills": ["Basic Attack"]})
@@ -48,7 +52,7 @@ def classes() -> list[dict]:
             "description": text,
             "skills": [_skill(skill) for skill in data["skills"]],
             "characters": [{"gender": gender,
-                            "sheet": character_sheet(data["sheet"], gender, random.choice(heads[gender]))}
-                           for gender in GENDERS if heads[gender]],
+                            "sheet": character_sheet(data["sheet"], gender, hair)}
+                           for gender, hair in zip(GENDERS, HEADS[name])],
         })
     return entries

@@ -2,7 +2,7 @@
 
 A aba **Wiki** (`/wiki`, `pages/Wiki.tsx`) reúne informações do jogo. Por enquanto, as classes.
 
-Escolhida uma classe, a tela mostra o texto dela, um personagem masculino e um feminino (cabeça sorteada a cada vez que a Wiki é carregada) e as skills, com ícone, custo de AP, alcance e descrição. Classes sem skills próprias mostram só o Basic Attack e um aviso.
+Escolhida uma classe, a tela mostra o texto dela, um personagem masculino e um feminino (cabeça fixa por classe, em `HEADS`) e as skills, com ícone, custo de AP, alcance e descrição. Classes sem skills próprias mostram só o Basic Attack e um aviso.
 
 ## Dados
 
