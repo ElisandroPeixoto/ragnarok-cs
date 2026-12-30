@@ -131,6 +131,7 @@ export interface Dialogue {
 }
 
 export interface Quest {
+  objective: string;
   id: string;
   title: string;
   giver: string;

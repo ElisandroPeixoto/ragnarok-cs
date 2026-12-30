@@ -1,6 +1,6 @@
 """The quests (docs/quests.md). A character's are kept in `characters.quests`: quest id -> {"map": where it was
 received, "pinned": shown on the map screen}. They are started by an NPC's dialogue (core/dialogues.py); giving one up
-removes it, so the NPC offers it again. There are no objectives to track nor rewards yet."""
+removes it, so the NPC offers it again. The objective is only a text: nothing tracks it, and there are no rewards yet."""
 
 QUESTS = {
     "first_steps": {
@@ -11,12 +11,13 @@ QUESTS = {
         "description": "The Hostess welcomed you to the Novice Academy and showed you around. Speak with the Trainer, "
                        "at the Pulpit of the Novice Academy 1F, and learn how to fight and hunt. When your training is "
                        "done, return to the Hostess for the next steps of your journey.",
+        "objective": "Find the Trainer.",
     },
 }
 
 
 def new_entry(map_name: str) -> dict:
-    return {"map": map_name, "pinned": False}
+    return {"map": map_name, "pinned": True}   # a new quest is shown on the map at once
 
 
 def entry_of(value) -> dict:
