@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, MessageCircle, Ship, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, MessageCircle, X } from "lucide-react";
 import { characters } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { Button } from "../components/ui";
@@ -12,10 +12,10 @@ const marked = (text: string) => text.split("**").map((part, i) => (i % 2 ? <str
 
 /** Talking to an NPC: their art at the bottom of the screen and what they say beside it, a page at a time. Reaching the
  *  end tells the backend, which starts the dialogue's quest; closing before that does not. */
-export function NpcDialogue({ characterId, dialogue, travel, onClose }: {
+export function NpcDialogue({ characterId, dialogue, offer, onClose }: {
   characterId: number; dialogue: Dialogue; onClose: () => void;
-  /** an NPC who also takes the player somewhere starts by asking which of the two they want */
-  travel?: { greeting: string; go: () => void };
+  /** an NPC who also does something for the player starts by asking which of the two they want */
+  offer?: { greeting: string; label: string; icon: ReactNode; go: () => void; disabled?: string };
 }) {
   const { update } = useSession();
   const [page, setPage] = useState(0);
@@ -25,7 +25,7 @@ export function NpcDialogue({ characterId, dialogue, travel, onClose }: {
   const [notice, setNotice] = useState("");   // what reaching the end did to a quest
   const last = page === dialogue.pages.length - 1;
   const [talking, setTalking] = useState(false);
-  const choosing = !!travel && !talking;
+  const choosing = !!offer && !talking;
 
   const back = () => setPage((current) => Math.max(0, current - 1));
   const next = async () => {
@@ -64,10 +64,10 @@ export function NpcDialogue({ characterId, dialogue, travel, onClose }: {
         <h3>{dialogue.npc}</h3>
         {choosing ? (
           <>
-            <p>{travel.greeting}</p>
+            <p>{offer.greeting}{offer.disabled && <><br /><small>{offer.disabled}</small></>}</p>
             <div className="npc-choices">
               <Button kind="secondary" onClick={() => setTalking(true)}><MessageCircle size={16} /> Talk</Button>
-              <Button onClick={travel.go}><Ship size={16} /> Travel</Button>
+              <Button onClick={offer.go} disabled={!!offer.disabled}>{offer.icon} {offer.label}</Button>
             </div>
           </>
         ) : (<>

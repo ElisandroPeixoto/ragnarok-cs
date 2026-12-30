@@ -27,6 +27,10 @@ export interface Walker {
   /** walks to the tile; resolves true on arriving, false if stopped, replaced or unreachable */
   walkTo: (tile: Tile) => Promise<boolean>;
   stop: () => void;
+  /** puts the character on a tile at once, walkable or not (a bed) */
+  place: (tile: Tile) => void;
+  /** off the walkable tiles (on a bed): the free tile to step down to; null otherwise */
+  wayOff: () => Tile | null;
 }
 
 const storageKey = (characterId: number) => `rcs_map_pos_${characterId}`;
@@ -38,7 +42,7 @@ function startTile(map: GameMap, characterId: number): Tile {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(characterId)) ?? "null") as { mapId: string; tile: Tile } | null;
     if (saved?.mapId === map.id) {
-      if (grid.tiles.some((tile) => sameTile(tile, saved.tile))) return saved.tile;
+      if ([...grid.tiles, ...grid.beds].some((tile) => sameTile(tile, saved.tile))) return saved.tile;
     } else if (saved) {
       const back = map.places.find((place) => place.target?.map_id === saved.mapId);
       if (back && grid.places[back.id]) return grid.places[back.id];
@@ -92,9 +96,29 @@ export function useWalker(map: GameMap, characterId: number): Walker {
 
   const stop = useCallback(() => { halt(false); setWalking(false); }, [halt]);
 
+  const wayOff = useCallback((): Tile | null => {
+    if (!map.grid || walk.current || free.has(tileKey(at.tile))) return null;
+    // nearest on screen: a tile is twice as wide as it is tall
+    const far = ([col, row]: Tile) => {
+      const [dc, dr] = [col - at.tile[0], row - at.tile[1]];
+      return ((dc - dr) * 2) ** 2 + (dc + dr) ** 2;
+    };
+    return map.grid.tiles.reduce((best, tile) => (far(tile) < far(best) ? tile : best));
+  }, [at, free, map]);
+
+  const place = useCallback((tile: Tile) => {
+    halt(false);
+    setWalking(false);
+    at.tile = tile;
+    at.facing = "";
+    save();
+  }, [at, halt, save]);
+
   const walkTo = useCallback((tile: Tile) => {
     halt(false); // a new order replaces the one being walked
-    const path = findPath(free, at.tile, tile);
+    const down = wayOff();
+    const rest = findPath(free, down ?? at.tile, tile);
+    const path = down && rest ? [at.tile, ...rest] : rest;
     if (!path || path.length < 2) {
       setWalking(false);
       return Promise.resolve(!!path);
@@ -110,10 +134,10 @@ export function useWalker(map: GameMap, characterId: number): Walker {
         setWalking(false);
       }, times[times.length - 1] * 1000);
     });
-  }, [at, free, halt]);
+  }, [at, free, halt, wayOff]);
 
   // leaving the screen (or arriving on it) keeps the place
   useEffect(() => { save(); return () => halt(false); }, [halt, save]);
 
-  return { walking, free, pose, walkTo, stop };
+  return { walking, free, pose, walkTo, stop, place, wayOff };
 }

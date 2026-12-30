@@ -16,7 +16,7 @@ const FOLLOW_KEY = "rcs_map_follow";
 export interface ViewCenter { at: () => [number, number]; moving: boolean }
 
 /** The town map with clickable place markers; zooms with the wheel, the +/- buttons or a pinch, and drags. */
-export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corner, below, detail = 1, sea, children }: {
+export function TownMap({ image, places, isSelected, onPlace, onTap, focus, recenter, corner, below, detail = 1, sea, children }: {
   image: string | null; places: Place[]; isSelected: (place: Place) => boolean; onPlace: (place: Place) => void;
   /** a click or tap on the map itself, as fractions (0-1) of the image */
   onTap?: (x: number, y: number, touch: boolean) => void;
@@ -29,6 +29,8 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corn
   below?: React.ReactNode;
   /** an animated picture repeated under the image (whose sea is see-through), every `tile` of the image's width */
   sea?: { image: string; tile: number };
+  /** changing it centers the view on `focus` once */
+  recenter?: number;
   /** drawn over the image, following its zoom */
   children?: (rect: MapRect) => React.ReactNode;
 }) {
@@ -52,6 +54,11 @@ export function TownMap({ image, places, isSelected, onPlace, onTap, focus, corn
   useEffect(() => {
     if (follow && focus?.moving) chasing.current = true;
   }, [follow, focus?.moving]);
+
+  // the character was moved without walking (woke up in a bed): bring the view to it, follow on or off
+  useEffect(() => {
+    if (recenter) chasing.current = true;
+  }, [recenter]);
 
   const toggleFollow = () => {
     localStorage.setItem(FOLLOW_KEY, follow ? "off" : "on");

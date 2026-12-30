@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
-import { ArrowUpRight, Compass, Building2, Info, PawPrint, Pin, ShieldCheck } from "lucide-react";
+import { BedDouble, Ship, ArrowUpRight, Compass, Building2, Info, PawPrint, Pin, ShieldCheck } from "lucide-react";
 import { battles, characters, maps } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { GameLayout } from "../components/Layout";
@@ -127,6 +127,8 @@ function MapScreen({ map }: { map: GameMap }) {
   const [vendor, setVendor] = useState<Npc | null>(null);
   const [sailor, setSailor] = useState<Npc | null>(null);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
+  const [asleep, setAsleep] = useState(false);
+  const [woke, setWoke] = useState(0);   // nights slept here: each one brings the camera to the bed
   const [questId, setQuestId] = useState("");
   const quest = character!.quest_log.find((each) => each.id === questId);
   const [error, setError] = useState("");
@@ -211,7 +213,9 @@ function MapScreen({ map }: { map: GameMap }) {
 
   // the arrow keys walk a step at a time; a way out is gone through, as when it is clicked
   useArrowKeys(async ([dc, dr]) => {
-    if (!map.grid) return false;
+    if (!map.grid || asleep) return false;
+    const off = walker.wayOff();
+    if (off) return walkTo(off);   // on a bed: any arrow gets down first
     const here = walker.pose();
     const [col, row] = [Math.round(here.col), Math.round(here.row)];
     // against a wall on a diagonal or straight step: slide along it if one of its halves is free
@@ -240,9 +244,6 @@ function MapScreen({ map }: { map: GameMap }) {
     else if (npc.role === "sailor") setSailor(npc);
   };
 
-  // the NPC speaking, when they also offer a trip
-  const travelFrom = map?.npcs.find((npc) => npc.name === dialogue?.npc && npc.role === "sailor");
-
   const talk = async (npc: Npc) => {
     setError("");
     try {
@@ -251,6 +252,37 @@ function MapScreen({ map }: { map: GameMap }) {
       setError(e instanceof ApiError ? e.detail : "Could not talk.");
     }
   };
+
+  /** The screen goes dark, the night is paid and the character shows up sitting on one of the beds. */
+  const sleep = async (npc: Npc) => {
+    const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    setDialogue(null);
+    setError("");
+    setAsleep(true);
+    await pause(900);
+    try {
+      const updated = await characters.sleep(characterId, npc.name);
+      const beds = map.grid?.beds ?? [];
+      if (beds.length) walker.place(beds[Math.floor(Math.random() * beds.length)]);
+      update(updated);
+      setWoke((nights) => nights + 1);
+      await pause(900);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Could not sleep.");
+    }
+    setAsleep(false);
+  };
+
+  // what the NPC speaking offers besides the talk
+  const speaker = map.npcs.find((npc) => npc.name === dialogue?.npc);
+  const offer = speaker?.role === "sailor"
+    ? { greeting: speaker.greeting, label: "Travel", icon: <Ship size={16} />,
+        go: () => { setDialogue(null); setSailor(speaker); } }
+    : speaker?.rest_cost != null
+      ? { greeting: speaker.greeting, label: `Sleep (${speaker.rest_cost}z)`, icon: <BedDouble size={16} />,
+          disabled: character!.zeny < speaker.rest_cost ? "You do not have enough zeny." : undefined,
+          go: () => sleep(speaker) }
+      : undefined;
 
   const onPlace = (place: Place) => {
     if (place.kind !== "area") setRouteKey(place.id);
@@ -304,7 +336,7 @@ function MapScreen({ map }: { map: GameMap }) {
                   ? <img className="pixel" src={assetUrl(map.town_image)} alt="" /> : <Building2 size={96} />}<div className="map-head"><TitleCard map={map} /><PinnedQuests onOpen={setQuestId} /></div><div className="town-controls">{routeList}</div>{actions}</div>
               : <TownMap image={map.grid?.water?.over ?? map.town_image}
                          sea={map.grid?.water ? { image: map.grid.water.animation, tile: map.grid.water.tile / map.grid.width } : undefined}
-                         places={places} isSelected={isSelected} onPlace={onPlace} focus={focus} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
+                         places={places} isSelected={isSelected} onPlace={onPlace} focus={focus} recenter={woke} detail={map.grid ? map.grid.width / 1200 : 1} below={routeList}
                          corner={<>
                            <div className="map-head" onPointerDown={(event) => event.stopPropagation()}>
                              <TitleCard map={map} />
@@ -357,8 +389,8 @@ function MapScreen({ map }: { map: GameMap }) {
                               onSold={(updated) => { update(updated); setVendor(null); }} />}
       {quest && <QuestDialog quest={quest} onClose={() => setQuestId("")} />}
       {dialogue && <NpcDialogue characterId={characterId} dialogue={dialogue} onClose={() => setDialogue(null)}
-                                travel={travelFrom && { greeting: travelFrom.greeting,
-                                        go: () => { setDialogue(null); setSailor(travelFrom); } }} />}
+                                offer={offer} />}
+      <div className={`sleep-fade ${asleep ? "on" : ""}`} aria-hidden />
       {sailor && <PortDialog sailor={sailor} character={character!} onClose={() => setSailor(null)}
                              onSailed={(updated) => { update(updated); setSailor(null); navigate(`/map/${updated.current_map_id}`, { replace: true }); }} />}
     </GameLayout>

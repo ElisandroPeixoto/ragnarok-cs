@@ -657,3 +657,6 @@ button.quest-row:hover { background: var(--hover); }
 @keyframes dots-mark { from { background-position: 0 0; } to { background-position: -783px 0; } }
 @media (prefers-reduced-motion: reduce) { .quest-mark.dots { animation-duration: 1.45s !important; } }
 .npc-choices { display: flex; justify-content: center; gap: 12px; }
+/* the night at an inn: the screen goes dark and comes back */
+.sleep-fade { position: fixed; inset: 0; z-index: 1000; background: #000; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
+.sleep-fade.on { opacity: 1; pointer-events: auto; }

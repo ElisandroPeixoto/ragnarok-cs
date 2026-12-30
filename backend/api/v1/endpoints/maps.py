@@ -15,6 +15,7 @@ from models.map_monster_model import MapMonsterModel
 from models.map_connection_model import MapConnectionModel
 from models.map_place_model import MapPlaceModel
 from core.dialogues import DIALOGUES
+from core.inn import rest_cost
 
 router = APIRouter()
 
@@ -50,7 +51,8 @@ def to_response(map_model: MapModel) -> dict:
         "places": [place_to_dict(place) for place in map_model.places],
         "grid": build_grid(map_model.id, map_model.places, map_model.npcs),
         "npcs": [{"name": npc.name, "image": npc.image, "place_id": npc.place_id, "greeting": npc.greeting,
-                  "role": npc.role, "dialogue": (map_model.id, npc.name) in DIALOGUES}
+                  "role": npc.role, "dialogue": (map_model.id, npc.name) in DIALOGUES,
+                  "rest_cost": rest_cost(map_model.id, npc.name)}
                  for npc in map_model.npcs],
         "monsters": [{"name": monster_spawn.monster.name,
                       "sheet": monster_spawn.monster.sheet,

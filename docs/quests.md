@@ -17,7 +17,7 @@ Fechar antes da última página não inicia a quest. O servidor só responde por
 
 Nas falas, o texto entre `**` aparece destacado (nomes de NPCs).
 
-Hoje a **Hostess**, o **Trainer** e o **Weapon Maintainer** da Novice Academy 1F têm diálogo. O **Sailor** (Novice Island e Izlude) também: ao clicar, a arte aparece com as opções **Talk** (as falas, sem quest) e **Travel** (os destinos do porto).
+Hoje a **Hostess**, o **Trainer** e o **Weapon Maintainer** da Novice Academy 1F têm diálogo. A **Chambermaid** também, com as opções **Talk** e **Sleep (50z)** (`docs/personagens.md`). O **Sailor** (Novice Island e Izlude) também: ao clicar, a arte aparece com as opções **Talk** (as falas, sem quest) e **Travel** (os destinos do porto).
 
 **Ícones sobre o nome:** quem tem quest para dar ou em andamento mostra o `!`/`?`; os demais NPCs com alguma interação (diálogo, venda ou viagem) mostram as reticências animadas (`assets/effects/emotion_icons/dots_sheet.png`). NPC sem interação não tem ícone.
 

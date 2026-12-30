@@ -18,6 +18,8 @@ export const characters = {
   battles: (id: number) => http.get<BattleRecord[]>(`/characters/${id}/battles`),
   /** What an NPC of the current map says now. */
   dialogue: (id: number, npc: string) => http.post<Dialogue>(`/characters/${id}/dialogue`, { npc }),
+  /** Pays for a bed, restores the HP and leaves the character sitting. */
+  sleep: (id: number, npc: string) => http.post<Character>(`/characters/${id}/sleep`, { npc }),
   /** The last page was reached: starts the dialogue's quest or moves it on. */
   finishDialogue: (id: number, npc: string) =>
     http.post<{ started: Quest | null; updated: Quest | null; received: string | null; character: Character }>(`/characters/${id}/dialogue/finish`, { npc }),

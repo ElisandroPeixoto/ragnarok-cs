@@ -8,6 +8,13 @@ from core.quests import QUESTS, current_step, step_of
 _SAILOR = {"art": "npcs/art/sailor.webp", "quest": None}
 
 DIALOGUES = {
+    # no quest; the client offers to talk or to sleep (core/inn.py)
+    ("novice_academy_1f", "Chambermaid"): {"art": "npcs/art/chambermaid.webp", "quest": None, "pages": [
+        "Welcome to the dormitory, {name}. I look after the beds of the academy's students.",
+        "A tired Novice learns nothing, you know. A good night of sleep restores all of your HP.",
+        "It costs 50z, to keep the sheets clean and the lamps lit.",
+        "And if you are short on zeny, you can always sit down and rest. It just takes longer.",
+    ]},
     ("novice_island", "Sailor"): {**_SAILOR, "pages": [
         "Ahoy, {name}! That boat behind me has crossed these waters more times than I can count.",
         "I can take you to Izlude, the port city near Prontera. The fare is 900z.",

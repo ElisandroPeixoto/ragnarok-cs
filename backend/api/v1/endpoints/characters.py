@@ -19,9 +19,15 @@ from core.sprites import list_heads
 from core import battle_engine
 from core.travel import has_route
 from typing import List
+from core.inn import rest_cost
+from pydantic import BaseModel
 
 
 router = APIRouter()
+
+
+class SleepSchema(BaseModel):
+    npc: str   # who is asked for the bed
 
 
 # POST Character
@@ -196,6 +202,26 @@ async def post_sit(character_id: int, db: AsyncSession = Depends(get_session)):
     if character is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
     battle_engine.discard_for(character_id)
+    sit_down(character)
+    await db.commit()
+    return await db.get(CharacterModel, character_id, populate_existing=True)
+
+
+"""Sleep in an inn's bed (core/inn.py): pays the price, restores all the HP and wakes up sitting on the bed"""
+@router.post("/{character_id}/sleep", status_code=status.HTTP_200_OK, response_model=CharacterSchemaResponse)
+async def post_sleep(character_id: int, night: SleepSchema, db: AsyncSession = Depends(get_session)):
+    character = await db.get(CharacterModel, character_id)
+    if character is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    cost = rest_cost(character.current_map_id, night.npc)
+    if cost is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="There is no bed here")
+    if character.zeny < cost:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"You need {cost}z to sleep")
+    battle_engine.discard_for(character_id)
+    stand_up(character)
+    character.zeny -= cost
+    character.hp = character.max_hp
     sit_down(character)
     await db.commit()
     return await db.get(CharacterModel, character_id, populate_existing=True)

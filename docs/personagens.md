@@ -62,3 +62,9 @@ Um personagem é desenhado com duas sheets, **corpo** (classe + sexo, com a arma
 - Trocar sexo ou cabeça depois de criado.
 - Validação de nome no backend (vazio, tamanho, duplicado).
 - Atributos (STR, AGI…) e SP em uso.
+
+## Dormir na estalagem
+
+A **Chambermaid** (dormitório da Novice Academy 1F) oferece **Talk** ou **Sleep (50z)**. Dormir (`POST /api/v1/characters/{id}/sleep` `{npc}`) cobra 50z, restaura todo o HP e deixa o personagem sentado numa das três camas, sorteada; a tela escurece e volta. Andar (clique ou setas) faz o personagem descer da cama. Sem zeny suficiente, o botão fica desativado. Só o personagem em uso descansa (os companheiros do grupo não).
+
+Preços e camas em `core/inn.py` (pontos do palco do mapa, no meio de cada colchão); o mapa envia `rest_cost` no NPC e `grid.beds`.

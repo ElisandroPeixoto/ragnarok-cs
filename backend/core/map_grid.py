@@ -5,6 +5,7 @@ files by tools/render_ro_map.py (or from an exported 3D scenery by tools/render_
 import json
 from functools import lru_cache
 from pathlib import Path
+from core.inn import bed_points
 
 TILE_WIDTH, TILE_HEIGHT = 48, 24
 
@@ -34,6 +35,14 @@ def _nearest(tiles, point, grid: dict) -> tuple[int, int]:
     return min(tiles, key=distance)
 
 
+def _tile_at(point, grid: dict) -> tuple[float, float]:
+    """Where a point of the stage is in tile coordinates, walkable or not (a bed is not)"""
+    across = (point[0] - grid["origin_x"]) / (TILE_WIDTH / 2)
+    down = (point[1] - grid["origin_y"]) / (TILE_HEIGHT / 2)
+    # fractions of a tile, so the sleeper lies in the middle of the mattress
+    return round((down + across) / 2, 2), round((down - across) / 2, 2)
+
+
 def build_grid(map_id: str, places: list, npcs: list) -> dict | None:
     """What the map screen needs to walk: the stage, the free tiles and the tile of each exit, area and NPC.
     `places` are MapPlaceModel rows and `npcs` NpcModel rows."""
@@ -57,6 +66,7 @@ def build_grid(map_id: str, places: list, npcs: list) -> dict | None:
         **stage,
         "tile_width": TILE_WIDTH, "tile_height": TILE_HEIGHT,
         "tiles": sorted(free), "places": place_tiles, "npcs": npc_tiles,
+        "beds": [_tile_at(point, stage) for point in bed_points(map_id)],   # where a sleeper wakes up (core/inn.py)
         "spawn": _nearest(free, made["spawn"], stage),
         "front": made.get("front"),   # what stands or hangs over the characters, in pieces of one picture
         "water": made.get("water"),   # a map with an animated sea: the picture to lay over it and the animation

@@ -122,6 +122,8 @@ export interface Npc {
   role: string | null;
   /** has lines to say (POST /characters/{id}/dialogue) */
   dialogue: boolean;
+  /** offers a bed for this many zeny (POST /characters/{id}/sleep) */
+  rest_cost: number | null;
 }
 
 export interface Dialogue {
@@ -203,6 +205,8 @@ export interface MapGrid {
   places: Record<number, [number, number]>; // place id -> the tile to walk to
   npcs: Record<string, [number, number]>;
   spawn: [number, number];
+  /** where a sleeper wakes up; not walkable */
+  beds: [number, number][];
   /** an animated sea: `animation` repeats every `tile` stage pixels under `over`, the map with the sea see-through */
   water?: { over: string; animation: string; tile: number } | null;
   /** a small picture of the map covering the stage rectangle x, y, width, height (`size`: its own pixels) */
