@@ -6,7 +6,7 @@ import SpritePreview, { defaultClip } from "../components/SpritePreview.jsx";
 import { NumberField, SaveBar, SelectField, StatRow, TextField, changedFields } from "../components/Fields.jsx";
 import { api, formatZeny } from "../api.js";
 
-const EDITABLE = ["name", "job", "level", "zeny", "hp", "max_sp", "current_map_id"];
+const EDITABLE = ["name", "job", "level", "zeny", "hp", "current_map_id"];
 
 const POINTS_PER_LEVEL = 3; // keep it in sync with backend/core/attributes.py
 
@@ -133,7 +133,6 @@ function CharacterDetails({ character, options, sheets, jobs, notify, onSaved })
 
       <Section title="Status">
         <NumberField label="HP" hint="capped at Max HP, which follows from level and VIT" value={draft.hp} onChange={set("hp")} />
-        <NumberField label="Max SP" value={draft.max_sp} onChange={set("max_sp")} />
       </Section>
 
       <SaveBar dirty={dirty} saving={saving} onSave={save} onReset={() => setDraft(saved)} />

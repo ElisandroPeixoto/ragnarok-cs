@@ -39,7 +39,6 @@ export interface Character {
   exp: number;
   hp: number;
   max_hp: number;
-  max_sp: number;
   /** AP at the start of each turn: the class's, +1 every 10 levels */
   base_ap: number;
   attributes: Attributes;

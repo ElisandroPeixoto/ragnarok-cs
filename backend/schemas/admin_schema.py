@@ -11,7 +11,6 @@ class AdminCharacterUpdate(BaseModel):
     exp: Optional[int] = Field(default=None, ge=0)
     zeny: Optional[int] = Field(default=None, ge=0)
     hp: Optional[int] = Field(default=None, ge=0)
-    max_sp: Optional[int] = Field(default=None, ge=0)
     current_map_id: Optional[str] = None
 
 

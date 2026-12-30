@@ -31,13 +31,13 @@ Corpo (`CharacterSchemaCreate`):
 { "name": "Midrway", "gender": "male", "hair": 1 }
 ```
 
-`gender` (`male`/`female`) e `hair` (número da cabeça; **422** se não existir) são opcionais. Todo o resto vem dos `default` de `CharacterModel`: job `Novice`, level 1, exp 0, hp/max_hp 50, max_sp 10, zeny 0, mapa atual `Academy Port` (`academy_port`). A bolsa começa vazia.
+`gender` (`male`/`female`) e `hair` (número da cabeça; **422** se não existir) são opcionais. Todo o resto vem dos `default` de `CharacterModel`: job `Novice`, level 1, exp 0, hp/max_hp 50, zeny 0, mapa atual `Academy Port` (`academy_port`). A bolsa começa vazia.
 
 Resposta (`CharacterSchemaResponse`):
 ```json
 {
   "id": 1, "name": "Midrway", "job": "Novice", "level": 1, "exp": 0, "exp_progress": 0, "exp_needed": 100, "exp_next_level": 100,
-  "hp": 50, "max_hp": 50, "max_sp": 10, "zeny": 0,
+  "hp": 50, "max_hp": 50, "zeny": 0,
   "current_map": "Novice Island", "current_map_id": "novice_island",
   "gender": "male", "hair": 1, "sheet": "novice_male+1_male", "head": "1_male", "sitting": false
 }

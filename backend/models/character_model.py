@@ -37,6 +37,7 @@ class CharacterModel(DBBaseModel):
     skill_levels: dict = Column(JSON, nullable=False, default=dict)
     party: list = Column(JSON, nullable=False, default=list)   # ids of the companions (core/party.py)
     quests: dict = Column(JSON, nullable=False, default=dict)   # quest id -> where received, pinned (core/quests.py)
+    # SP left the game; still mapped because existing databases require a value in the column
     max_sp: int = Column(Integer, nullable=False, default=10)
     gender: str = Column(String(10), nullable=False, default="male")
     hair: int = Column(Integer, nullable=False, default=1)           # the head sheet: <hair>_<gender>

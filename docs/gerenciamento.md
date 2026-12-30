@@ -34,7 +34,7 @@ A tela tem duas colunas: à esquerda, o menu principal, com um ícone simples e 
 
 | Página | Lista | O que se edita |
 |---|---|---|
-| **Characters** | todos os personagens, com busca por nome ou classe | nome, classe, mapa atual, level, zeny, HP e Max SP (o Max HP é derivado de nível e VIT, não se edita) |
+| **Characters** | todos os personagens, com busca por nome ou classe | nome, classe, mapa atual, level, zeny, HP (o Max HP é derivado de nível e VIT, não se edita) |
 | **Monsters** | cards com o monstro animado (clip `idle_sw`) | sprite sheet, **modo de combate**, level, EXP base, Max HP, Max AP, **os valores de combate** (HP Regen, ASPD, Attack, Long Range e Magic Attack, Defense, Magic Defense, redução de Cast Time, Critical Chance, Hit e Flee) e a **lista de drops, com a chance de cada item neste monstro** |
 | **Classes** | os jobs, com o personagem animado (`stand_s`) | sprite sheet, Max AP e avatar da batalha. Há o Novice e as classes de primeira classe (Swordman, Mage, Archer, Acolyte, Merchant, Thief, Gunslinger, Ninja, Taekwon Kid e Super Novice), que também podem ser escolhidas para um personagem na página Characters |
 | **Items & Drops** | grade de slots, como o inventário, com a taxa padrão de cada item; abas iguais às do inventário do jogo (All, Equips, Item, Misc, Card, com a contagem de cada uma), busca por nome e ordenação (nome A–Z/Z–A, taxa de drop, mais dropado, tipo) | **taxa de drop padrão**, nome, tipo e descrição; mostra quais monstros dropam o item e com que chance |

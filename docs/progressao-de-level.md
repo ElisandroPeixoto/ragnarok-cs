@@ -70,4 +70,4 @@ Detalhes:
 
 ## O que ainda falta
 
-- Pontos de atributo/skill ao subir de nível, HP e SP que crescem com o nível: hoje subir de nível só muda o número.
+- Pontos de atributo/skill ao subir de nível, HP que cresce com o nível: hoje subir de nível só muda o número.

@@ -41,7 +41,7 @@ erDiagram
 | `sitting_since` | Float | nulo | quando sentou (epoch); o HP atual é calculado a partir daí |
 | `gender` | String(10) | `"male"` | `male` ou `female` |
 | `hair` | Integer | 1 | número da cabeça escolhida |
-| `max_sp` | Integer | 10 | ainda não usado no jogo |
+| `max_sp` | Integer | 10 | não usado (o jogo não tem SP); a coluna fica por causa dos bancos existentes |
 | `zeny` | Integer | 0 | inteiro, sem casas decimais; bancos antigos (`Numeric(10, 2)`) são arredondados pelo seed |
 | `current_map` | String | `"Novice Island"` | nome do mapa (texto duplicado) |
 | `current_map_id` | String | `"novice_island"` | id do mapa; não é FK |
