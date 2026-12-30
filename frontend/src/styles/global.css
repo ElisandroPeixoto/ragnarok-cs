@@ -651,3 +651,4 @@ button.quest-row:hover { background: var(--hover); }
 /* the quest's details: a wider card, the objective set apart from the text */
 .dialog-wide:has(.quest-objective) { max-width: min(96vw, 580px); padding: 24px 28px; }
 .quest-objective { margin: 14px 0; padding-top: 16px; border-top: 1px solid var(--accent-line); }
+.npc-speech .npc-name { color: var(--gold-text); font-weight: 800; }

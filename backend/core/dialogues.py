@@ -3,6 +3,7 @@ when the player reaches the end; once it is, the NPC says `again` instead. "{nam
 
 from core.quests import QUESTS
 
+# **name** is shown highlighted: the NPCs a line talks about
 DIALOGUES = {
     ("novice_academy_1f", "Hostess"): {
         "art": "npcs/art/hostess.webp",
@@ -13,15 +14,15 @@ DIALOGUES = {
             "The Academy stands here on the island to prepare young Novices for what lies beyond its shores.",
             "Great warriors of Rune-Midgard have passed through these halls. Who knows? One day your name may be told among theirs.",
             "Before your training begins, let me show you around. You will meet helpful people in every corner of the Academy.",
-            "Need to rest? The Chambermaid, in the dormitory, offers a bed for 50z. A good rest restores all of your HP.",
-            "The Academy Vendor, in the cafeteria, sells fruit to recover HP and buys what you bring back from your hunts in the Training Field.",
-            "In the library, the Library Master will help you find the books that may be useful for your studies.",
-            "Across the hall from the library, the Weapon Maintainer will provide weapons and equipment for your training.",
-            "And the Trainer will guide you through everything you need to learn: the skills to fight and to hunt.",
-            "Your first step is to speak with the Trainer, at the Pulpit north of here. He will take it from there.",
+            "Need to rest? The **Chambermaid**, in the dormitory, offers a bed for 50z. A good rest restores all of your HP.",
+            "The **Academy Vendor**, in the cafeteria, sells fruit to recover HP and buys what you bring back from your hunts in the Training Field.",
+            "In the library, the **Library Master** will help you find the books that may be useful for your studies.",
+            "Across the hall from the library, the **Weapon Maintainer** will provide weapons and equipment for your training.",
+            "And the **Trainer** will guide you through everything you need to learn: the skills to fight and to hunt.",
+            "Your first step is to speak with the **Trainer**, at the Pulpit north of here. He will take it from there.",
             "When your training is done, come back to me, and I will show you the next steps of your journey. Good luck!",
         ],
-        "again": ["Welcome back, {name}. The Trainer is waiting for you at the Pulpit, north of here.",
+        "again": ["Welcome back, {name}. The **Trainer** is waiting for you at the Pulpit, north of here.",
                   "Come back to me once your training is done."],
     },
 }

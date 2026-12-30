@@ -15,6 +15,8 @@ As falas ficam em `backend/core/dialogues.py`, por (id do mapa, nome do NPC):
 
 Fechar antes da última página não inicia a quest. O servidor só responde por um NPC do mapa em que o personagem está.
 
+Nas falas, o texto entre `**` aparece destacado (nomes de NPCs).
+
 Hoje só a **Hostess** da Novice Academy 1F tem diálogo.
 
 ## Quests

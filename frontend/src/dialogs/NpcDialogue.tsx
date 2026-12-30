@@ -7,6 +7,9 @@ import { assetUrl } from "../lib/format";
 import { useSession } from "../state/session";
 import type { Dialogue } from "../types";
 
+/** A line with its **highlighted** names */
+const marked = (text: string) => text.split("**").map((part, i) => (i % 2 ? <strong key={i} className="npc-name">{part}</strong> : part));
+
 /** Talking to an NPC: their art at the bottom of the screen and what they say beside it, a page at a time. Reaching the
  *  end tells the backend, which starts the dialogue's quest; closing before that does not. */
 export function NpcDialogue({ characterId, dialogue, onClose }: {
@@ -52,7 +55,7 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
       <div className="npc-speech">
         <button type="button" className="icon-btn npc-close" onClick={onClose} title="Close" aria-label="Close"><X size={18} /></button>
         <h3>{dialogue.npc}</h3>
-        <p aria-live="polite">{dialogue.pages[page]}</p>
+        <p aria-live="polite">{marked(dialogue.pages[page])}</p>
         {started && <p className="npc-quest">New quest: <strong>{started}</strong></p>}
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className="npc-pages">
