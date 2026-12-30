@@ -15,6 +15,8 @@ const SPRITE_SCALE = 0.55;
 const NPC_SCALE: Record<string, number> = { Trainer: 0.9 };
 const NPC_FOOT_MARGIN = 4; // empty pixels under the feet in the NPC pictures
 // animated sheets of 40 frames, 41 px wide, one second a loop (styles in .quest-mark)
+// over an NPC without a quest that still has something to do (29 frames, 27 px wide)
+const DOTS_ICON = "effects/emotion_icons/dots_sheet.png";
 const QUEST_ICONS = { offer: "effects/quest_icons/quest_sheet.png", active: "effects/quest_icons/quest_question_sheet.png" };
 
 /** Where the zoomed map image is inside its frame */
@@ -110,6 +112,10 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onN
                  style={{ transform: `translate(-50%, calc(-100% + ${NPC_FOOT_MARGIN}px)) scale(${size})`,
                           transformOrigin: `50% calc(100% - ${NPC_FOOT_MARGIN}px)` }} />
             <span>
+              {!character.quest_marks[npc.name] && (npc.dialogue || npc.role) && (
+                <i className="quest-mark dots" role="img" aria-label="Can be talked to"
+                   style={{ backgroundImage: `url(${assetUrl(DOTS_ICON)})` }} />
+              )}
               {character.quest_marks[npc.name] && (
                 <i className={`quest-mark ${character.quest_marks[npc.name]}`} role="img"
                    aria-label={character.quest_marks[npc.name] === "offer" ? "Has a quest" : "Quest in progress"}

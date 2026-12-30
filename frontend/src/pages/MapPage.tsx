@@ -236,9 +236,12 @@ function MapScreen({ map }: { map: GameMap }) {
       .sort((a, b) => a.steps - b.steps);
     if (!sides.length || !(await walkTo(sides[0].tile))) return;
     if (npc.role === "vendor") setVendor(npc);
-    if (npc.role === "sailor") setSailor(npc);
-    if (npc.dialogue) talk(npc);
+    if (npc.dialogue) talk(npc);   // the Sailor's dialogue offers the trip too
+    else if (npc.role === "sailor") setSailor(npc);
   };
+
+  // the NPC speaking, when they also offer a trip
+  const travelFrom = map?.npcs.find((npc) => npc.name === dialogue?.npc && npc.role === "sailor");
 
   const talk = async (npc: Npc) => {
     setError("");
@@ -288,7 +291,7 @@ function MapScreen({ map }: { map: GameMap }) {
   );
   // outdoors there is nothing to put beside the map
   const beside = indoor;
-  const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={npc.role === "sailor" ? setSailor : talk} />);
+  const npcCards = (list: Npc[]) => list.map((npc) => <NpcCard key={npc.name} npc={npc} onSell={setVendor} onTalk={npc.dialogue ? talk : setSailor} />);
 
   return (
     <GameLayout>
@@ -353,7 +356,9 @@ function MapScreen({ map }: { map: GameMap }) {
       {vendor && <TradeDialog vendor={vendor} character={character!} onClose={() => setVendor(null)}
                               onSold={(updated) => { update(updated); setVendor(null); }} />}
       {quest && <QuestDialog quest={quest} onClose={() => setQuestId("")} />}
-      {dialogue && <NpcDialogue characterId={characterId} dialogue={dialogue} onClose={() => setDialogue(null)} />}
+      {dialogue && <NpcDialogue characterId={characterId} dialogue={dialogue} onClose={() => setDialogue(null)}
+                                travel={travelFrom && { greeting: travelFrom.greeting,
+                                        go: () => { setDialogue(null); setSailor(travelFrom); } }} />}
       {sailor && <PortDialog sailor={sailor} character={character!} onClose={() => setSailor(null)}
                              onSailed={(updated) => { update(updated); setSailor(null); navigate(`/map/${updated.current_map_id}`, { replace: true }); }} />}
     </GameLayout>

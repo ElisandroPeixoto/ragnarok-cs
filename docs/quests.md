@@ -17,7 +17,9 @@ Fechar antes da última página não inicia a quest. O servidor só responde por
 
 Nas falas, o texto entre `**` aparece destacado (nomes de NPCs).
 
-Hoje a **Hostess**, o **Trainer** e o **Weapon Maintainer** da Novice Academy 1F têm diálogo.
+Hoje a **Hostess**, o **Trainer** e o **Weapon Maintainer** da Novice Academy 1F têm diálogo. O **Sailor** (Novice Island e Izlude) também: ao clicar, a arte aparece com as opções **Talk** (as falas, sem quest) e **Travel** (os destinos do porto).
+
+**Ícones sobre o nome:** quem tem quest para dar ou em andamento mostra o `!`/`?`; os demais NPCs com alguma interação (diálogo, venda ou viagem) mostram as reticências animadas (`assets/effects/emotion_icons/dots_sheet.png`). NPC sem interação não tem ícone.
 
 A quest tem etapas (`steps` em `core/quests.py`). A Hostess a inicia; no fim do diálogo do Trainer ela avança para a etapa 2, **falar com o Weapon Maintainer**. No fim do diálogo dele o jogador recebe a **Novice Knife** (uma só vez, mesmo se refizer a quest) e a quest vai para a etapa 3, **voltar ao Trainer**. Sem a quest, o Trainer manda falar com a Hostess.
 

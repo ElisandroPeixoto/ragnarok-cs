@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageCircle, Ship, X } from "lucide-react";
 import { characters } from "../api/endpoints";
 import { ApiError } from "../api/client";
 import { Button } from "../components/ui";
@@ -12,8 +12,10 @@ const marked = (text: string) => text.split("**").map((part, i) => (i % 2 ? <str
 
 /** Talking to an NPC: their art at the bottom of the screen and what they say beside it, a page at a time. Reaching the
  *  end tells the backend, which starts the dialogue's quest; closing before that does not. */
-export function NpcDialogue({ characterId, dialogue, onClose }: {
+export function NpcDialogue({ characterId, dialogue, travel, onClose }: {
   characterId: number; dialogue: Dialogue; onClose: () => void;
+  /** an NPC who also takes the player somewhere starts by asking which of the two they want */
+  travel?: { greeting: string; go: () => void };
 }) {
   const { update } = useSession();
   const [page, setPage] = useState(0);
@@ -22,6 +24,8 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
   const [received, setReceived] = useState("");
   const [notice, setNotice] = useState("");   // what reaching the end did to a quest
   const last = page === dialogue.pages.length - 1;
+  const [talking, setTalking] = useState(false);
+  const choosing = !!travel && !talking;
 
   const back = () => setPage((current) => Math.max(0, current - 1));
   const next = async () => {
@@ -45,12 +49,12 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
-      if (event.key === "ArrowRight" && !last) setPage(page + 1);
+      if (event.key === "ArrowRight" && !last && !choosing) setPage(page + 1);
       if (event.key === "ArrowLeft") back();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page, last, onClose]);
+  }, [page, last, choosing, onClose]);
 
   return (
     <div className="overlay npc-dialogue" role="dialog" aria-modal="true" aria-label={`Talking to ${dialogue.npc}`}>
@@ -58,17 +62,27 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
       <div className="npc-speech">
         <button type="button" className="icon-btn npc-close" onClick={onClose} title="Close" aria-label="Close"><X size={18} /></button>
         <h3>{dialogue.npc}</h3>
-        <p aria-live="polite">{marked(dialogue.pages[page])}</p>
-        {received && <p className="npc-quest">You received: <strong>{received}</strong></p>}
-        {notice && <p className="npc-quest"><strong>{notice}</strong></p>}
-        {error && <p className="error-text" role="alert">{error}</p>}
-        <div className="npc-pages">
-          <Button kind="secondary" disabled={page === 0 || !!notice} onClick={back}><ChevronLeft size={16} /> Back</Button>
-          <span className="muted">{page + 1}/{dialogue.pages.length}</span>
-          <Button disabled={busy} onClick={next}>
-            {notice || (last && !dialogue.quest) ? "Close" : last ? "Accept" : <>Next <ChevronRight size={16} /></>}
-          </Button>
-        </div>
+        {choosing ? (
+          <>
+            <p>{travel.greeting}</p>
+            <div className="npc-choices">
+              <Button kind="secondary" onClick={() => setTalking(true)}><MessageCircle size={16} /> Talk</Button>
+              <Button onClick={travel.go}><Ship size={16} /> Travel</Button>
+            </div>
+          </>
+        ) : (<>
+          <p aria-live="polite">{marked(dialogue.pages[page])}</p>
+          {received && <p className="npc-quest">You received: <strong>{received}</strong></p>}
+          {notice && <p className="npc-quest"><strong>{notice}</strong></p>}
+          {error && <p className="error-text" role="alert">{error}</p>}
+          <div className="npc-pages">
+            <Button kind="secondary" disabled={page === 0 || !!notice} onClick={back}><ChevronLeft size={16} /> Back</Button>
+            <span className="muted">{page + 1}/{dialogue.pages.length}</span>
+            <Button disabled={busy} onClick={next}>
+              {notice || (last && !dialogue.quest) ? "Close" : last ? "Accept" : <>Next <ChevronRight size={16} /></>}
+            </Button>
+          </div>
+        </>)}
       </div>
     </div>
   );

@@ -4,7 +4,21 @@ when the player reaches the end; once it is, the NPC says `again` instead. "{nam
 from core.quests import QUESTS, current_step, step_of
 
 # **name** is shown highlighted: the NPCs a line talks about
+# The Sailor has no quest; the client offers to talk or to travel (the destinations are core/ports.py)
+_SAILOR = {"art": "npcs/art/sailor.webp", "quest": None}
+
 DIALOGUES = {
+    ("novice_island", "Sailor"): {**_SAILOR, "pages": [
+        "Ahoy, {name}! That boat behind me has crossed these waters more times than I can count.",
+        "I can take you to Izlude, the port city near Prontera. The fare is 900z.",
+        "Coming back to the island is free. No Novice gets left behind on my watch.",
+        "But finish your training first if you can. The world past this island is not as gentle.",
+    ]},
+    ("izlude", "Sailor"): {**_SAILOR, "pages": [
+        "Back on the docks, {name}? Izlude never sleeps: there is always a ship coming or going.",
+        "If you miss Novice Island, I can take you there free of charge.",
+        "Other ports will open in time. Keep an ear on the docks.",
+    ]},
     ("novice_academy_1f", "Hostess"): {
         "art": "npcs/art/hostess.webp",
         "quest": "first_steps",
@@ -74,7 +88,7 @@ def quest_marks(map_id: str, started: dict) -> dict[str, str]:
             if target_map == map_id:
                 marks[target] = "active"
     for (dialogue_map, npc), dialogue in DIALOGUES.items():
-        if dialogue_map == map_id and "step" not in dialogue:   # the NPCs that give quests
+        if dialogue_map == map_id and dialogue["quest"] and "step" not in dialogue:   # the NPCs that give quests
             marks[npc] = "active" if dialogue["quest"] in started else "offer"
     return marks
 
