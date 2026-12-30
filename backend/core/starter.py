@@ -9,7 +9,7 @@ from models.character_model import CharacterModel
 from models.items_model import ItemModel
 from core.inventory import give_item
 from core.inventory_rules import EQUIP_SLOTS, is_usable_weapon, free_bag_slot
-from core.equipment import NOVICE_GEAR
+from core.equipment import NOVICE_GEAR, bonus_lines
 
 STARTER_JOB = "Novice"
 STARTER_ITEM_ID = "novice_knife"
@@ -130,6 +130,16 @@ async def give_gear(db: AsyncSession, character: CharacterModel) -> list[str]:
         given.append(item.name)
     await db.flush()
     return given
+
+
+async def split_bonus_from_descriptions(db: AsyncSession) -> None:
+    """Gear created when its description still ended with the bonus: the bonus is listed apart now"""
+    for item_id in NOVICE_GEAR:
+        item = await db.get(ItemModel, item_id)
+        for line in bonus_lines(item_id):
+            if item is not None and item.description.endswith(f" {line}."):
+                item.description = item.description.removesuffix(f" {line}.")
+    await db.commit()
 
 
 async def give_starters(db: AsyncSession) -> None:

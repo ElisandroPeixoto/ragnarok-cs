@@ -13,6 +13,7 @@ class ItemSchema(BaseModel):
     permanent: bool = False         # cannot be sold or destroyed (the starting weapon)
     icon: Optional[str] = None
     collection: Optional[str] = None
+    bonus: list[str] = []           # what it adds when equipped (core/equipment.py)
 
     class Config:
         from_attributes = True

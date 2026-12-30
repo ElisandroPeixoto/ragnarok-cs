@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from api.v1.api import api_router
 from core.config import settings, DBBaseModel
 from core.database import engine, Session
-from core.starter import give_starters
+from core.starter import give_starters, split_bonus_from_descriptions
 from core.classes import add_missing_classes
 from core.migrations import add_missing_columns
 import models.__all_models
@@ -21,6 +21,7 @@ async def lifespan(_: FastAPI):
     async with Session() as db:
         await add_missing_classes(db)
         await give_starters(db)
+        await split_bonus_from_descriptions(db)
     yield
 
 

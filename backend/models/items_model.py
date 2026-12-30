@@ -1,5 +1,6 @@
 from sqlalchemy import Column, String, Float, Integer
 from core.config import DBBaseModel
+from core.equipment import bonus_lines
 
 
 class ItemModel(DBBaseModel):
@@ -16,6 +17,10 @@ class ItemModel(DBBaseModel):
     job: str | None = Column(String(255), nullable=True)                 # only this class may equip it; None = anyone
     icon: str | None = Column(String, nullable=True)                     # inventory icon, path under assets/
     collection: str | None = Column(String, nullable=True)               # picture of the details pop up
+
+    @property
+    def bonus(self) -> list[str]:
+        return bonus_lines(self.id)
 
     @property
     def permanent(self) -> bool:

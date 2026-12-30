@@ -18,6 +18,12 @@ export function ItemDetailsDialog({ item, amount, onClose }: { item: Item; amoun
           {amount > 1 && <div className="muted">Amount: {amount}</div>}
           <hr />
           <p>{item.description}</p>
+          {item.bonus.length > 0 && (
+            <div className="item-bonus">
+              <strong>Bonus</strong>
+              {item.bonus.map((line) => <div key={line}>{line}</div>)}
+            </div>
+          )}
         </div>
       </div>
     </Dialog>

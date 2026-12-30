@@ -86,6 +86,8 @@ export interface Item {
   permanent: boolean;
   icon: string | null;
   collection: string | null;
+  /** what it adds when equipped, one line each ("Defense +1") */
+  bonus: string[];
 }
 
 export interface InventoryEntry {

@@ -161,3 +161,5 @@ Junto com a Novice Knife, o Weapon Maintainer entrega (`NOVICE_GEAR` em `core/eq
 Cada peça é entregue uma só vez, já equipada se o slot estiver livre; vale 0z e não pode ser vendida nem destruída. Os bônus (`BONUSES`) entram nos valores derivados e aparecem no Profile como `(+1)`.
 
 **Itens de cabeça no sprite:** basta pôr as sheets em `assets/sprites/characters/<male|female>/headgear/<id do item>_<male|female>/`; equipado no slot Head, o item passa a ser desenhado sobre a cabeça.
+
+Na janela de detalhes do item os bônus aparecem num bloco **Bonus**, separado da descrição (`item.bonus`, vindo de `BONUSES`).
