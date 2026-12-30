@@ -16,6 +16,33 @@ A versão do jogo fica em `frontend/package.json` (`version`) e aparece na pági
 2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
 3. Faça o commit e marque-o com a tag `v<nova versão>`.
 
+## 0.2.3 (2026-12-30)
+
+### Mundo
+- Os mapas agora são **percorridos a pé** (clique ou setas), com câmera opcional seguindo o personagem, portais entre os mapas e viagem sem tempo de espera.
+- Mapas novos: **Novice Island** (onde os personagens começam), **Novice Academy 1F**, **Training Field 1 e 2** e **Izlude**, alcançada de barco, com minimapa.
+- Monstros aparecem em grupos no mapa; **Hunt** inicia a luta contra o grupo clicado.
+- **Diálogos com NPCs** e a primeira quest, **First Steps**, com etapas, fixação e desistência; ícones de quest e de interação sobre os nomes.
+- O **Sailor** leva a outros portos; a **Chambermaid** oferece uma noite de sono por 50z.
+
+### Personagem
+- **Skills** com pontos e níveis, numa aba própria; skills do Swordman e do Mage, com animações.
+- **Party**: os outros personagens lutam junto, cada um no seu turno.
+- Primeiro equipamento do Novice, entregue pelo Weapon Maintainer, com bônus e o chapéu no sprite. O Novice agora **começa sem arma e sem equipamento**.
+- Slots de equipamento: Head, Body, R-Hand, L-Hand, Face, Shoes e dois Accessory.
+
+### Batalha
+- O AP não gasto **se acumula** (até 10); o AP extra do ASPD é separado, em azul.
+- Barras de HP sobre as cabeças, tabuleiro de grama e melhor layout em celular.
+
+### Interface
+- Menus em dourado, fonte **Cinzel** e nova aba **Wiki** com as classes.
+- Volume da música e dos sons e zoom padrão dos mapas em **Settings**; música própria de Izlude.
+- O SP saiu do jogo.
+
+### Gerenciamento
+- Classes de primeiro nível e aumento de level dos personagens.
+
 ## 0.2.2 (2026-12-12)
 
 ### Jogo
