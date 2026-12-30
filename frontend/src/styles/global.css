@@ -649,6 +649,6 @@ button.quest-row:hover { background: var(--hover); }
 .wiki-skills small { display: block; }
 .wiki-skills p { margin: 4px 0 0; }
 /* the quest's details: a wider card, the objective set apart from the text */
-.dialog-wide:has(.quest-objective) { max-width: min(96vw, 580px); padding: 24px 28px; }
-.quest-objective { margin: 14px 0; padding-top: 16px; border-top: 1px solid var(--accent-line); }
+.dialog-wide:has(.quest-objective) { max-width: min(96vw, 720px); padding: 32px 36px; gap: 18px; }
+.quest-objective { display: grid; gap: 8px; margin: 22px 0; padding: 20px 0; border-block: 1px solid var(--accent-line); }
 .npc-speech .npc-name { color: var(--gold-text); font-weight: 800; }

@@ -132,6 +132,11 @@ export interface Dialogue {
 
 export interface Quest {
   objective: string;
+  /** the map where the current step is done */
+  where: string;
+  /** the current step, from 1, of how many */
+  step: number;
+  steps: number;
   id: string;
   title: string;
   giver: string;

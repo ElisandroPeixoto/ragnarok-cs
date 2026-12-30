@@ -47,7 +47,11 @@ export function QuestDialog({ quest, onClose }: { quest: Quest; onClose: () => v
               <Button onClick={onClose}>Close</Button>
             </>}>
       <p>{quest.description}</p>
-      <p className="quest-objective"><strong>Objective:</strong> {quest.objective}</p>
+      <div className="quest-objective">
+        <p><strong>Step:</strong> {quest.step} of {quest.steps}</p>
+        <p><strong>Objective:</strong> {quest.objective}</p>
+        <p><strong>Location:</strong> {quest.where}</p>
+      </div>
       <small className="muted">In progress · Given by: {quest.giver} · {quest.map}</small>
       {error && <p className="error-text" role="alert">{error}</p>}
     </Dialog>
