@@ -72,3 +72,5 @@ Todo personagem novo começa em `novice_island`, ao lado do barco (o `spawn` da 
 Um mapa com `parent` (prédio) não mostra o mapa da cidade: a coluna da esquerda tem só o `title_card` e a imagem do lugar, "In the area" lista os NPCs e as rotas ficam sobre a imagem. Hoje nenhum mapa do seed é desse tipo.
 
 A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na barra lateral, o HP nesse mesmo card (no celular, o card abre a página), e o selo "Safe Zone" ao lado do nome do mapa, num card pequeno no canto superior esquerdo, dentro da área do mapa (o minimapa fica abaixo dele).
+
+A sala redonda separada (canto superior direito) da Novice Academy 1F foi apagada da imagem `assets/maps/iz_ac01.jpg`. Se o mapa for gerado de novo com `tools/render_ro_map.py`, ela volta e precisa ser apagada outra vez.
