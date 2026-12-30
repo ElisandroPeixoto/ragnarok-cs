@@ -41,6 +41,23 @@ DIALOGUES = {
             "Go and speak with the **Weapon Maintainer**, in the armory, and get your first equipment. Then we start.",
         ],
         "again": ["The **Weapon Maintainer** is waiting for you in the armory. Get your equipment, {name}."],
+        "waiting": {2: ["I see you have your knife. Good. Make sure it is in your hand: we begin your training soon."]},
+    },
+    # "gives_weapon": reaching the end hands over the class's starting weapon (core/starter.py)
+    ("novice_academy_1f", "Weapon Maintainer"): {
+        "art": "npcs/art/weapon_maintainer.webp",
+        "quest": "first_steps",
+        "step": 1,
+        "gives_weapon": True,
+        "before": ["Looking for a weapon? Speak with the Hostess and the Trainer first, then come to me."],
+        "pages": [
+            "Hey there, {name}! The Trainer sent you, right? I can tell: you came in empty-handed.",
+            "I look after every weapon and piece of equipment in the Academy. Not one leaves this room dull.",
+            "Here, take this Novice Knife. It is nothing fancy, but it has started many great adventurers on their way.",
+            "Treat it well and keep it in your hand. You cannot go hunting without a weapon.",
+            "Now go back to the **Trainer**. He will be waiting to begin your training.",
+        ],
+        "again": ["Keep that blade close, {name}. The **Trainer** is the one to see now."],
     },
 }
 
@@ -72,6 +89,10 @@ def dialogue_for(map_id: str, npc: str, name: str, started: dict) -> dict | None
     elif quest not in started:
         key = "before"
     else:
-        key = "pages" if step_of(quest, started[quest]) == dialogue["step"] else "again"
-    return {"npc": npc, "art": dialogue["art"], "pages": [page.replace("{name}", name) for page in dialogue[key]],
+        step = step_of(quest, started[quest])
+        key = "pages" if step == dialogue["step"] else "again"
+    lines = dialogue[key]
+    if key == "again" and "step" in dialogue:   # some steps have their own words
+        lines = dialogue.get("waiting", {}).get(step_of(quest, started[quest]), lines)
+    return {"npc": npc, "art": dialogue["art"], "pages": [page.replace("{name}", name) for page in lines],
             "quest": quest if key == "pages" else None}

@@ -19,6 +19,10 @@ QUESTS = {
              "objective": "Speak with the Weapon Maintainer.",
              "description": "The Trainer will guide your training, but first you need weapons. Speak with the Weapon "
                             "Maintainer, in the armory of the Novice Academy 1F, to receive your first equipment."},
+            {"target": ("novice_academy_1f", "Trainer"), "where": "Novice Academy 1F",
+             "objective": "Return to the Trainer.",
+             "description": "The Weapon Maintainer gave you the Novice Knife. Return to the Trainer, at the Pulpit of "
+                            "the Novice Academy 1F, to begin your training."},
         ],
     },
 }

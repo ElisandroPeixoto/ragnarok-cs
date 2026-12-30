@@ -89,7 +89,7 @@ Toda carta de monstro usa a taxa de **1%** (`CARD_DROP_RATE`, em `backend/core/d
 
 `character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Item, Misc e Card se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
 
-Personagens começam com a bolsa vazia e **sem nenhum equipamento ou arma**. A **Novice Knife** será entregue pelo Weapon Maintainer na sequência da quest First Steps (ainda não implementada); até lá um Novice novo não pode caçar.
+Personagens começam com a bolsa vazia e **sem nenhum equipamento ou arma**. A **Novice Knife** é entregue pelo Weapon Maintainer na segunda etapa da quest First Steps; até lá um Novice novo não pode caçar.
 
 ### A arma do Swordman: Basic Sword
 

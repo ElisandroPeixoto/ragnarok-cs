@@ -19,6 +19,7 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [received, setReceived] = useState("");
   const [notice, setNotice] = useState("");   // what reaching the end did to a quest
   const last = page === dialogue.pages.length - 1;
 
@@ -31,6 +32,7 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
     try {
       const reply = await characters.finishDialogue(characterId, dialogue.npc);
       update(reply.character);
+      setReceived(reply.received ?? "");
       if (reply.started) setNotice(`New quest: ${reply.started.title}`);
       else if (reply.updated) setNotice(`Quest updated: ${reply.updated.objective}`);
       else onClose();
@@ -57,6 +59,7 @@ export function NpcDialogue({ characterId, dialogue, onClose }: {
         <button type="button" className="icon-btn npc-close" onClick={onClose} title="Close" aria-label="Close"><X size={18} /></button>
         <h3>{dialogue.npc}</h3>
         <p aria-live="polite">{marked(dialogue.pages[page])}</p>
+        {received && <p className="npc-quest">You received: <strong>{received}</strong></p>}
         {notice && <p className="npc-quest"><strong>{notice}</strong></p>}
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className="npc-pages">

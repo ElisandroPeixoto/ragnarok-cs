@@ -55,10 +55,11 @@ async def starter_item(db: AsyncSession, job: str) -> ItemModel:
     return item
 
 
-async def give_starter(db: AsyncSession, character: CharacterModel, class_changed: bool = False) -> None:
-    """Gives the character the starting weapon of its class, if it has one (never to a Novice). A new weapon (or a class change) also
+async def give_starter(db: AsyncSession, character: CharacterModel, class_changed: bool = False,
+                       from_quest: bool = False) -> None:
+    """Gives the character the starting weapon of its class, if it has one (a Novice only gets it from the quest). A new weapon (or a class change) also
     equips it when the hands hold nothing the class can use; an unusable weapon in the way goes to the bag."""
-    if character.job not in STARTERS or character.job == STARTER_JOB:
+    if character.job not in STARTERS or (character.job == STARTER_JOB and not from_quest):
         return
     item = await starter_item(db, character.job)
     entries = (await db.execute(select(CharacterItemModel)
