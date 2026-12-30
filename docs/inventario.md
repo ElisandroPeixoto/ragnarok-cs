@@ -89,7 +89,7 @@ Toda carta de monstro usa a taxa de **1%** (`CARD_DROP_RATE`, em `backend/core/d
 
 `character_items` (`CharacterItemModel`) guarda cada item de um personagem, com `slot` e `amount`. O par (personagem, slot) é único. Itens Item, Misc e Card se empilham: um drop de um item que já está na bolsa soma na mesma pilha.
 
-Personagens começam com a bolsa vazia e a **Novice Knife** equipada na mão direita.
+Personagens começam com a bolsa vazia e **sem nenhum equipamento ou arma**. A **Novice Knife** será entregue pelo Weapon Maintainer na sequência da quest First Steps (ainda não implementada); até lá um Novice novo não pode caçar.
 
 ### A arma do Swordman: Basic Sword
 
@@ -103,7 +103,7 @@ Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma a
 - **Exclusiva do Novice:** o item tem `job = "Novice"`; outra classe não consegue equipá-la (**422** `Only a Novice can equip Novice Knife`).
 - **Pode ser desequipada** e guardada na aba Equips.
 - **Caçar exige arma equipada:** sem uma arma utilizável pela classe em `right_hand` ou `left_hand`, o `POST /battles/` responde **409** `Equip a weapon first`. No mapa, o botão **Hunt** fica desabilitado, com o aviso **No weapon equipped** ao lado (campo `armed` do personagem, calculado no backend; o mapa recarrega o personagem ao abrir).
-- **Personagens antigos:** ao subir, o backend dá a faca a todo Novice que ainda não a tem (equipada se as mãos estiverem sem arma, senão na bolsa) e cria o item no catálogo se o banco não o tiver.
+- **Personagens antigos:** quem já tem a faca continua com ela; o backend não a entrega mais a nenhum Novice.
 - A faca não soma ataque: armas em si não alteram os valores de combate (só as Masteries do Swordman). Itens que saem de `ITEMS` são apagados pelo seed, inclusive das bolsas.
 
 ### A arma do Mage: Basic Rod

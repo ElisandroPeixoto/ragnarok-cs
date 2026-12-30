@@ -16,7 +16,6 @@ from core import attributes as rules
 from core.deps import get_session
 from core.rest import sit_down, stand_up
 from core.sprites import list_heads
-from core.starter import give_starter
 from core import battle_engine
 from core.travel import has_route
 from typing import List
@@ -40,7 +39,6 @@ async def post_character(character: CharacterSchemaCreate, db: AsyncSession = De
     db.add(new_character)
     await db.flush()
     await db.refresh(new_character)
-    await give_starter(db, new_character)   # the Novice starts with the knife equipped
     await db.commit()
 
     return await db.get(CharacterModel, new_character.id, populate_existing=True)

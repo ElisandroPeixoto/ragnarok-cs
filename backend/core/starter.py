@@ -1,6 +1,6 @@
-"""The starting weapons (docs/inventario.md): a Novice gets the Novice Knife, a Swordman the Basic Sword and a Mage
-the Basic Rod. Each is
-worth 0 zeny, can be unequipped but never sold or destroyed, and only its class can equip it. A hunt needs a weapon
+"""The starting weapons (docs/inventario.md): the Novice Knife, the Basic Sword and the Basic Rod. A Novice is created
+with nothing (the knife will come from the Weapon Maintainer, in the sequence of the First Steps quest); a Swordman and
+a Mage are given theirs. Each is worth 0 zeny, can be unequipped but never sold or destroyed, and only its class can equip it. A hunt needs a weapon
 equipped."""
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -56,9 +56,9 @@ async def starter_item(db: AsyncSession, job: str) -> ItemModel:
 
 
 async def give_starter(db: AsyncSession, character: CharacterModel, class_changed: bool = False) -> None:
-    """Gives the character the starting weapon of its class, if it has one. A new weapon (or a class change) also
+    """Gives the character the starting weapon of its class, if it has one (never to a Novice). A new weapon (or a class change) also
     equips it when the hands hold nothing the class can use; an unusable weapon in the way goes to the bag."""
-    if character.job not in STARTERS:
+    if character.job not in STARTERS or character.job == STARTER_JOB:
         return
     item = await starter_item(db, character.job)
     entries = (await db.execute(select(CharacterItemModel)
