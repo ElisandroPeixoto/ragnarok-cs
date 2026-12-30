@@ -23,14 +23,14 @@ Ficam em `backend/core/quests.py`; as de cada personagem, em `characters.quests`
 
 | id | Nome | Quem dá | O que pede |
 |---|---|---|---|
-| `first_steps` | First Steps | Hostess (Novice Academy 1F) | ir até o Trainer, no Pulpit |
+| `first_steps` | First Steps | Hostess (Novice Academy 1F) | ir até o Trainer, no Pulpit, e voltar à Hostess depois do treino |
 
 A aba **Quests** (`/quests`) mostra nome, "In progress", quem deu e o mapa. Clicar abre os detalhes, com:
 
 - **Pin / Unpin:** fixa a quest; o nome das fixadas aparece no lado esquerdo da tela do mapa, abaixo do título (e do minimapa); clicar nele abre os mesmos detalhes num pop-up, sem sair do mapa.
 - **Give up:** pede confirmação e remove a quest. Para tê-la de novo é preciso falar com o NPC, que repete o diálogo completo.
 
-Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o Trainer ainda não tem diálogo.
+Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o Trainer ainda não tem diálogo. A Hostess também apresenta o descanso da Chambermaid (50z, HP cheio), as frutas do Academy Vendor e as armas do Weapon Maintainer, que ainda não existem no jogo.
 
 ## Ícone no mapa
 

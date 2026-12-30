@@ -8,8 +8,9 @@ QUESTS = {
         "giver": "Hostess",
         "map": "Novice Academy 1F",   # where it is given
         "target": ("novice_academy_1f", "Trainer"),   # who it sends the player to: (map id, NPC name)
-        "description": "The Hostess welcomed you to the Novice Academy. Go to the Trainer, at the Pulpit of the "
-                       "Novice Academy 1F, north of the Hostess.",
+        "description": "The Hostess welcomed you to the Novice Academy and showed you around. Speak with the Trainer, "
+                       "at the Pulpit of the Novice Academy 1F, and learn how to fight and hunt. When your training is "
+                       "done, return to the Hostess for the next steps of your journey.",
     },
 }
 
