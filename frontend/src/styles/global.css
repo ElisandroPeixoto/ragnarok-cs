@@ -652,7 +652,6 @@ button.quest-row:hover { background: var(--hover); }
 .dialog-wide:has(.quest-objective) { max-width: min(96vw, 720px); padding: 32px 36px; gap: 18px; }
 .quest-objective { display: grid; gap: 8px; margin: 22px 0; padding: 20px 0; border-block: 1px solid var(--accent-line); }
 .npc-speech .npc-name { color: var(--gold-text); font-weight: 800; }
-.stat-bonus { color: var(--safe); font-weight: 700; }
 /* three dots: an NPC with no quest but something to say or sell */
 .quest-mark.dots { width: 27px; height: 24px; bottom: -1px; animation: dots-mark 1.45s steps(29) infinite; }
 @keyframes dots-mark { from { background-position: 0 0; } to { background-position: -783px 0; } }

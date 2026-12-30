@@ -79,10 +79,10 @@ export function AttributesPanel({ character }: { character: Character }) {
 
 export function StatusPanel({ character }: { character: Character }) {
   const s = character.stats;
-  // the value, with what the equipment adds to it marked beside it
+  // the value, with what the equipment adds to it beside it
   const geared = (stat: keyof typeof s) => {
     const bonus = character.gear_bonus[stat];
-    return bonus ? <>{s[stat]} <small className="stat-bonus">(+{bonus} equip)</small></> : s[stat];
+    return bonus ? `${s[stat]} (+${bonus})` : s[stat];
   };
   const rows: [string, React.ReactNode][] = [
     ["Max HP", s.max_hp], ["Base AP", character.base_ap], ["HP Regen", `${s.hp_regen} / 5s`], ["ASPD", s.aspd],
