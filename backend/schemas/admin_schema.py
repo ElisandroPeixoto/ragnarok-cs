@@ -26,6 +26,7 @@ class AdminMonsterUpdate(BaseModel):
     base_exp: Optional[int] = Field(default=None, ge=0)
     max_hp: Optional[int] = Field(default=None, ge=1)
     max_ap: Optional[int] = Field(default=None, ge=0)
+    max_mp: Optional[int] = Field(default=None, ge=0)
     attack: Optional[int] = Field(default=None, ge=0)
     magic_attack: Optional[int] = Field(default=None, ge=0)
     long_range_attack: Optional[int] = Field(default=None, ge=0)
@@ -44,6 +45,7 @@ class AdminJobUpdate(BaseModel):
     sheet: Optional[str] = None
     avatar: Optional[str] = None
     max_ap: Optional[int] = Field(default=None, ge=0)
+    max_mp: Optional[int] = Field(default=None, ge=0)
 
 
 class AdminItemUpdate(BaseModel):

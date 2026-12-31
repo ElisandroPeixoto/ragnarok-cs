@@ -108,6 +108,11 @@ class CharacterModel(DBBaseModel):
         return rules.base_ap(self.job_data.max_ap if self.job_data else 0, self.level)
 
     @property
+    def base_mp(self) -> int:
+        """Tiles walked per turn: the class's"""
+        return self.job_data.max_mp if self.job_data else 0
+
+    @property
     def class_skills(self) -> list:
         return [link.skill for link in self.job_data.skill_links] if self.job_data else []
 

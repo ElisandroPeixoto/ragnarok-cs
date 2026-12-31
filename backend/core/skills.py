@@ -65,7 +65,7 @@ SLIDE_TILES = 3                  # how far Back Slide goes
 MAX_SKILL_LEVEL = 10
 SKILL_POINTS_PER_LEVEL = 1
 INNATE = {"Basic Attack"}   # always known, never levelled
-# what the extra AP from ASPD pays for, besides walking: it is kept apart so AGI does not feed spells
+# what the extra AP from ASPD pays for: it is kept apart so AGI does not feed spells
 BONUS_AP_SKILLS = {"Basic Attack"}
 
 
@@ -92,7 +92,7 @@ def bonus_at(name: str, level: int) -> int | None:
     if name == "Increase HP Recovery":
         return 5 + 2 * step                  # HP Regen
     if name == "Increase AGI":
-        return 8 + 3 * step                  # Flee (and 1 more AP a turn)
+        return 8 + 3 * step                  # Flee (and 1 more MP a turn)
     if name == "Blessing":
         return 10 + 2 * step                 # % of Attack and Magic Attack, and Hit
     if name == "Angelus":
@@ -126,7 +126,7 @@ def describe(name: str, base_damage: int, level: int) -> str:
     if name == "Detoxify":
         return f"Cures poison and restores {damage_at(base_damage, level)}% of Magic Attack as HP"
     if name == "Increase AGI":
-        return f"+{bonus} Flee and 1 more AP a turn for {DURATION} rounds"
+        return f"+{bonus} Flee and 1 more MP a turn for {DURATION} rounds"
     if name == "Blessing":
         return f"+{bonus}% Attack and Magic Attack, +{bonus} Hit for {DURATION} rounds"
     if name == "Angelus":
@@ -219,7 +219,7 @@ ACOLYTE_SKILLS = {name: _skill(name, *values) for name, *values in (
     ("Heal", 3, 150, 4, "Restores the HP of yourself or a companion."),
     ("Holy Light", 3, 125, 4, "A ray of holy light strikes one enemy."),
     ("Blessing", 2, 0, 4, "Blesses yourself or a companion: harder, surer blows and spells."),
-    ("Increase AGI", 2, 0, 4, "Yourself or a companion moves faster: more Flee and more AP."),
+    ("Increase AGI", 2, 0, 4, "Yourself or a companion moves faster: more Flee and more MP."),
     ("Angelus", 3, 0, 0, "A hymn that guards the whole party: more Defense."),
     ("Aqua Benedicta", 2, 0, 4, "Holy water on yourself or a companion: HP comes back turn after turn."),
 )}

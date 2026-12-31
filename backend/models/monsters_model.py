@@ -15,6 +15,7 @@ class MonsterModel(DBBaseModel):
     # Battle data
     max_hp: int = Column(Integer, nullable=False, default=50)
     max_ap: int = Column(Integer, nullable=False, default=3)
+    max_mp: int = Column(Integer, nullable=False, default=2)   # tiles walked per turn
     # combat values (core/attributes.MONSTER_STATS); magic, long range, cast time and HP regen are not used yet
     attack: int = Column(Integer, nullable=False, default=4)
     magic_attack: int = Column(Integer, nullable=False, default=2)

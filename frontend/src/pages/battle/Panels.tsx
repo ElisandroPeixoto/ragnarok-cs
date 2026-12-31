@@ -29,9 +29,9 @@ function UnitCard({ unit, active }: { unit: BattleUnit; active: boolean }) {
         </div>
       </div>
       <div className="bar thin"><div className="bar-fill" style={{ width: `${unit.max_hp ? Math.max(0, unit.hp) / unit.max_hp * 100 : 0}%`, background: "var(--hp)" }} /></div>
-      <div className="unit-stats"><span>HP: {unit.hp}/{unit.max_hp}</span><span className="ap-pill">AP: {unit.ap}{unit.bonus_ap ? <span className="bonus-ap"> +{unit.bonus_ap}</span> : null}/{unit.ap_cap ?? unit.max_ap}</span></div>
+      <div className="unit-stats"><span>HP: {unit.hp}/{unit.max_hp}</span><span className="ap-pill">AP: {unit.ap}{unit.bonus_ap ? <span className="bonus-ap"> +{unit.bonus_ap}</span> : null}/{unit.ap_cap ?? unit.max_ap}</span><span className="ap-pill">MP: {unit.mp}/{unit.max_mp}</span></div>
       {unit.ap_cap ? (
-        <div className="ap-bar" title={`${unit.ap} AP, plus ${unit.bonus_ap ?? 0} from ASPD (walking and Basic Attack), of ${unit.ap_cap}`}>
+        <div className="ap-bar" title={`${unit.ap} AP, plus ${unit.bonus_ap ?? 0} from ASPD (Basic Attack only), of ${unit.ap_cap}`}>
           {Array.from({ length: unit.ap_cap }, (_, slot) => (
             <span key={slot} className={slot < unit.ap ? "main" : slot < unit.ap + (unit.bonus_ap ?? 0) ? "bonus" : ""} />
           ))}
@@ -78,7 +78,7 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
   const party = Object.values(ui.units).filter((unit) => unit.team === "player").length > 1;
   return (
     <div className="panel skills-panel">
-      <PanelHeader icon={Zap} title={party ? `Skills · ${hero.name}` : "Skills"} note={<strong className="ap-note">AP: {hero.ap}{hero.bonus_ap ? <span className="bonus-ap"> +{hero.bonus_ap}</span> : null}</strong>} />
+      <PanelHeader icon={Zap} title={party ? `Skills · ${hero.name}` : "Skills"} note={<strong className="ap-note">AP: {hero.ap}{hero.bonus_ap ? <span className="bonus-ap"> +{hero.bonus_ap}</span> : null} · MP: {hero.mp}</strong>} />
       <div className="skill-list">
         {hero.skills.map((name, index) => {
           const skill: Skill = skillOf(ui.state, hero, name);
@@ -122,7 +122,7 @@ export function LogRow({ entry }: { entry: LogEntry }) {
       <small className="muted">R{String(entry.round).padStart(2, "0")}  </small>{logMessage(entry)}{" "}
       {entry.kind === "attack" && (entry.miss
         ? <span className="muted">miss</span>
-        : <span style={{ color: "var(--damage)" }}>-{entry.damage} damage{entry.critical ? " (critical)" : ""}</span>)}
+        : <span style={{ color: "var(--damage)" }}>-{entry.damage} damage{entry.critical ? " (critical)" : ""}{entry.angle ? ` (${entry.angle} attack)` : ""}</span>)}
     </div>
   );
 }

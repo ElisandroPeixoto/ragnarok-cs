@@ -63,7 +63,7 @@ async def jobs_table(db: AsyncSession) -> str:
         skills = [skill_names[link.skill_id] for link in links if link.job_name == job.name]
         lines += [f"    {text(job.name)}: {{",
                   f'        "sheet": {text(job.sheet)}, "avatar": {text(job.avatar)},',
-                  f'        "max_ap": {number(job.max_ap)}, "offset_x": {number(job.offset_x)}, "offset_y": {number(job.offset_y)},',
+                  f'        "max_ap": {number(job.max_ap)}, "max_mp": {number(job.max_mp)}, "offset_x": {number(job.offset_x)}, "offset_y": {number(job.offset_y)},',
                   f'        "skills": [{", ".join(text(name) for name in skills)}],',
                   "    },"]
     return "\n".join(lines + ["}"])
@@ -94,7 +94,7 @@ async def monsters_table(db: AsyncSession) -> str:
         lines += [f"    {text(monster.name)}: {{",
                   f'        "sheet": {text(monster.sheet)}, "level": {number(monster.level)}, '
                   f'"base_exp": {number(monster.base_exp)}, "max_hp": {number(monster.max_hp)}, '
-                  f'"max_ap": {number(monster.max_ap)}, "ai": {text(monster.ai)},',
+                  f'"max_ap": {number(monster.max_ap)}, "max_mp": {number(monster.max_mp)}, "ai": {text(monster.ai)},',
                   "        " + " ".join(f'"{stat}": {number(getattr(monster, stat))},' for stat in MONSTER_STATS),
                   f'        "offset_x": {number(monster.offset_x)}, "offset_y": {number(monster.offset_y)},',
                   f'        "skills": [{", ".join(text(name) for name in skills)}],']

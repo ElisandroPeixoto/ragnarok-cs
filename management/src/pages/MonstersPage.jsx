@@ -20,7 +20,7 @@ const STATS = [
   { key: "hit", label: "Hit", hint: "against the target's Flee" },
   { key: "flee", label: "Flee", hint: "against the attacker's Hit" },
 ];
-const EDITABLE = ["sheet", "ai", "level", "base_exp", "max_hp", "max_ap", ...STATS.map((stat) => stat.key), "drops"];
+const EDITABLE = ["sheet", "ai", "level", "base_exp", "max_hp", "max_ap", "max_mp", ...STATS.map((stat) => stat.key), "drops"];
 const draftOf = (monster) => Object.fromEntries(EDITABLE.map((key) => [key, monster[key]]));
 
 // Monsters: a grid of animated slots; the details panel edits the sheet, the combat mode, the stats and the drops
@@ -138,6 +138,7 @@ function MonsterDetails({ monster, items, options, sheets, notify, onSaved }) {
         <NumberField label="Base EXP" hint="EXP for a kill at a similar level" value={draft.base_exp} onChange={set("base_exp")} />
         <NumberField label="Max HP" hint="a monster starts the hunt with all of it" min={1} value={draft.max_hp} onChange={set("max_hp")} />
         <NumberField label="Max AP" value={draft.max_ap} onChange={set("max_ap")} />
+        <NumberField label="Max MP" value={draft.max_mp} onChange={set("max_mp")} />
         {STATS.map(({ key, ...field }) => (
           <NumberField key={key} {...field} value={draft[key]} onChange={set(key)} />
         ))}

@@ -1,7 +1,7 @@
 """Columns added to tables that already exist (create_all only creates missing tables). Run at startup and by the seed,
 on SQLite and on the hosted Postgres: each one is only added when it is missing."""
 from sqlalchemy import inspect
-from core.attributes import MONSTER_STATS
+from core.attributes import MONSTER_STATS, CLASS_MP, MONSTER_MP, DEFAULT_CLASS_MP, DEFAULT_MONSTER_MP
 
 ADDED_COLUMNS = {
     "characters": {
@@ -13,7 +13,11 @@ ADDED_COLUMNS = {
         "quests": "JSON NOT NULL DEFAULT '{}'",
         **{f"stat_{name}": "INTEGER NOT NULL DEFAULT 1" for name in ("str", "agi", "vit", "int", "dex", "luk")},
     },
+    "jobs": {
+        "max_mp": f"INTEGER NOT NULL DEFAULT {DEFAULT_CLASS_MP}",
+    },
     "monsters": {
+        "max_mp": f"INTEGER NOT NULL DEFAULT {DEFAULT_MONSTER_MP}",
         "attack": "INTEGER NOT NULL DEFAULT 4",
         "magic_attack": "INTEGER NOT NULL DEFAULT 2",
         "long_range_attack": "INTEGER NOT NULL DEFAULT 2",
@@ -96,6 +100,11 @@ def _rename_maps(connection, inspector) -> None:
                 connection.exec_driver_sql(f"UPDATE {table} SET {column} = '{new}' WHERE {column} = '{old}'")
 
 
+def _set_mp(connection, table: str, values: dict[str, int]) -> None:
+    for name, mp in values.items():
+        connection.exec_driver_sql(f"UPDATE {table} SET max_mp = {mp} WHERE name = '{name}'")
+
+
 def add_missing_columns(connection) -> None:
     """`connection` is a synchronous SQLAlchemy connection (use AsyncConnection.run_sync)"""
     inspector = inspect(connection)
@@ -117,3 +126,12 @@ def add_missing_columns(connection) -> None:
             connection.exec_driver_sql("UPDATE monsters SET max_ap = 3 WHERE max_ap = 2")
         if table == "monsters" and "defense" not in existing:
             _set_monster_values(connection)
+        if table == "monsters" and "max_mp" not in existing:
+            _set_mp(connection, table, MONSTER_MP)
+        if table == "jobs" and "max_mp" not in existing:
+            # first start with MP: AP stops paying for walking, so the classes' AP goes down to 4
+            _set_mp(connection, table, CLASS_MP)
+            connection.exec_driver_sql("UPDATE jobs SET max_ap = 4 WHERE max_ap = 5")
+            if inspector.has_table("skills"):
+                connection.exec_driver_sql("UPDATE skills SET description = REPLACE(description, 'more AP.', 'more MP.') "
+                                           "WHERE name = 'Increase AGI'")

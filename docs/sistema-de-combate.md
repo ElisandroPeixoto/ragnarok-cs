@@ -7,7 +7,7 @@ O combate é **por turnos, num tabuleiro isométrico 10×10** e roda **inteiro n
 Os monstros aparecem no mapa em **grupos**, como no Dofus (`backend/core/spots.py`):
 
 - Cada mapa de caça tem de **3 a 6 grupos**, em lugares sorteados (longe de NPCs, saídas e do ponto de chegada).
-- Cada grupo tem de **1 a 6 monstros**, sorteados pela chance (`spawn_rate`) de cada um no mapa, mais **1 por companheiro** do [grupo](party.md) que possa lutar. O que aparece é o que se enfrenta.
+- Cada grupo tem de **1 a 4 monstros**, sorteados pela chance (`spawn_rate`) de cada um no mapa, mais **1 por companheiro** do [grupo](party.md) que possa lutar. O que aparece é o que se enfrenta.
 - Os monstros passeiam perto do lugar do grupo. Clicar em qualquer um deles seleciona o grupo e mostra o botão **Hunt** sobre ele.
 - Vencendo, o grupo some e outro pode surgir. Perdendo ou saindo da batalha, ele continua lá.
 - **Cada vez que um personagem chega ao mapa** (a pé ou de barco), os grupos são sorteados de novo. Ir para a batalha ou abrir um menu não muda nada.
@@ -34,12 +34,12 @@ sequenceDiagram
 
 ## Regras (servidor)
 
-- **Unidades**: dicts com `name`, `team`, `level`, `sheet`, `avatar`, `ai`, `hp`/`max_hp`, `ap`/`max_ap`, `skills`, `col`, `row`, `facing`. O herói é `hero`; os monstros, `monster_1`, `monster_2`…
+- **Unidades**: dicts com `name`, `team`, `level`, `sheet`, `avatar`, `ai`, `hp`/`max_hp`, `ap`/`max_ap`, `mp`/`max_mp`, `skills`, `col`, `row`, `facing`. O herói é `hero`; os monstros, `monster_1`, `monster_2`…
 - **HP do herói**: começa com o HP atual do personagem (0 impede a caçada) e é gravado no banco sempre que ele leva dano. Para recuperar, o personagem senta ([Personagens](personagens.md#hp-e-descanso-backendcorerestpy)).
 - **Posições iniciais**: herói na coluna 0; monstros nas colunas 7–9; linha sorteada, sem repetir tile.
 - **Ordem**: o herói joga primeiro em cada rodada, depois os monstros vivos; `begin_round` remove os mortos.
-- **Movimento** (`find_path`, `reachable_tiles`, `can_move`, `perform_move`): 1 AP (principal ou azul, ver [AP](atributos.md#ap-e-aspd)) por tile do menor caminho em 4 direções (BFS), contornando tiles bloqueados e unidades vivas.
-- **Ataque** (`can_attack`, `attack_tiles`, `perform_attack`): alvo na mesma linha ou coluna, dentro do `range` da skill, com AP suficiente. Skills de área e de efeito estão em [Skills](skills.md). O dano da skill é um percentual do Attack; acerto, crítico, defesa e AP extra do ASPD seguem [Atributos](atributos.md). O HP que realmente sai é o que conta nos relatórios.
+- **Movimento** (`find_path`, `reachable_tiles`, `can_move`, `perform_move`): 1 MP (ver [AP e MP](atributos.md#ap-mp-e-aspd)) por tile do menor caminho em 4 direções (BFS), contornando tiles bloqueados e unidades vivas.
+- **Ataque** (`can_attack`, `attack_tiles`, `perform_attack`): alvo na mesma linha ou coluna, dentro do `range` da skill, com AP suficiente. Skills de área e de efeito estão em [Skills](skills.md). O dano da skill é um percentual do Attack; acerto, crítico, defesa, AP extra do ASPD e o bônus por atacar [pelo lado ou pelas costas](atributos.md#ataque-pelas-costas-e-pelo-lado) seguem [Atributos](atributos.md). O HP que realmente sai é o que conta nos relatórios.
 - **IA** (`_run_enemies`): `passive`, `attack_every_turn`, `approach_and_attack`, `move_and_attack` (mantenha em sincronia com `AI_MODES` do painel). Quando um monstro é atacado (mesmo que o golpe erre), os **outros da mesma espécie** que não são passivos passam a `approach_and_attack` até o fim da batalha; as outras espécies não mudam. Parede de fogo e veneno não contam como ataque.
 - **Relógio**: 30 s por turno (`TURN_DURATION`) mais a duração da animação; `timeout` só é aceito depois do prazo (+1,5 s de tolerância) e encerra o turno do herói.
 - **Fim**: vitória = todos os monstros mortos; derrota = herói com 0 HP. `winner` fica no estado e o cliente chama `finish`.

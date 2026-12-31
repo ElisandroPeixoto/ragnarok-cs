@@ -50,8 +50,10 @@ export interface Character {
   exp: number;
   hp: number;
   max_hp: number;
-  /** AP at the start of each turn: the class's, +1 every 10 levels */
+  /** AP gained each turn: the class's, +1 every 10 levels */
   base_ap: number;
+  /** tiles walked per turn: the class's */
+  base_mp: number;
   attributes: Attributes;
   /** points still free to spend */
   attribute_points: number;
@@ -174,6 +176,7 @@ export interface Quest {
 export interface MonsterDetails {
   max_hp: number;
   base_ap: number;
+  base_mp: number;
   ai: string;
   attack: number;
   magic_attack: number;
@@ -323,7 +326,10 @@ export interface BattleUnit {
   max_hp: number;
   ap: number;
   max_ap: number;
-  /** the hero only: the extra AP from ASPD (walking and Basic Attack), and the most both kinds add up to */
+  /** tiles the unit may still walk this turn, out of max_mp */
+  mp: number;
+  max_mp: number;
+  /** the hero only: the extra AP from ASPD (Basic Attack), and the most both kinds add up to */
   bonus_ap?: number;
   ap_cap?: number;
   /** ASPD charge towards the next extra AP, out of 50 */
@@ -361,6 +367,8 @@ export interface LogEntry {
   miss?: boolean;
   critical?: boolean;
   blocked?: boolean;
+  /** a blow from the side or from behind (more damage) */
+  angle?: "side" | "back" | null;
   tiles?: number;
   dest?: [number, number];
   exp?: number;
@@ -394,7 +402,7 @@ export interface BattleState {
 export type BattleEvent =
   | { type: "effect"; caster: string; target: string; skill: string; facing: string; ap: number; bonus_ap: number;
       effects: Record<string, number>; log: LogEntry[] }
-  | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number; bonus_ap: number;
+  | { type: "move"; unit: string; path: [number, number][]; facing: string; ap: number; bonus_ap: number; mp: number;
       effects: Record<string, number>; log: LogEntry[] }
   | { type: "wall"; caster: string; skill: string; facing: string; ap: number; bonus_ap: number; walls: [number, number][]; log: LogEntry[] }
   | { type: "thaw"; unit: string; effects: Record<string, number>; log: LogEntry[] }
@@ -427,7 +435,7 @@ export type BattleEvent =
       ambient: boolean;
       log: LogEntry[];
     }
-  | { type: "turn"; unit: string; round: number; ap: number; bonus_ap: number; ap_charge: number; removed: string[];
+  | { type: "turn"; unit: string; round: number; ap: number; bonus_ap: number; mp: number; ap_charge: number; removed: string[];
       walls: [number, number][]; effects: Record<string, number> }
   | { type: "end"; winner: "victory" | "defeat"; log: LogEntry[] };
 

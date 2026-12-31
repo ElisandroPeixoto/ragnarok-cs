@@ -165,7 +165,7 @@ async def monster_response(db: AsyncSession, monster: MonsterModel) -> dict:
                               .order_by(MonsterDropModel.item_id))).all()
     return {"id": monster.id, "name": monster.name, "sheet": monster.sheet, "ai": monster.ai,
             "level": monster.level, "base_exp": monster.base_exp, "max_hp": monster.max_hp,
-            "max_ap": monster.max_ap,
+            "max_ap": monster.max_ap, "max_mp": monster.max_mp,
             **{stat: getattr(monster, stat) for stat in attribute_rules.MONSTER_STATS},
             "drops": [{"item_id": item_id, "drop_rate": rate} for item_id, rate in drops]}
 
@@ -207,7 +207,7 @@ async def admin_update_monster(monster_id: int, update: AdminMonsterUpdate, db: 
 
 # ---------- classes (jobs) ----------
 def job_response(job: JobModel) -> dict:
-    return {"name": job.name, "sheet": job.sheet, "avatar": job.avatar, "max_ap": job.max_ap}
+    return {"name": job.name, "sheet": job.sheet, "avatar": job.avatar, "max_ap": job.max_ap, "max_mp": job.max_mp}
 
 
 @router.get("/jobs")

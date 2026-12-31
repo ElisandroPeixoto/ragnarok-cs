@@ -11,7 +11,13 @@ CRITICAL_MULTIPLIER = 1.5
 DAMAGE_VARIANCE = 0.05             # +-5%
 AP_LEVELS = 10                     # every AP_LEVELS levels the character gains 1 base AP
 ASPD_PER_AP = 50                   # every ASPD point charges 1/50 of an extra AP per turn
-AP_CAP = 10                        # the most AP the hero holds, saved ones and ASPD's together
+AP_CARRY = 2                       # unspent AP the hero takes into the next turn, ASPD's included
+
+# MP: tiles walked per turn. Columns of the classes and the monsters (edited in the management panel); these are the
+# starting values of those that are not the default
+DEFAULT_CLASS_MP, DEFAULT_MONSTER_MP = 3, 2
+CLASS_MP = {"Mage": 2, "Archer": 4, "Gunslinger": 4, "Taekwon Kid": 4, "Thief": 5, "Ninja": 5}
+MONSTER_MP = {"Lunatic": 3, "Picky": 3, "Pupa": 0}
 
 
 # combat values a monster has of its own, besides max HP (edited in the management panel). The character's are derived

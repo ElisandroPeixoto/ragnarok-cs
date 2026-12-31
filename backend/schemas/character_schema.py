@@ -61,7 +61,8 @@ class CharacterSchemaResponse(CharacterSchemaBase):
     current_map_id: str
     zeny: int
     max_hp: int
-    base_ap: int                # AP at the start of each turn: the class's, +1 every 10 levels
+    base_ap: int                # AP gained each turn: the class's, +1 every 10 levels
+    base_mp: int                # MP (tiles walked) each turn: the class's
     attributes: dict[str, int]
     attribute_points: int
     stats: dict[str, float]     # derived values (core/attributes.py)

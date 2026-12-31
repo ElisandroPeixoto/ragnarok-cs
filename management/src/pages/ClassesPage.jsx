@@ -6,7 +6,7 @@ import SpritePreview, { defaultClip } from "../components/SpritePreview.jsx";
 import { NumberField, SaveBar, SelectField, TextField, changedFields } from "../components/Fields.jsx";
 import { api, assetUrl } from "../api.js";
 
-const EDITABLE = ["sheet", "avatar", "max_ap"];
+const EDITABLE = ["sheet", "avatar", "max_ap", "max_mp"];
 const draftOf = (job) => Object.fromEntries(EDITABLE.map((key) => [key, job[key]]));
 
 // Classes (jobs): the sprite sheet used in battle and on the profile, the battle card avatar and the AP
@@ -86,6 +86,7 @@ function ClassDetails({ job, options, sheets, notify, onSaved }) {
 
       <Section title="Battle">
         <NumberField label="Max AP" hint="action points per turn" value={draft.max_ap} onChange={set("max_ap")} />
+        <NumberField label="Max MP" hint="tiles walked per turn" value={draft.max_mp} onChange={set("max_mp")} />
         <TextField label="Avatar" hint="path under assets/" value={draft.avatar} onChange={set("avatar")} />
         {draft.avatar && (
           <div className="avatar-preview">

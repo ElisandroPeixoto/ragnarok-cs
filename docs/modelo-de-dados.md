@@ -208,7 +208,7 @@ Não existe painel de administração: os dados do jogo são declarados em dicio
 |---|---|
 | `ITEMS` | `jellopy` (70%), `empty_bottle` (15%), `apple` (2%), `clover` (20%), `feather` (50%), `fly_wing` (2%), `trunk` (35%), `tree_root` (10%), `resin` (15%), `potato` (7%), `chrysalis` (55%), `feather_of_birds` (50%), `fluff` (60%), `iron_ore` (2%), `red_herb` (5%), `shell` (20%), `sticky_mucus` (6%), `poring_card`, `lunatic_card`, `wilow_card`, `fabre_card`, `pupa_card` e `picky_card` (1%), todos Misc; as taxas são as padrão, cada monstro pode ter a sua |
 | `SKILLS` | `Basic Attack` (1 AP, 10 de dano, alcance 1) |
-| `JOBS` | `Novice` (sheet `novice`, 5 AP, skill `Basic Attack`) |
+| `JOBS` | `Novice` (sheet `novice`, 4 AP, 3 MP, skill `Basic Attack`) |
 | `MONSTERS` | `Poring`, `Lunatic` e `Wilow` (nível 1, 50 HP) e `Fabre`, `Pupa` e `Picky` (nível 2, 55 HP), todos com 2 AP e `Basic Attack`; a IA é `approach_and_attack`, menos a do `Pupa`, que é `passive` |
 | `MAPS` | `izlude` (Sailor), `novice_island` (Sailor), `novice_academy_1f` (Academy Vendor, Hostess, Trainer), sem monstros; `training_field` (Trainer), com Poring, Pupa, Lunatic e Fabre; `training_field_2`, com Poring, Wilow e Picky |
 

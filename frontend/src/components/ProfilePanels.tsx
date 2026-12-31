@@ -85,7 +85,7 @@ export function StatusPanel({ character }: { character: Character }) {
     return bonus ? `${s[stat]} (+${bonus})` : s[stat];
   };
   const rows: [string, React.ReactNode][] = [
-    ["Max HP", s.max_hp], ["Base AP", character.base_ap], ["HP Regen", `${s.hp_regen} / 5s`], ["ASPD", s.aspd],
+    ["Max HP", s.max_hp], ["Base AP", character.base_ap], ["MP", character.base_mp], ["HP Regen", `${s.hp_regen} / 5s`], ["ASPD", s.aspd],
     ["Attack", s.attack], ["Long Range Attack", s.long_range_attack], ["Magic Attack", s.magic_attack],
     ["Defense", geared("defense")], ["Magic Defense", geared("magic_defense")], ["Cast Time", `-${s.cast_reduction}%`],
     ["Critical Chance", `${s.critical}%`], ["Hit", s.hit], ["Flee", geared("flee")],

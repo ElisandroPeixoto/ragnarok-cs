@@ -102,7 +102,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
           playSound(unit.team === "player" ? "hero" : unit.sheet, "move", step * WALK_SECONDS_PER_TILE * 1000);
         }
         const [col, row] = event.path[event.path.length - 1];
-        patchUnit(event.unit, { col, row, ap: event.ap, bonus_ap: event.bonus_ap, facing: event.facing, effects: event.effects });
+        patchUnit(event.unit, { col, row, ap: event.ap, bonus_ap: event.bonus_ap, mp: event.mp, facing: event.facing, effects: event.effects });
         addLog(event.log);
         await sleep(walkSeconds(event.path) * 1000 + (paced ? ENEMY_ACTION_DELAY : 0));
         break;
@@ -216,7 +216,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
           if (!current) return current;
           const remaining = { ...current.units };
           for (const id of event.removed) delete remaining[id];
-          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap, bonus_ap: event.bonus_ap, ap_charge: event.ap_charge, effects: event.effects };
+          remaining[event.unit] = { ...remaining[event.unit], ap: event.ap, bonus_ap: event.bonus_ap, mp: event.mp, ap_charge: event.ap_charge, effects: event.effects };
           return { ...current, units: remaining, currentUnit: event.unit, round: event.round,
                    turnOrder: current.turnOrder.filter((id) => !event.removed.includes(id)) };
         });

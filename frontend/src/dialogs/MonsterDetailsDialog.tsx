@@ -14,7 +14,7 @@ const BEHAVIOUR: Record<string, string> = {
 export function MonsterDetailsDialog({ monster, onClose }: { monster: MapMonster; onClose: () => void }) {
   const d = monster.details;
   const rows: [string, string | number][] = [
-    ["Max HP", d.max_hp], ["Base AP", d.base_ap], ["ASPD", d.aspd], ["HP Regen", `${d.hp_regen} / 5s`],
+    ["Max HP", d.max_hp], ["Base AP", d.base_ap], ["MP", d.base_mp], ["ASPD", d.aspd], ["HP Regen", `${d.hp_regen} / 5s`],
     ["Attack", d.attack], ["Long Range Attack", d.long_range_attack], ["Magic Attack", d.magic_attack],
     ["Defense", d.defense], ["Magic Defense", d.magic_defense], ["Cast Time", `-${d.cast_reduction}%`],
     ["Critical Chance", `${d.critical}%`], ["Hit", d.hit], ["Flee", d.flee],

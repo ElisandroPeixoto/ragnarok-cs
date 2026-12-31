@@ -70,13 +70,18 @@ Equipamentos, armas e classes ainda não somam nada a esses valores.
 
 No tabuleiro, um erro mostra **Miss** e um crítico mostra o número com **!**.
 
-### AP e ASPD
+### AP, MP e ASPD
 
-- **Basic Attack** custa **2 AP**; andar custa **1 AP por tile**.
-- O **AP base** do herói é o AP da classe (Novice: 5) **+1 a cada 10 níveis** (`base_ap` em `core/attributes.py`: nível 10 = 6, nível 20 = 7... nível 99 = 14). Ele aparece no Status do Profile ("Base AP") e é o AP que o herói ganha a cada turno da batalha. Os monstros têm o próprio AP base (`max_ap`, 3 por padrão).
-- **O AP do herói acumula**: o que não for gasto fica para o turno seguinte, até **10** somando os dois tipos (acima disso, só se o AP base passar de 10, a partir do nível 50 numa classe de 5 AP).
-- **AP azul (do ASPD)**: no começo de cada turno o ASPD é somado a uma **carga**; a cada 50 de carga o herói ganha **1 AP azul**, e o resto fica guardado (ASPD 25 = 1 a cada dois turnos; ASPD 100 = 2 por turno). Ele fica separado do AP principal e **só paga movimento e Basic Attack**, para a AGI não render magias; é gasto primeiro. Acumula junto com o principal, dentro do mesmo teto: o principal entra antes, e o que não couber se perde. Na batalha, a barra do herói mostra o principal em amarelo, o azul em azul e, embaixo, a carga.
+- **MP (Move Points)** pagam o movimento: **1 MP por tile**. Voltam cheios a cada turno e **não acumulam**. O valor é da classe (`max_mp`, editável no painel): Mage 2; Novice, Swordman, Acolyte, Merchant e Super Novice 3; Archer, Gunslinger e Taekwon Kid 4; Thief e Ninja 5. Cada monstro tem o seu: Pupa 0; Poring, Wilow e Fabre 2; Lunatic e Picky 3.
+- **AP (Action Points)** pagam só ataques e skills. **Basic Attack** custa **2 AP**.
+- O **AP base** do herói é o AP da classe (4) **+1 a cada 10 níveis** (`base_ap` em `core/attributes.py`: nível 10 = 5, nível 20 = 6... nível 99 = 13). Ele aparece no Status do Profile ("Base AP", ao lado do "MP") e é o AP que o herói ganha a cada turno da batalha. Os monstros têm o próprio AP base (`max_ap`, 3 por padrão).
+- **O AP não gasto passa para o turno seguinte, até 2** (`AP_CARRY`): o máximo é o AP base + 2.
+- **AP azul (do ASPD)**: no começo de cada turno o ASPD é somado a uma **carga**; a cada 50 de carga o herói ganha **1 AP azul**, e o resto fica guardado (ASPD 25 = 1 a cada dois turnos; ASPD 100 = 2 por turno). Ele fica separado do AP principal e **só paga o Basic Attack**, para a AGI não render magias; é gasto primeiro. Acumula junto com o principal, dentro do mesmo teto: o principal entra antes, e o que não couber se perde. Na batalha, a barra do herói mostra o principal em amarelo, o azul em azul e, embaixo, a carga.
 - Os **monstros não acumulam**: começam cada turno com o AP base mais o do ASPD.
+
+### Ataque pelas costas e pelo lado
+
+Um golpe ou magia que não vem de frente causa mais dano: **+10% pelo lado** e **+25% por trás** (`attack_angle` e `ANGLE_BONUS` em `core/battle_engine.py`), para heróis e monstros. A frente é para onde a unidade está virada: a direção do último passo ou ataque. Quem é atacado e sobrevive vira para o atacante, mesmo que o golpe erre; assim o segundo golpe em sequência já pega de frente. Nas diagonais exatas vale frente ou costas, a que estiver mais perto. Fire Wall e veneno não têm bônus. O log mostra "(side attack)" ou "(back attack)".
 
 ### Monstros
 

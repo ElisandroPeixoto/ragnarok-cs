@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import delete
 from sqlalchemy.future import select
 from core.skills import ALL_SKILLS, CLASS_SKILLS
+from core.attributes import CLASS_MP, DEFAULT_CLASS_MP
 from core.starter import STARTER_JOB
 from models.job_skill_model import JobSkillModel
 from models.jobs_model import JobModel
@@ -20,7 +21,8 @@ _SHEETS = {
 
 # the catalogue entries (seed_data.py uses them too): until each class has its own skills they start like the Novice
 FIRST_CLASSES = {
-    name: {"sheet": sheet, "avatar": "", "max_ap": 5, "offset_x": 0, "offset_y": 0, "skills": ["Basic Attack"]}
+    name: {"sheet": sheet, "avatar": "", "max_ap": 4, "max_mp": CLASS_MP.get(name, DEFAULT_CLASS_MP),
+           "offset_x": 0, "offset_y": 0, "skills": ["Basic Attack"]}
     for name, sheet in _SHEETS.items()
 }
 # the hotkeys follow this order (passives have none)

@@ -69,7 +69,7 @@ O Mage também mantém o Basic Attack e recebe a **Basic Rod**. Uma parede de fo
 | Heal | cura | 3 | em si ou num companheiro (alcance 4): HP = 150% do Magic Attack + 10 |
 | Holy Light | magia | 3 | 125% em um inimigo, alcance 4 |
 | Blessing | efeito em aliado | 2 | por 3 rodadas, +10% de Attack e Magic Attack e +10 de Hit |
-| Increase AGI | efeito em aliado | 2 | por 3 rodadas, +8 de Flee e +1 AP por turno |
+| Increase AGI | efeito em aliado | 2 | por 3 rodadas, +8 de Flee e +1 MP por turno |
 | Angelus | efeito no grupo | 3 | por 3 rodadas, +10 de Defense para todos do grupo |
 | Aqua Benedicta | efeito em aliado | 2 | por 3 rodadas, devolve 6 de HP no começo de cada turno do alvo |
 

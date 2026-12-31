@@ -103,7 +103,7 @@ SCRIPT = {
     ("first_steps", 3): {"ready": [
         "There you are, {name}. This is the **Training Field**, where every Novice learns to fight.",
         "Monsters wander here in groups. Choose one and press **Hunt** to start the combat.",
-        "Each turn you have Action Points: spend them to walk the tiles and to attack, then end your turn.",
+        "Each turn you walk with your Move Points and attack with your Action Points, then end your turn. Strike from the side or from behind to hit harder.",
         "Watch your HP. If it runs low, leave the fight or sit down and rest.",
         "Your first steps are done. When you are ready for your first real task, speak with me again.",
     ]},

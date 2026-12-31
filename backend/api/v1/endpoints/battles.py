@@ -76,6 +76,7 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
         "offset_x": job.offset_x, "offset_y": job.offset_y,
         "hp": character.hp_now, "max_hp": character.max_hp,
         "ap": character.base_ap, "max_ap": character.base_ap,
+        "max_mp": job.max_mp,
         "skills": [link.skill.name for link in job.skill_links if link.skill.target != "passive"
                    and (link.skill.name in skill_rules.INNATE or link.skill.name in learned)],
     }
@@ -91,6 +92,7 @@ def monster_unit(monster: MonsterModel, hero_level: int, loot: list[dict]) -> di
         "offset_x": monster.offset_x, "offset_y": monster.offset_y,
         "hp": monster.max_hp, "max_hp": monster.max_hp,
         "ap": monster.max_ap, "max_ap": monster.max_ap,
+        "max_mp": monster.max_mp,
         "skills": [link.skill.name for link in monster.skill_links],
         "loot": loot,   # what Steal can take (cards cannot be stolen)
     }

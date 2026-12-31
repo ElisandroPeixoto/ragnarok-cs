@@ -32,7 +32,7 @@ def place_to_dict(place: MapPlaceModel) -> dict:
 
 def monster_details(monster) -> dict:
     """What the Details pop up shows: the monster's combat values (AP is its base AP per turn)"""
-    return {"max_hp": monster.max_hp, "base_ap": monster.max_ap, "ai": monster.ai,
+    return {"max_hp": monster.max_hp, "base_ap": monster.max_ap, "base_mp": monster.max_mp, "ai": monster.ai,
             **{stat: getattr(monster, stat) for stat in MONSTER_STATS}}
 
 

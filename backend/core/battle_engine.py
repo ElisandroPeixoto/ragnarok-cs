@@ -35,6 +35,11 @@ SPAWN_FACING = {"player": "se", "enemy": "nw"}
 NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1))   # walk only along rows/columns (no diagonals)
 AROUND = (*NEIGHBOURS, (1, 1), (1, -1), (-1, 1), (-1, -1))   # what an area skill hits
 
+# the tile step each facing looks towards
+FACING_STEPS = {"se": (1, 0), "nw": (-1, 0), "sw": (0, 1), "ne": (0, -1)}
+# percent added to a blow or spell that does not come from the front of its target
+ANGLE_BONUS = {"side": 10, "back": 25}
+
 # battles are kept in memory (one backend process); an abandoned one is dropped after this long
 BATTLE_TTL = 2 * 60 * 60
 MAX_BATTLES = 500
@@ -64,6 +69,18 @@ def facing_for(delta_col: int, delta_row: int) -> str | None:
     if abs(delta_col) >= abs(delta_row):
         return "se" if delta_col > 0 else "nw"
     return "sw" if delta_row > 0 else "ne"
+
+
+def attack_angle(attacker: dict, target: dict) -> str:
+    """Where the attacker stands as the target sees it: "front", "side" or "back". The exact diagonals count as front
+    or back, whichever they lean to."""
+    step_col, step_row = FACING_STEPS[target["facing"]]
+    delta_col, delta_row = attacker["col"] - target["col"], attacker["row"] - target["row"]
+    along = delta_col * step_col + delta_row * step_row
+    across = abs(delta_col * step_row - delta_row * step_col)
+    if across > abs(along):
+        return "side"
+    return "back" if along < 0 else "front"
 
 
 class BattleError(Exception):
@@ -148,13 +165,14 @@ def new_battle(character_id: int, map_id: str, heroes: list[dict], skills: dict,
     for number, hero in enumerate(heroes, start=1):
         unit_id = "hero" if number == 1 else f"hero_{number}"
         units[unit_id] = copy.deepcopy(hero)
-        units[unit_id].update(ap=0, bonus_ap=0, ap_cap=max(rules.AP_CAP, units[unit_id]["max_ap"]),
-                              hp_start=units[unit_id]["hp"])
+        units[unit_id].update(ap=0, bonus_ap=0, ap_cap=units[unit_id]["max_ap"] + rules.AP_CARRY,
+                              mp=units[unit_id]["max_mp"], hp_start=units[unit_id]["hp"])
         _place_unit(units[unit_id], taken)
         battle.turn_order.append(unit_id)
         battle.members.add(units[unit_id].get("character_id", character_id))
     for number, monster in enumerate(monsters, start=1):
         unit = copy.deepcopy(monster)
+        unit["mp"] = unit["max_mp"]
         if not _place_unit(unit, taken):
             break   # the enemy columns are full
         unit_id = f"monster_{number}"
@@ -175,26 +193,26 @@ def discard_for(character_id: int) -> None:
 
 
 def _refill_ap(unit: dict) -> None:
-    """AP at the start of a turn. ASPD charges a fraction of an extra AP every turn (in 1/ASPD_PER_AP of an AP, whole
-    numbers). The hero keeps what was not spent, up to the cap, with ASPD's AP apart in `bonus_ap`; a monster starts
-    every turn over."""
+    """AP and MP at the start of a turn. MP (walking) starts over every turn. ASPD charges a fraction of an extra AP
+    every turn (in 1/ASPD_PER_AP of an AP, whole numbers). The hero keeps up to AP_CARRY unspent AP, with ASPD's AP
+    apart in `bonus_ap`; a monster starts every turn over."""
+    unit["mp"] = unit["max_mp"] + (1 if has_effect(unit, "Increase AGI") else 0)
     extra, unit["ap_charge"] = divmod(unit.get("ap_charge", 0) + unit.get("aspd", 0), rules.ASPD_PER_AP)
     if unit["team"] != "player":
         unit["ap"] = unit["max_ap"] + extra
         return
-    unit["ap_cap"] = max(rules.AP_CAP, unit["max_ap"])
-    hurried = 1 if has_effect(unit, "Increase AGI") else 0
-    unit["ap"] = min(unit["ap_cap"], unit["ap"] + unit["max_ap"] + hurried)
+    unit["ap_cap"] = unit["max_ap"] + rules.AP_CARRY
+    unit["ap"] = min(unit["ap_cap"], unit["ap"] + unit["max_ap"])
     unit["bonus_ap"] = min(unit["ap_cap"] - unit["ap"], unit["bonus_ap"] + extra)
 
 
-def usable_ap(unit: dict, skill_name: str | None = None) -> int:
-    """The AP the unit has for this skill (None = walking)"""
-    bonus = unit.get("bonus_ap", 0) if skill_name is None or skill_name in skill_rules.BONUS_AP_SKILLS else 0
+def usable_ap(unit: dict, skill_name: str) -> int:
+    """The AP the unit has for this skill"""
+    bonus = unit.get("bonus_ap", 0) if skill_name in skill_rules.BONUS_AP_SKILLS else 0
     return unit["ap"] + bonus
 
 
-def spend_ap(unit: dict, cost: int, skill_name: str | None = None) -> None:
+def spend_ap(unit: dict, cost: int, skill_name: str) -> None:
     """ASPD's AP goes first where it may be used: it is the one that pays for less"""
     if usable_ap(unit, skill_name) > unit["ap"]:
         from_bonus = min(unit["bonus_ap"], cost)
@@ -206,7 +224,7 @@ def spend_ap(unit: dict, cost: int, skill_name: str | None = None) -> None:
 # ---------- movement ----------
 def find_path(battle: Battle, unit_id: str, col: int, row: int) -> list[tuple[int, int]] | None:
     """Shortest path (BFS) to the tile, avoiding obstacles and living units.
-    List of tiles without the starting one (len = AP cost); None if there is no path."""
+    List of tiles without the starting one (len = MP cost); None if there is no path."""
     unit = battle.units[unit_id]
     start, goal = (unit["col"], unit["row"]), (col, row)
     blocked = set(BLOCKED)
@@ -234,7 +252,7 @@ def find_path(battle: Battle, unit_id: str, col: int, row: int) -> list[tuple[in
 
 
 def reachable_tiles(battle: Battle, unit_id: str) -> dict[tuple[int, int], list[tuple[int, int]]]:
-    """Every tile the unit can walk to with the AP it has left -> the path (one BFS for the whole board)."""
+    """Every tile the unit can walk to with the MP it has left -> the path (one BFS for the whole board)."""
     unit = battle.units[unit_id]
     start = (unit["col"], unit["row"])
     blocked = set(BLOCKED)
@@ -245,7 +263,7 @@ def reachable_tiles(battle: Battle, unit_id: str) -> dict[tuple[int, int], list[
     queue = deque([start])
     while queue:
         current = queue.popleft()
-        if depth[current] >= usable_ap(unit):
+        if depth[current] >= unit["mp"]:
             continue
         for delta_col, delta_row in NEIGHBOURS:
             neighbour = (current[0] + delta_col, current[1] + delta_row)
@@ -267,7 +285,7 @@ def reachable_tiles(battle: Battle, unit_id: str) -> dict[tuple[int, int], list[
 
 
 def can_move(battle: Battle, unit_id: str, col: int, row: int) -> tuple[bool, str, int]:
-    """(ok, reason, AP cost). Cost = 1 AP by tile of the shortest path"""
+    """(ok, reason, MP cost). Cost = 1 MP by tile of the shortest path"""
     if battle.winner:
         return False, "battle is over", 0
     if battle.current_unit_id != unit_id:
@@ -285,8 +303,8 @@ def can_move(battle: Battle, unit_id: str, col: int, row: int) -> tuple[bool, st
     path = find_path(battle, unit_id, col, row)
     if path is None:
         return False, "no path to this tile", 0
-    if len(path) > usable_ap(unit):
-        return False, "not enough AP", len(path)
+    if len(path) > unit["mp"]:
+        return False, "not enough MP", len(path)
     return True, "", len(path)
 
 
@@ -307,13 +325,13 @@ def perform_move(battle: Battle, unit_id: str, col: int, row: int) -> dict:
     (prev_col, prev_row), (new_col, new_row) = walked[-2:]
     unit["col"], unit["row"] = new_col, new_row
     unit["facing"] = facing_for(new_col - prev_col, new_row - prev_row)
-    spend_ap(unit, cost)
+    unit["mp"] -= cost
     unit.get("effects", {}).pop("Safety Wall", None)   # it stays on the tile left behind
     unit.get("effects", {}).pop("Hiding", None)        # moving gives the place away
     entry = battle.add_log("move", actor=unit["name"], tiles=cost, dest=[new_col, new_row])
     battle.events.append({"type": "move", "unit": unit_id, "path": [list(tile) for tile in walked],
-                          "facing": unit["facing"], "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "effects": dict(unit.get("effects", {})),
-                          "log": [entry]})
+                          "facing": unit["facing"], "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "mp": unit["mp"],
+                          "effects": dict(unit.get("effects", {})), "log": [entry]})
     if wall:
         _burn(battle, unit_id, wall)
     return {"ok": True, "reason": ""}
@@ -347,7 +365,7 @@ def area_targets(battle: Battle, caster_id: str) -> list[str]:
             and (unit["col"] - caster["col"], unit["row"] - caster["row"]) in AROUND]
 
 
-def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, bool]:
+def roll_attack(attacker: dict, target: dict, skill: dict, angle_bonus: int = 0) -> tuple[int, bool, bool]:
     """(damage, missed, critical). A critical never misses and deals more; the defense still counts."""
     critical_chance = attacker.get("critical", 0) - target.get("luk", 0) * 0.1
     critical = random.random() * 100 < critical_chance
@@ -359,6 +377,7 @@ def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, b
     power *= random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE)
     if critical:
         power *= rules.CRITICAL_MULTIPLIER
+    power *= 1 + angle_bonus / 100
     if has_effect(attacker, "Provoke"):
         power *= skill_rules.PROVOKE_ATTACK
     if has_effect(target, "Provoke"):
@@ -367,10 +386,11 @@ def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, b
     return rules.damage_after_defense(power, defense), False, critical
 
 
-def roll_spell(attacker: dict, target: dict, percent: int) -> int:
+def roll_spell(attacker: dict, target: dict, percent: int, angle_bonus: int = 0) -> int:
     """A spell always lands: Magic Attack against Magic Defense"""
     power = attacker["magic_attack"] * percent / 100 * (1 + _raised(attacker, "Blessing") / 100)
     power *= random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE)
+    power *= 1 + angle_bonus / 100
     if has_effect(target, "Provoke"):
         power *= 1 + _bonus(target, "Provoke") / 100
     return rules.damage_after_defense(power, target["magic_defense"])
@@ -621,15 +641,17 @@ def _strike(battle: Battle, attacker_id: str, target_id: str, skill_name: str, f
     attacker, target = battle.units[attacker_id], battle.units[target_id]
     skill = skill_of(battle, attacker, skill_name)
     blocked = False
+    angle = attack_angle(attacker, target)   # read before the blow turns the target
+    angle_bonus = ANGLE_BONUS.get(angle, 0)
     if skill_name in skill_rules.SPELLS:
-        damage, miss, critical = roll_spell(attacker, target, skill["damage"]), False, False
+        damage, miss, critical = roll_spell(attacker, target, skill["damage"], angle_bonus), False, False
     elif has_effect(target, "Safety Wall"):
         damage, miss, critical, blocked = 0, True, False, True
         target["safety_blocks"] -= 1
         if target["safety_blocks"] <= 0:
             del target["effects"]["Safety Wall"]
     else:
-        damage, miss, critical = roll_attack(attacker, target, skill)
+        damage, miss, critical = roll_attack(attacker, target, skill, angle_bonus)
     if skill_name == skill_rules.FREEZE and damage < target["hp"]:
         target.setdefault("effects", {})[skill_name] = battle.round + 2   # gone when the frozen turn is skipped
     if skill_name == skill_rules.POISON and not miss and damage < target["hp"]:
@@ -638,13 +660,14 @@ def _strike(battle: Battle, attacker_id: str, target_id: str, skill_name: str, f
         target.setdefault("bonus", {})[skill_name] = max(1, attacker["attack"] * share // 100)
         target["poisoned_by"] = attacker_id
     _hurt(battle, attacker_id, target_id, label or skill_name, damage, miss, critical, blocked=blocked, first=first,
-          combo=combo)
+          combo=combo, angle=None if miss or angle == "front" else angle)
 
 
 def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, damage: int, miss: bool,
           critical: bool, blocked: bool = False, first: bool = True, ambient: bool = False,
-          combo: bool = False) -> None:
-    """Takes the HP and tells the client; `ambient` damage (a wall) is not an action of the attacker"""
+          combo: bool = False, angle: str | None = None) -> None:
+    """Takes the HP and tells the client; `ambient` damage (a wall) is not an action of the attacker. A target left
+    alive turns to face whoever attacked it; `angle` ("side", "back") is where a blow that landed came from."""
     attacker, target = battle.units[attacker_id], battle.units[target_id]
     if attacker["team"] == "player" and target["team"] == "enemy" and not ambient:
         _alert_species(battle, target_id)
@@ -665,7 +688,8 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
             target["attacked_by"] = attacker_id   # the "move_and_attack" mode hits back at whoever hit it last
 
     entries = [battle.add_log("attack", actor=attacker["name"], target=target["name"], skill=skill_name,
-                              damage=damage, miss=miss, critical=critical, blocked=blocked)]
+                              damage=damage, miss=miss, critical=critical, blocked=blocked,
+                              angle=angle)]
     if dead:
         entries.append(battle.add_log("defeat", target=target["name"]))
         if attacker["team"] == "player" and target["team"] == "enemy":
@@ -677,7 +701,7 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
         "damage": damage, "miss": miss, "critical": critical, "from_player": attacker["team"] == "player", "dead": dead,
         "attacker_facing": attacker["facing"], "target_facing": target["facing"],
         "attacker_ap": attacker["ap"], "attacker_bonus_ap": attacker.get("bonus_ap", 0), "target_hp": target["hp"], "log": entries,
-        "blocked": blocked, "first": first, "ambient": ambient, "spell": skill_name in skill_rules.SPELLS,
+        "blocked": blocked, "first": first, "ambient": ambient, "angle": angle, "spell": skill_name in skill_rules.SPELLS,
         "splash": skill_name in skill_rules.SPLASH, "target_effects": dict(target.get("effects", {})), "combo": combo,
     })
 
@@ -763,7 +787,7 @@ def _end_turn(battle: Battle) -> None:
     if regen:
         _give_hp(battle, battle.current_unit_id, battle.current_unit_id, "Aqua Benedicta", regen, ambient=True)
     battle.events.append({"type": "turn", "unit": battle.current_unit_id, "round": battle.round,
-                          "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "ap_charge": unit["ap_charge"], "removed": removed,
+                          "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "mp": unit["mp"], "ap_charge": unit["ap_charge"], "removed": removed,
                           "walls": wall_tiles(battle), "effects": dict(unit.get("effects", {}))})
 
 
@@ -873,7 +897,7 @@ def _best_approach_tile(battle: Battle, unit_id: str, target_id: str, skill_name
     for (col, row), path in reachable_tiles(battle, unit_id).items():
         cost = len(path)
         can_hit_from_there = (in_range(col, row, target["col"], target["row"], skill["range"])
-                              and unit["ap"] - cost >= skill["ap_cost"])
+                              and unit["ap"] >= skill["ap_cost"])
         key = (0 if can_hit_from_there else 1, manhattan(col, row, target["col"], target["row"]), cost)
         if best_key is None or key < best_key:
             best_key, best_tile = key, (col, row)
