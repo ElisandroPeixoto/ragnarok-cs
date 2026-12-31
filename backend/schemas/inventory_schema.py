@@ -39,6 +39,11 @@ class SellSchema(BaseModel):
     items: list[SellLineSchema] = Field(min_length=1)
 
 
+class InventoryEquipSchema(BaseModel):
+    """Double click on the item in `from_slot`: the backend picks the equipment slot"""
+    from_slot: str
+
+
 class InventoryMoveSchema(BaseModel):
     """Drag of the item in `from_slot` onto `to_slot`; an item already there swaps places with it"""
     from_slot: str

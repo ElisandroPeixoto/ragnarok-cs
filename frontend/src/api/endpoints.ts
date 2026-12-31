@@ -41,6 +41,8 @@ export const inventory = {
   list: (characterId: number) => http.get<InventoryEntry[]>(`/characters/${characterId}/inventory`),
   move: (characterId: number, fromSlot: string, toSlot: string) =>
     http.post<InventoryEntry[]>(`/characters/${characterId}/inventory/move`, { from_slot: fromSlot, to_slot: toSlot }),
+  equip: (characterId: number, fromSlot: string) =>
+    http.post<InventoryEntry[]>(`/characters/${characterId}/inventory/equip`, { from_slot: fromSlot }),
   destroy: (characterId: number, entryId: number) =>
     http.del<InventoryEntry[]>(`/characters/${characterId}/inventory/${entryId}`),
   sell: (characterId: number, lines: { entry_id: number; amount: number }[]) =>

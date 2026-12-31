@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from models.character_model import CharacterModel
 from models.character_item_model import CharacterItemModel
-from schemas.inventory_schema import InventoryEntrySchema, InventoryMoveSchema, SellSchema
-from core.inventory_rules import EQUIP_SLOTS, is_valid_slot, can_hold
+from schemas.inventory_schema import InventoryEntrySchema, InventoryEquipSchema, InventoryMoveSchema, SellSchema
+from core.inventory_rules import EQUIP_SLOTS, is_valid_slot, can_hold, equip_slot_for
 from core.starter import can_equip
 from core.quests import record_sale
 from schemas.character_schema import CharacterSchemaResponse
@@ -63,6 +63,21 @@ async def move_item(character_id: int, move: InventoryMoveSchema, db: AsyncSessi
         other.slot = move.from_slot
     await db.commit()
     return await load_inventory(db, character_id)
+
+
+# POST Character inventory equip
+"""Equips the item in from_slot in the slot the rules pick for it; what was there goes back to from_slot"""
+@router.post("/{character_id}/inventory/equip", status_code=status.HTTP_200_OK, response_model=List[InventoryEntrySchema])
+async def equip_item(character_id: int, equip: InventoryEquipSchema, db: AsyncSession = Depends(get_session)):
+    entries = await load_inventory(db, character_id)
+    by_slot = {entry.slot: entry for entry in entries}
+    entry = by_slot.get(equip.from_slot)
+    if entry is None or equip.from_slot in EQUIP_SLOTS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No item in that bag slot")
+    target = equip_slot_for(entry.item.type, set(by_slot))
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Item cannot be equipped")
+    return await move_item(character_id, InventoryMoveSchema(from_slot=equip.from_slot, to_slot=target), db)
 
 
 # DELETE Character inventory entry

@@ -40,6 +40,8 @@ Sem item selecionado, o botão não faz nada.
 
 ## Arrastar itens
 
+**Duplo clique** (ou dois toques) num item da aba Equips o equipa (`POST /characters/{id}/inventory/equip`): a arma vai para a R-Hand, um acessório para o primeiro espaço livre e o resto para o seu slot; o que estava lá volta para a bolsa, no lugar do item. Se a classe não puder usá-lo, a tela diz por quê.
+
 Todo item, na bolsa ou equipado, pode ser arrastado para outro slot:
 
 - **Slot vazio**: o item vai para lá.
@@ -130,6 +132,7 @@ O pop up de resultado da vitória lista os itens em **Items** (ícone, nome e qu
 
 - `GET /api/v1/characters/{id}/inventory`: lista os itens com seus slots.
 - `POST /api/v1/characters/{id}/inventory/move`: `{ "from_slot": "bag_0", "to_slot": "right_hand" }`.
+- `POST /api/v1/characters/{id}/inventory/equip`: `{ "from_slot": "bag_0" }` (duplo clique).
 - `POST /api/v1/characters/{id}/inventory/sell`: `{ "items": [{ "entry_id": 12, "amount": 3 }] }`. Vende itens da mochila a um vendedor: o personagem recebe a soma de `sell_price` x `amount` em zeny, as unidades saem da mochila (a pilha esvaziada some) e a resposta traz `{ total, character, inventory }`. Tudo é validado antes (item inexistente 404; quantidade maior que a pilha, item repetido ou equipado 422), então uma linha ruim não vende nada.
 - `DELETE /api/v1/characters/{id}/inventory/{entry_id}`: destrói um item (a pilha inteira).
 

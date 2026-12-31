@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen, Backpack, Shield, Trash2 } from "lucide-react";
+import { ApiError } from "../api/client";
 import { characters, game, inventory } from "../api/endpoints";
 import { GameLayout } from "../components/Layout";
 import { JobSprite } from "../components/SheetSprite";
@@ -53,6 +54,13 @@ function InventoryContent() {
     inventory.move(characterId, from, to).then(setEntries).then(refresh).catch(load);
   }, [characterId, load, refresh]);
 
+  // double click (or double tap) on a piece of the Equips tab; the backend picks the slot
+  const equip = (entry: InventoryEntry) => {
+    inventory.equip(characterId, entry.slot)
+      .then((list) => { setEntries(list); setSelectedId(null); setError(""); return refresh(); })
+      .catch((e) => setError(e instanceof ApiError ? e.detail : "Could not equip the item"));
+  };
+
   // custom drag (pointer events): works the same with a mouse and with a finger
   const onSlotDown = (event: React.PointerEvent, slot: string, entry: InventoryEntry) => {
     if (event.button !== 0) return;
@@ -102,6 +110,7 @@ function InventoryContent() {
                   title={entry.item.name + (entry.amount > 1 ? ` x${entry.amount}` : "")}
                   onPointerDown={(e) => onSlotDown(e, slot, entry)}
                   onClick={() => !suppressClick.current && setSelectedId(entry.id === selectedId ? null : entry.id)}
+                  onDoubleClick={() => slot.startsWith("bag_") && Number(slot.slice(4)) < config.tab_size && equip(entry)}
                   onContextMenu={(e) => { e.preventDefault(); setDetails(entry); }}>
             <ItemIcon icon={entry.item.icon} size={38} />
             {entry.amount > 1 && <span className="count">{entry.amount}</span>}

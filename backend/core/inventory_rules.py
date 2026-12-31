@@ -63,6 +63,17 @@ def can_hold(slot: str, item_type: str) -> bool:
     return is_valid_slot(slot) and int(slot[4:]) // TAB_SIZE == tab_of(item_type)
 
 
+def equip_slot_for(item_type: str, occupied: set[str]) -> str | None:
+    """Where an item goes when the player just asks to equip it (double click): a weapon always to the right hand,
+    anything else to the first empty slot that takes it, or in place of the first one. None = not equipment"""
+    slots = [slot for slot, types in EQUIP_SLOTS.items() if item_type in types]
+    if not slots:
+        return None
+    if item_type in WEAPON_TYPES:
+        return slots[0]
+    return next((slot for slot in slots if slot not in occupied), slots[0])
+
+
 def free_bag_slot(occupied: set[str], item_type: str) -> str | None:
     """First empty slot of the item's tab, left to right and top to bottom; None when the tab is full"""
     first = tab_of(item_type) * TAB_SIZE
