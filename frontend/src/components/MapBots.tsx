@@ -17,6 +17,9 @@ const NOVICE_MAPS = ["novice_island", "novice_academy_1f", "novice_academy_2f", 
 const CLASSES = ["novice", "swordman", "mage", "archer", "acolyte", "thief", "merchant"];
 const HAIRS = 32; // head sheets 1..32 exist for both genders
 const NEAR = 9; // tiles of one stroll: short ones keep the path search cheap on the big maps
+/** NPCs with more people around them: how many of their own, on top of the map's */
+const CROWDS: Record<string, number> = { Hostess: 6, Trainer: 6 };
+const CROWD_REACH = 5; // tiles from their NPC
 
 interface Bot {
   sheet: string;
@@ -32,6 +35,8 @@ interface Bot {
   then: "rest" | "sit" | "talk" | "gone";
   /** the NPC it walks up to */
   npc?: Tile;
+  /** the NPC whose surroundings it never leaves */
+  home?: Tile;
 }
 
 interface World { grid: MapGrid; free: Set<string>; portals: Tile[] }
@@ -82,6 +87,15 @@ function decide(bot: Bot, world: World, others: Bot[], now: number) {
     bot.mode = "rest";
   }
   const roll = Math.random();
+  if (bot.home) {
+    const beside = besideTile(world.free, bot.home).filter((tile) =>
+      !others.some((other) => other !== bot && sameTile(other.path?.[other.path.length - 1] ?? other.tile, tile)));
+    if (roll < 0.25 && beside.length) { bot.npc = bot.home; go(bot, world, anyOf(beside), "talk", now); return; }
+    const near = spare(world, others, bot.home, CROWD_REACH);
+    if (near) go(bot, world, near, roll < 0.5 ? "sit" : "rest", now);
+    else bot.until = after(now, 2, 6);
+    return;
+  }
   const npcs = Object.values(world.grid.npcs).filter((tile) => distance(tile, bot.tile) <= NEAR * 2);
   const exits = world.portals.filter((tile) => distance(tile, bot.tile) <= NEAR * 2);
   if (roll < 0.2 && npcs.length) {
@@ -140,6 +154,21 @@ function populate(mapId: string, world: World): Bot[] {
     bot.tile = spare(world, bots, hub, index % 2 ? NEAR : Infinity) ?? world.grid.spawn;
     if (index % 4 === 1) { bot.mode = "sit"; bot.until = after(now, 8, 40); }
     bots.push(bot);
+  }
+  for (const [name, extra] of Object.entries(CROWDS)) {
+    const home = world.grid.npcs[name];
+    if (!home) continue;
+    for (let index = 0; index < extra; index++) {
+      const job = NOVICE_MAPS.includes(mapId) ? "novice" : anyOf(CLASSES);
+      const gender = index % 2 ? "female" : "male";
+      const bot: Bot = {
+        sheet: `${job}_${gender}+${1 + Math.floor(Math.random() * HAIRS)}_${gender}`,
+        mode: index % 3 === 1 ? "sit" : "rest", then: "rest", tile: home, facing: anyOf(["se", "sw"]), path: null,
+        times: [], started: 0, until: after(now, 1, 20), home,
+      };
+      bot.tile = spare(world, bots, home, CROWD_REACH) ?? home;
+      bots.push(bot);
+    }
   }
   return bots;
 }
