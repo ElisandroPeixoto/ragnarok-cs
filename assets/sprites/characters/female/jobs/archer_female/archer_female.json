@@ -3,7 +3,7 @@
   "frame_w": 112,
   "frame_h": 100,
   "cols": 9,
-  "rows": 26,
+  "rows": 33,
   "anchor_x": 56,
   "anchor_y": 74,
   "clips": {
@@ -956,6 +956,132 @@
         [
           1,
           3
+        ]
+      ]
+    },
+    "stand_sw": {
+      "row": 26,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        40,
+        16,
+        32,
+        68
+      ],
+      "head_offset": [
+        [
+          -2,
+          2
+        ]
+      ]
+    },
+    "stand_w": {
+      "row": 27,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        41,
+        17,
+        30,
+        66
+      ],
+      "head_offset": [
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    "stand_nw": {
+      "row": 28,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        36,
+        19,
+        36,
+        63
+      ],
+      "head_offset": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    "stand_n": {
+      "row": 29,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        39,
+        19,
+        35,
+        67
+      ],
+      "head_offset": [
+        [
+          -1,
+          4
+        ]
+      ]
+    },
+    "stand_ne": {
+      "row": 30,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        40,
+        19,
+        36,
+        63
+      ],
+      "head_offset": [
+        [
+          -3,
+          2
+        ]
+      ]
+    },
+    "stand_e": {
+      "row": 31,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        41,
+        17,
+        30,
+        66
+      ],
+      "head_offset": [
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    "stand_se": {
+      "row": 32,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        40,
+        16,
+        32,
+        68
+      ],
+      "head_offset": [
+        [
+          1,
+          2
         ]
       ]
     }

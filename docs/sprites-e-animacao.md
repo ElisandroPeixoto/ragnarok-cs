@@ -123,3 +123,7 @@ Sheets existentes: o corpo `novice` (masculino e feminino), 32 cabeças de cada 
 3. Confira o resultado em `assets/sprites/monsters/<nome>/`. Classe nova: ponha `<classe>_male` e `<classe>_female` nas pastas `jobs/`.
 4. Monstro: preencha `sheet` e os dados de batalha em `MONSTERS` no `backend/seed_data.py`. Job: preencha `sheet` (sem o sexo, ex.: `novice`) em `JOBS` do seed.
 5. Se o sprite parecer deslocado no tile, ajuste `offset_x`/`offset_y` no seed.
+
+## Parado na direção em que andou
+
+No mapa, o personagem parado usa `stand_<direção>` (`stand_se`, `stand_sw`, `stand_nw`, `stand_ne`, `stand_n`, `stand_e`, `stand_w`; `stand_s` para o sul), um quadro da ação parada do RO, e guarda a direção no navegador junto com a posição. Essas fileiras são geradas por `tools/add_stand_poses.py "<pasta das sprites>"` para corpos, cabeças e headgear; rode-o de novo ao adicionar uma classe, cabeça ou item de cabeça (depois de `add_straight_walk.py`).

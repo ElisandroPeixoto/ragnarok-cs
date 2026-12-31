@@ -3,7 +3,7 @@
   "frame_w": 90,
   "frame_h": 104,
   "cols": 8,
-  "rows": 26,
+  "rows": 33,
   "anchor_x": 45,
   "anchor_y": 86,
   "clips": {
@@ -321,6 +321,90 @@
         4,
         25,
         40
+      ]
+    },
+    "stand_sw": {
+      "row": 26,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        36,
+        4,
+        25,
+        34
+      ]
+    },
+    "stand_w": {
+      "row": 27,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        34,
+        4,
+        25,
+        37
+      ]
+    },
+    "stand_nw": {
+      "row": 28,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        35,
+        5,
+        23,
+        38
+      ]
+    },
+    "stand_n": {
+      "row": 29,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        34,
+        3,
+        25,
+        40
+      ]
+    },
+    "stand_ne": {
+      "row": 30,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        35,
+        5,
+        23,
+        38
+      ]
+    },
+    "stand_e": {
+      "row": 31,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        33,
+        4,
+        25,
+        37
+      ]
+    },
+    "stand_se": {
+      "row": 32,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        32,
+        4,
+        25,
+        34
       ]
     }
   }

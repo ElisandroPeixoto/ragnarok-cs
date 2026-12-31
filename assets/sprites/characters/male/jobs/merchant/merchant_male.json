@@ -3,7 +3,7 @@
   "frame_w": 130,
   "frame_h": 89,
   "cols": 9,
-  "rows": 26,
+  "rows": 33,
   "anchor_x": 65,
   "anchor_y": 69,
   "clips": {
@@ -956,6 +956,132 @@
         [
           0,
           -6
+        ]
+      ]
+    },
+    "stand_sw": {
+      "row": 26,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        51,
+        9,
+        33,
+        69
+      ],
+      "head_offset": [
+        [
+          0,
+          -1
+        ]
+      ]
+    },
+    "stand_w": {
+      "row": 27,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        49,
+        9,
+        34,
+        69
+      ],
+      "head_offset": [
+        [
+          0,
+          -1
+        ]
+      ]
+    },
+    "stand_nw": {
+      "row": 28,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        45,
+        8,
+        36,
+        66
+      ],
+      "head_offset": [
+        [
+          2,
+          -1
+        ]
+      ]
+    },
+    "stand_n": {
+      "row": 29,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        50,
+        8,
+        37,
+        70
+      ],
+      "head_offset": [
+        [
+          1,
+          -2
+        ]
+      ]
+    },
+    "stand_ne": {
+      "row": 30,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        49,
+        8,
+        36,
+        66
+      ],
+      "head_offset": [
+        [
+          -3,
+          -1
+        ]
+      ]
+    },
+    "stand_e": {
+      "row": 31,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        47,
+        9,
+        34,
+        69
+      ],
+      "head_offset": [
+        [
+          0,
+          -1
+        ]
+      ]
+    },
+    "stand_se": {
+      "row": 32,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        48,
+        9,
+        33,
+        69
+      ],
+      "head_offset": [
+        [
+          0,
+          -1
         ]
       ]
     }

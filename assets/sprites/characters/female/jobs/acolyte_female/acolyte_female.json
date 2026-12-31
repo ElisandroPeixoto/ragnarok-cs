@@ -3,7 +3,7 @@
   "frame_w": 110,
   "frame_h": 101,
   "cols": 9,
-  "rows": 26,
+  "rows": 33,
   "anchor_x": 55,
   "anchor_y": 83,
   "clips": {
@@ -953,6 +953,132 @@
           1,
           0
         ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    "stand_sw": {
+      "row": 26,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        39,
+        23,
+        30,
+        69
+      ],
+      "head_offset": [
+        [
+          -1,
+          0
+        ]
+      ]
+    },
+    "stand_w": {
+      "row": 27,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        44,
+        23,
+        25,
+        66
+      ],
+      "head_offset": [
+        [
+          -1,
+          1
+        ]
+      ]
+    },
+    "stand_nw": {
+      "row": 28,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        40,
+        22,
+        31,
+        66
+      ],
+      "head_offset": [
+        [
+          2,
+          1
+        ]
+      ]
+    },
+    "stand_n": {
+      "row": 29,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        43,
+        22,
+        29,
+        66
+      ],
+      "head_offset": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "stand_ne": {
+      "row": 30,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        44,
+        22,
+        31,
+        66
+      ],
+      "head_offset": [
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "stand_e": {
+      "row": 31,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        45,
+        23,
+        25,
+        66
+      ],
+      "head_offset": [
+        [
+          2,
+          1
+        ]
+      ]
+    },
+    "stand_se": {
+      "row": 32,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        42,
+        23,
+        30,
+        69
+      ],
+      "head_offset": [
         [
           1,
           0

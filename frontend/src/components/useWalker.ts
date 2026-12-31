@@ -35,6 +35,16 @@ export interface Walker {
 
 const storageKey = (characterId: number) => `rcs_map_pos_${characterId}`;
 
+/** The way the character was facing when it last stopped, kept with its place. */
+function lastHeading(characterId: number): { facing: string; straight?: string } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey(characterId)) ?? "null");
+    return { facing: saved?.facing ?? "", straight: saved?.straight };
+  } catch {
+    return { facing: "" };
+  }
+}
+
 /** Where the character shows up: where it was on this map, else by the way back to the map it came from. The place
  *  inside a map is only how the screen looks, so it is kept in this browser; the server knows just the map. */
 function startTile(map: GameMap, characterId: number): Tile {
@@ -54,7 +64,7 @@ function startTile(map: GameMap, characterId: number): Tile {
 /** The character walking over the map's tiles. A map without a grid (a building's inside) never walks. */
 export function useWalker(map: GameMap, characterId: number): Walker {
   const free = useMemo(() => new Set((map.grid?.tiles ?? []).map(tileKey)), [map]);
-  const [at] = useState(() => ({ tile: (map.grid ? startTile(map, characterId) : [0, 0]) as Tile, facing: "" }));
+  const [at] = useState(() => ({ tile: (map.grid ? startTile(map, characterId) : [0, 0]) as Tile, ...lastHeading(characterId) }));
   const walk = useRef<Walk | null>(null);
   const timer = useRef<number>();
   const settle = useRef<(arrived: boolean) => void>();
@@ -72,11 +82,12 @@ export function useWalker(map: GameMap, characterId: number): Walker {
       return { col: fromCol + (toCol - fromCol) * fraction, row: fromRow + (toRow - fromRow) * fraction,
                ...heading(current.path[step], current.path[step + 1], at.facing), walking: true };
     }
-    return { col: at.tile[0], row: at.tile[1], facing: at.facing, walking: false };
+    return { col: at.tile[0], row: at.tile[1], facing: at.facing, straight: at.straight, walking: false };
   }, [at]);
 
   const save = useCallback(() => {
-    if (map.grid) localStorage.setItem(storageKey(characterId), JSON.stringify({ mapId: map.id, tile: at.tile }));
+    if (map.grid) localStorage.setItem(storageKey(characterId),
+        JSON.stringify({ mapId: map.id, tile: at.tile, facing: at.facing, straight: at.straight }));
   }, [at, map, characterId]);
 
   /** Ends the walk on the tile nearest to where the character is. */
@@ -86,6 +97,7 @@ export function useWalker(map: GameMap, characterId: number): Walker {
       const now = pose();
       at.tile = [Math.round(now.col), Math.round(now.row)];
       at.facing = now.facing;
+      at.straight = now.straight;
       walk.current = null;
     }
     save();
@@ -111,6 +123,7 @@ export function useWalker(map: GameMap, characterId: number): Walker {
     setWalking(false);
     at.tile = tile;
     at.facing = "";
+    at.straight = undefined;
     save();
   }, [at, halt, save]);
 

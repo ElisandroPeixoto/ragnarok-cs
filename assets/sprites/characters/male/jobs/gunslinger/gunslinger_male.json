@@ -3,7 +3,7 @@
   "frame_w": 98,
   "frame_h": 120,
   "cols": 9,
-  "rows": 26,
+  "rows": 33,
   "anchor_x": 49,
   "anchor_y": 97,
   "clips": {
@@ -955,6 +955,132 @@
         ],
         [
           1,
+          -6
+        ]
+      ]
+    },
+    "stand_sw": {
+      "row": 26,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        26,
+        28,
+        47,
+        74
+      ],
+      "head_offset": [
+        [
+          0,
+          -6
+        ]
+      ]
+    },
+    "stand_w": {
+      "row": 27,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        26,
+        32,
+        39,
+        71
+      ],
+      "head_offset": [
+        [
+          -1,
+          -6
+        ]
+      ]
+    },
+    "stand_nw": {
+      "row": 28,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        29,
+        30,
+        38,
+        72
+      ],
+      "head_offset": [
+        [
+          1,
+          -6
+        ]
+      ]
+    },
+    "stand_n": {
+      "row": 29,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        27,
+        31,
+        45,
+        70
+      ],
+      "head_offset": [
+        [
+          0,
+          -7
+        ]
+      ]
+    },
+    "stand_ne": {
+      "row": 30,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        31,
+        30,
+        38,
+        72
+      ],
+      "head_offset": [
+        [
+          -1,
+          -6
+        ]
+      ]
+    },
+    "stand_e": {
+      "row": 31,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        35,
+        32,
+        39,
+        71
+      ],
+      "head_offset": [
+        [
+          1,
+          -6
+        ]
+      ]
+    },
+    "stand_se": {
+      "row": 32,
+      "frames": 1,
+      "fps": 0.5,
+      "loop": true,
+      "box": [
+        27,
+        28,
+        47,
+        74
+      ],
+      "head_offset": [
+        [
+          0,
           -6
         ]
       ]

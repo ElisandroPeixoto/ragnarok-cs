@@ -13,7 +13,6 @@ from core.equipment import NOVICE_GEAR, bonus_lines
 
 STARTER_JOB = "Novice"
 STARTER_ITEM_ID = "novice_knife"
-STARTER_SLOT = "right_hand"
 # class -> (item id, catalogue entry); seed_data.py uses the entries too
 STARTERS = {
     STARTER_JOB: (STARTER_ITEM_ID, {
@@ -56,46 +55,26 @@ async def starter_item(db: AsyncSession, job: str) -> ItemModel:
     return item
 
 
-async def give_starter(db: AsyncSession, character: CharacterModel, class_changed: bool = False,
-                       from_quest: bool = False) -> None:
-    """Gives the character the starting weapon of its class, if it has one (a Novice only gets it from the quest). A new weapon (or a class change) also
-    equips it when the hands hold nothing the class can use; an unusable weapon in the way goes to the bag."""
+async def give_starter(db: AsyncSession, character: CharacterModel, from_quest: bool = False) -> None:
+    """Puts the starting weapon of the class in the bag when the character does not carry it (a Novice only gets it
+    from the quest). Equipping it is up to the player"""
     if character.job not in STARTERS or (character.job == STARTER_JOB and not from_quest):
         return
     item = await starter_item(db, character.job)
     entries = (await db.execute(select(CharacterItemModel)
                                 .where(CharacterItemModel.character_id == character.id))).scalars().all()
-    owned = next((entry for entry in entries if entry.item_id == item.id), None)
-    if owned is not None and not class_changed:
-        return
-    if await has_weapon(db, character):
-        if owned is None:
-            await give_item(db, character.id, item, 1)
-        return
-    held = next((entry for entry in entries if entry.slot == STARTER_SLOT), None)
-    if held is not None:
-        occupied = {entry.slot for entry in entries}
-        slot = free_bag_slot(occupied, held.item.type)
-        if slot is None:   # no room to put the other weapon away
-            if owned is None:
-                await give_item(db, character.id, item, 1)
-            return
-        held.slot = slot
+    if all(entry.item_id != item.id for entry in entries):
+        await give_item(db, character.id, item, 1)
         await db.flush()
-    if owned is None:
-        db.add(CharacterItemModel(character_id=character.id, item_id=item.id, slot=STARTER_SLOT, amount=1))
-    else:
-        owned.slot = STARTER_SLOT
-    await db.flush()
 
 
 async def unequip_forbidden(db: AsyncSession, character: CharacterModel) -> None:
-    """After a class change: what the new class cannot wear goes to the bag (weapons are give_starter's business)"""
+    """After a class change: what the new class cannot use goes to the bag"""
     entries = (await db.execute(select(CharacterItemModel)
                                 .where(CharacterItemModel.character_id == character.id))).scalars().all()
     occupied = {entry.slot for entry in entries}
     for entry in entries:
-        if entry.slot in EQUIP_SLOTS and not entry.slot.endswith("_hand") and not can_equip(entry.item, character.job):
+        if entry.slot in EQUIP_SLOTS and not can_equip(entry.item, character.job):
             slot = free_bag_slot(occupied, entry.item.type)
             if slot:
                 entry.slot = slot
@@ -104,8 +83,8 @@ async def unequip_forbidden(db: AsyncSession, character: CharacterModel) -> None
 
 
 async def give_gear(db: AsyncSession, character: CharacterModel) -> list[str]:
-    """The Novice's first set (core/equipment.py): each piece the character does not carry yet, equipped when its slot
-    is free. Returns the names of what was handed over; other classes get nothing"""
+    """The Novice's first set (core/equipment.py): each piece the character does not carry yet goes to the bag, for the
+    player to equip. Returns the names of what was handed over; other classes get nothing"""
     if character.job != STARTER_JOB:
         return []
     entries = (await db.execute(select(CharacterItemModel)
@@ -121,8 +100,7 @@ async def give_gear(db: AsyncSession, character: CharacterModel) -> list[str]:
             item = ItemModel(id=item_id, icon=f"{folder}/icon.png", collection=f"{folder}/collection.png", **data)
             db.add(item)
             await db.flush()
-        slot = next((slot for slot, types in EQUIP_SLOTS.items() if item.type in types and slot not in occupied),
-                    None) or free_bag_slot(occupied, item.type)
+        slot = free_bag_slot(occupied, item.type)
         if slot is None:   # bag full: the NPC can be asked again
             continue
         db.add(CharacterItemModel(character_id=character.id, item_id=item.id, slot=slot, amount=1))

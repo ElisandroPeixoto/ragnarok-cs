@@ -153,7 +153,7 @@ async def admin_update_character(character_id: int, update: AdminCharacterUpdate
         sit_down(character)
     if class_changed:
         await unequip_forbidden(db, character)
-        await give_starter(db, character, class_changed=True)
+        await give_starter(db, character)
     await db.commit()
     return await db.get(CharacterModel, character_id, populate_existing=True)
 

@@ -93,7 +93,7 @@ Personagens começam com a bolsa vazia e **sem nenhum equipamento ou arma**. A *
 
 ### A arma do Swordman: Basic Sword
 
-Espada de uma mão (`Sword`, arte em `assets/items/basic_sword/`), `job = "Swordman"`, 0z, sem venda nem destruição, definida junto da faca em `STARTERS` (`core/starter.py`). O Swordman a recebe quando o backend sobe ou quando o painel muda a classe do personagem; se as mãos não têm arma que ele possa usar, ela vem equipada e a arma que estava no lugar (a Novice Knife) vai para a bolsa. Voltar a Novice reequipa a faca do mesmo jeito. Com ela, a Sword Mastery vale ([Skills](skills.md)).
+Espada de uma mão (`Sword`, arte em `assets/items/basic_sword/`), `job = "Swordman"`, 0z, sem venda nem destruição, definida junto da faca em `STARTERS` (`core/starter.py`). O Swordman a recebe quando o backend sobe ou quando o painel muda a classe do personagem; ela vai para a bolsa e o jogador a equipa. Na troca de classe, o que a nova classe não usa sai do corpo para a bolsa. Com ela, a Sword Mastery vale ([Skills](skills.md)).
 
 ### A arma inicial: Novice Knife
 
@@ -158,8 +158,10 @@ Junto com a Novice Knife, o Weapon Maintainer entrega (`NOVICE_GEAR` em `core/eq
 | Sandals | Shoes | +1 Flee |
 | Hood | Face (slot `garment`) | +1 Magic Defense |
 
-Cada peça é entregue uma só vez, já equipada se o slot estiver livre; vale 0z e não pode ser vendida nem destruída. Os bônus (`BONUSES`) entram nos valores derivados e aparecem no Profile como `(+1)`.
+Cada peça é entregue uma só vez, na bolsa (o jogador a equipa); vale 0z e não pode ser vendida nem destruída. Os bônus (`BONUSES`) entram nos valores derivados e aparecem no Profile como `(+1)`.
 
 **Itens de cabeça no sprite:** basta pôr as sheets em `assets/sprites/characters/<male|female>/headgear/<id do item>_<male|female>/`; equipado no slot Head, o item passa a ser desenhado sobre a cabeça.
 
 Na janela de detalhes do item os bônus aparecem num bloco **Bonus**, separado da descrição (`item.bonus`, vindo de `BONUSES`).
+
+Todo item novo (quest, classe ou drop) vai para a **bolsa**: nada é equipado sozinho. Quem já tinha os itens equipados continua com eles.
