@@ -646,6 +646,8 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
           combo: bool = False) -> None:
     """Takes the HP and tells the client; `ambient` damage (a wall) is not an action of the attacker"""
     attacker, target = battle.units[attacker_id], battle.units[target_id]
+    if attacker["team"] == "player" and target["team"] == "enemy" and not ambient:
+        _alert_species(battle, target_id)
     dealt = min(damage, target["hp"])   # an overkill counts only the HP that was left
     target["hp"] -= dealt
     if attacker["team"] == "player" and target["team"] == "enemy":
@@ -678,6 +680,15 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
         "blocked": blocked, "first": first, "ambient": ambient, "spell": skill_name in skill_rules.SPELLS,
         "splash": skill_name in skill_rules.SPLASH, "target_effects": dict(target.get("effects", {})), "combo": combo,
     })
+
+
+def _alert_species(battle: Battle, target_id: str) -> None:
+    """A monster was attacked (hit or miss): the others of its species come after the heroes for the rest of the
+    battle. Passive ones stay as they are"""
+    species = battle.units[target_id]["name"]
+    for unit_id, unit in battle.units.items():
+        if unit_id != target_id and unit["team"] == "enemy" and unit["name"] == species and unit.get("ai", "passive") != "passive":
+            unit["ai"] = "approach_and_attack"
 
 
 def attack_tiles(battle: Battle, unit_id: str, skill_name: str) -> list[tuple[int, int]]:
