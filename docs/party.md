@@ -2,9 +2,9 @@
 
 Na opção **Party** da sidebar, o personagem em uso forma um grupo com os outros personagens da conta: até **5**, contando ele. O grupo é de cada personagem (`characters.party`, ids dos companheiros).
 
-## Fora do combate
+## No mapa
 
-Nada muda: no mapa anda só o personagem em uso. Os companheiros não precisam estar no mesmo mapa.
+Os companheiros andam em fila atrás do personagem em uso (o líder), pelo mesmo caminho, cada um com o nome sobre a cabeça, e sentam quando o líder senta (só a imagem: o HP deles não se recupera por isso). É só na tela (`frontend/src/components/MapParty.tsx`): o mapa salvo de cada companheiro não muda, e eles não precisam estar no mesmo mapa.
 
 ## Na caçada
 

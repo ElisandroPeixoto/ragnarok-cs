@@ -6,6 +6,7 @@ import { tileToPixel } from "../pages/battle/model";
 import type { Character, MapGrid, Npc } from "../types";
 import { MapBots } from "./MapBots";
 import { MapMonsters, type SpotsProps } from "./MapMonsters";
+import { MapParty } from "./MapParty";
 import { SIT_CLIP, STAND_CLIP } from "./SheetSprite";
 import type { Walker } from "./useWalker";
 import { WarpPortal } from "./WarpPortal";
@@ -138,6 +139,7 @@ export function MapWalkLayer({ mapId, grid, rect, walker, character, npcs, hunti
       })}
       <MapBots mapId={mapId} grid={grid} rect={rect} scale={scale} spriteScale={SPRITE_SCALE}
                portals={portals.map((portal) => portal.tile)} />
+      <MapParty leader={character} walker={walker} grid={grid} rect={rect} scale={scale} spriteScale={SPRITE_SCALE} />
       <MapMonsters {...hunting} spriteScale={SPRITE_SCALE} grid={grid} rect={rect} scale={scale} />
       {sheet && (
         <div ref={hero} className="map-hero" role="img" aria-label={character.name}

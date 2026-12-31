@@ -1,5 +1,5 @@
 """The party (docs/party.md): the other characters that join the one in use in its hunts. They are kept in
-`characters.party` (ids) and show up only in battle."""
+`characters.party` (ids); they fight in battle and follow the leader on the map (client only)."""
 from sqlalchemy.ext.asyncio import AsyncSession
 from models.character_model import CharacterModel
 
