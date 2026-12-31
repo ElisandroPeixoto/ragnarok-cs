@@ -40,7 +40,7 @@ class SellSchema(BaseModel):
 
 
 class InventoryEquipSchema(BaseModel):
-    """Double click on the item in `from_slot`: the backend picks the equipment slot"""
+    """Double click on the item in `from_slot` (equip or unequip): the backend picks where it goes"""
     from_slot: str
 
 
