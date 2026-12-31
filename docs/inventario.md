@@ -112,6 +112,10 @@ Definida em `backend/core/starter.py` (e incluída em `ITEMS` no seed). É uma a
 
 O Mage começa com a **Basic Rod** (`basic_rod`, tipo `Rod`), com as mesmas regras da Basic Sword: 0z, não pode ser vendida nem destruída e só o Mage a equipa.
 
+### As armas do Archer, do Acolyte e do Thief
+
+Com as mesmas regras: **Basic Bow** (`basic_bow`, `Bow`), **Basic Mace** (`basic_mace`, `Mace`) e **Basic Dagger** (`basic_dagger`, `Dagger`), com os ícones do cliente. O arco atira a distância ([Skills](skills.md)).
+
 ## Drops
 
 `monster_drops` (`MonsterDropModel`) diz quais itens cada monstro dropa (a lista `drops` do monstro em `MONSTERS`, no seed). A chance é a `drop_rate` **do próprio vínculo** (cada monstro tem a sua para o mesmo item); a `drop_rate` do item é só o valor inicial ao adicionar o drop.

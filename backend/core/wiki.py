@@ -2,7 +2,7 @@
 quests come from the game's own tables; only the texts of the classes are written here."""
 from core.classes import FIRST_CLASSES
 from core.quests import QUESTS
-from core.skills import BASIC_ATTACK, MAGE_SKILLS, MASTERIES, SWORDMAN_SKILLS
+from core.skills import ALL_SKILLS, BASIC_ATTACK, PASSIVES
 from core.sprites import GENDERS, character_sheet
 
 CLASSES = {
@@ -33,14 +33,13 @@ HEADS = {
     "Thief": (13, 13), "Gunslinger": (15, 15), "Ninja": (17, 17), "Taekwon Kid": (19, 19), "Super Novice": (21, 21),
 }
 
-_SKILLS = {"Basic Attack": BASIC_ATTACK, **SWORDMAN_SKILLS, **MAGE_SKILLS}
-_PASSIVES = {*MASTERIES, "Increase HP Recovery"}
+_SKILLS = {"Basic Attack": BASIC_ATTACK, **ALL_SKILLS}
 
 
 def _skill(name: str) -> dict:
     data = _SKILLS[name]
     return {"name": name, "icon": data["icon"], "description": data["description"], "ap_cost": data["ap_cost"],
-            "range": data["range"], "passive": name in _PASSIVES}
+            "range": data["range"], "passive": name in PASSIVES}
 
 
 def classes() -> list[dict]:

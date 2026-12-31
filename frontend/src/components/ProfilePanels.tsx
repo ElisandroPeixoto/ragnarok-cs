@@ -129,14 +129,18 @@ export function SkillsPanel({ character }: { character: Character }) {
           <dl className="stat-list">
             {details.target === "passive" ? <div><dt>Type</dt><dd>Passive (always on)</dd></div>
               : <div><dt>AP cost</dt><dd>{details.ap_cost}</dd></div>}
-            {details.damage > 0 && <>
+            {details.damage > 0 && ["Heal", "Detoxify"].includes(details.name) &&
+              <div><dt>Healing</dt><dd>{details.damage}% of Magic Attack</dd></div>}
+            {details.damage > 0 && !["Heal", "Detoxify"].includes(details.name) && <>
               <div><dt>Damage</dt><dd>{details.damage}% of {details.spell ? "Magic Attack" : "Attack"}</dd></div>
               <div><dt>Your {details.spell ? "Magic Attack" : "Attack"}</dt><dd>{details.spell ? character.stats.magic_attack : character.stats.attack} (before the target's {details.spell ? "Magic Defense" : "Defense"})</dd></div>
             </>}
-            {details.target === "enemy" && <div><dt>Range</dt><dd>{details.range} {details.range === 1 ? "tile" : "tiles"}{details.spell ? "" : ", in a straight line"}</dd></div>}
+            {details.target === "enemy" && <div><dt>Range</dt><dd>{details.range} {details.range === 1 ? "tile" : "tiles"}{details.spell || ["Double Strafe", "Arrow Shower"].includes(details.name) ? "" : ", in a straight line"}</dd></div>}
             {details.target === "ground" && <div><dt>Target</dt><dd>A free tile up to {details.range} tiles away</dd></div>}
             {details.target === "area" && <div><dt>Range</dt><dd>Every tile around you</dd></div>}
             {details.target === "self" && <div><dt>Target</dt><dd>Yourself</dd></div>}
+            {details.target === "ally" && <div><dt>Target</dt><dd>Yourself or a companion</dd></div>}
+            {details.target === "allies" && <div><dt>Target</dt><dd>The whole party</dd></div>}
           </dl>
         </Dialog>
       )}

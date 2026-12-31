@@ -62,6 +62,14 @@ export function UnitsPanel({ ui }: { ui: Ui }) {
 }
 
 // ---------- skills ----------
+/** The short word under a skill's name */
+function skillKind(name: string, skill: Skill): string {
+  if (name === "Heal" || name === "Detoxify") return "Heal";
+  if (skill.damage > 0) return `Dmg ${skill.damage}%`;
+  if (skill.target === "self" || skill.target === "ally" || skill.target === "allies") return "Buff";
+  return name === "Steal" ? "Utility" : "Debuff";
+}
+
 export function SkillsPanel({ ui, selected, enabled, onSelect }: {
   ui: Ui; selected: string | null; enabled: boolean; onSelect: (name: string) => void;
 }) {
@@ -81,7 +89,7 @@ export function SkillsPanel({ ui, selected, enabled, onSelect }: {
               <span className="skill-icon" style={{ backgroundImage: `url(${assetUrl(skill.icon)})` }}>{SKILL_KEYS[index]}</span>
               <span className="skill-info">
                 <span className="skill-name">{name}</span>
-                <span className="skill-meta"><small>{skill.level ? `Lv ${skill.level} · ` : ""}{skill.damage > 0 ? `Dmg ${skill.damage}%` : skill.target === "self" ? "Buff" : "Debuff"}</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
+                <span className="skill-meta"><small>{skill.level ? `Lv ${skill.level} · ` : ""}{skillKind(name, skill)}</small><span className="ap-badge">{skill.ap_cost} AP</span></span>
               </span>
             </button>
           );
@@ -98,6 +106,9 @@ export function logMessage(entry: LogEntry): string {
     case "skill": return `${entry.actor} uses ${entry.skill}${entry.target ? ` on ${entry.target}` : ""}`;
     case "move": return `${entry.actor} moves ${entry.tiles} ${entry.tiles === 1 ? "tile" : "tiles"} to (${entry.dest?.[0]}, ${entry.dest?.[1]})`;
     case "defeat": return `${entry.target} was defeated`;
+    case "heal": return `${entry.actor}'s ${entry.skill} restores ${entry.amount} HP to ${entry.target}`;
+    case "steal": return entry.item ? `${entry.actor} steals ${entry.item} from ${entry.target}`
+      : `${entry.actor} fails to steal from ${entry.target}`;
     case "frozen": return `${entry.actor} is frozen and loses the turn`;
     case "exp": return `${entry.actor} gains ${entry.exp} EXP`;
     case "end": return entry.result === "victory" ? "Victory!" : "Defeat...";

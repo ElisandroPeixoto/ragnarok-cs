@@ -41,3 +41,10 @@ As animações aparecem por cima dos sprites.
 | Provoke | sim | animação de 37 frames no alvo |
 | Endure | sim | o símbolo cresce e some sobre o herói |
 | Magias do Mage | sim | raios/rajadas sobre o alvo; projétil, rastro de gelo e paredes conforme a tabela acima |
+| Skills do Acolyte | a maioria | sobre quem recebe (cura, buffs) ou o alvo (Holy Light) |
+| Double Strafe | sim | brilho `_cast`, flecha `_fly` e impacto `_hit` |
+| Arrow Shower | sim | chuva de flechas e impacto em cada alvo |
+| Improve Concentration, Detoxify, Steal, Envenom | sim | animação sobre a unidade |
+| Double Attack | `_hit` | — |
+
+Para `_fly`, o JSON pode dizer `fly_frame` (o frame que voa) e `head_x` (a ponta, a partir da esquerda do frame).

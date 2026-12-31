@@ -33,6 +33,7 @@ export interface Popup {
   row: number;
   head: number; // pixels from the feet up to the top of the sprite
   amount: number;
+  heal?: boolean; // HP given back, not taken
   miss: boolean;
   critical: boolean;
   blocked: boolean; // stopped by a Safety Wall

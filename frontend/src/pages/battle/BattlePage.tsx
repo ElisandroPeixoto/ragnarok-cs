@@ -79,7 +79,8 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
 
   // area and self skills are cast by clicking any highlighted tile
   const target = selected && ui && hero ? skillOf(ui.state, hero, selected)?.target : undefined;
-  const selfCast = target === "self" || target === "area";
+  const selfCast = target === "self" || target === "area" || target === "allies";
+  const allyCast = target === "ally";
 
   const groundCast = target === "ground";
 
@@ -95,7 +96,7 @@ function BattleScreen({ battleId, initial }: { battleId: string; initial: Battle
             {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
           </button>
           <BattleBoard board={ui.state.board} background={ui.state.board.background_image} model={model} units={ui.units}
-                       currentUnit={ui.currentUnit} reachable={canAct ? ui.state.reachable : {}} attackTiles={attackTiles} selfCast={selfCast} groundCast={groundCast}
+                       currentUnit={ui.currentUnit} reachable={canAct ? ui.state.reachable : {}} attackTiles={attackTiles} selfCast={selfCast} allyCast={allyCast} groundCast={groundCast}
                        canAct={canAct}
                        onTile={(col, row) => move(col, row)}
                        onEnemy={(id) => { const skill = selected; setSelected(null); if (skill) attack(id, skill); }} />

@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/holy_light/holy_light_sheet.png",
+  "frame_w": 344,
+  "frame_h": 344,
+  "cols": 13,
+  "rows": 1,
+  "anchor_x": 174,
+  "anchor_y": 229,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 13,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        344,
+        344
+      ]
+    }
+  }
+}

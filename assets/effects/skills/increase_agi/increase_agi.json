@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/increase_agi/increase_agi_sheet.png",
+  "frame_w": 99,
+  "frame_h": 242,
+  "cols": 45,
+  "rows": 1,
+  "anchor_x": 53,
+  "anchor_y": 207,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 45,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        99,
+        242
+      ]
+    }
+  }
+}

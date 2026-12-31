@@ -296,7 +296,7 @@ export interface Skill {
   damage: number;
   range: number;
   icon: string;
-  target: "enemy" | "area" | "self" | "ground" | "passive";
+  target: "enemy" | "area" | "self" | "ally" | "allies" | "ground" | "passive";
   /** uses the Magic Attack (profile details only) */
   spell?: boolean;
   /** the hero's level of it, in battle */
@@ -353,7 +353,7 @@ export interface BoardConfig {
 
 export interface LogEntry {
   round: number;
-  kind: "move" | "attack" | "skill" | "defeat" | "exp" | "end" | "frozen";
+  kind: "move" | "attack" | "skill" | "defeat" | "exp" | "end" | "frozen" | "heal" | "steal";
   actor?: string;
   target?: string;
   skill?: string;
@@ -365,6 +365,10 @@ export interface LogEntry {
   dest?: [number, number];
   exp?: number;
   result?: string;
+  /** HP given back */
+  amount?: number;
+  /** what Steal took (null = it failed) */
+  item?: string | null;
 }
 
 export interface BattleState {
@@ -394,6 +398,8 @@ export type BattleEvent =
       effects: Record<string, number>; log: LogEntry[] }
   | { type: "wall"; caster: string; skill: string; facing: string; ap: number; bonus_ap: number; walls: [number, number][]; log: LogEntry[] }
   | { type: "thaw"; unit: string; effects: Record<string, number>; log: LogEntry[] }
+  | { type: "heal"; caster: string; target: string; skill: string; amount: number; target_hp: number; facing: string;
+      ap: number; bonus_ap: number; effects: Record<string, number>; ambient: boolean; log: LogEntry[] }
   | {
       type: "attack";
       attacker: string;
@@ -410,6 +416,8 @@ export type BattleEvent =
       attacker_bonus_ap: number;
       target_hp: number;
       target_effects: Record<string, number>;
+      /** a further blow of the same use (Double Strafe, Double Attack) */
+      combo: boolean;
       blocked: boolean;
       /** false on the other enemies of a skill that hits several */
       first: boolean;

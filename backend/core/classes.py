@@ -4,7 +4,7 @@ version runs (a deploy does not re-seed)."""
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import delete
 from sqlalchemy.future import select
-from core.skills import MAGE_SKILLS, SWORDMAN_SKILLS
+from core.skills import ALL_SKILLS, CLASS_SKILLS
 from core.starter import STARTER_JOB
 from models.job_skill_model import JobSkillModel
 from models.jobs_model import JobModel
@@ -24,8 +24,8 @@ FIRST_CLASSES = {
     for name, sheet in _SHEETS.items()
 }
 # the hotkeys follow this order (passives have none)
-FIRST_CLASSES["Swordman"]["skills"] = ["Basic Attack", *SWORDMAN_SKILLS]
-FIRST_CLASSES["Mage"]["skills"] = ["Basic Attack", *MAGE_SKILLS]
+for _name, _skills in CLASS_SKILLS.items():
+    FIRST_CLASSES[_name]["skills"] = ["Basic Attack", *_skills]
 
 
 # skills that left the game: taken out of a database that still has them
@@ -49,7 +49,7 @@ async def add_missing_classes(db: AsyncSession) -> None:
     if await db.get(JobModel, STARTER_JOB) is None:   # not seeded yet: seed_data.py creates everything
         return
     skill_ids = dict((await db.execute(select(SkillModel.name, SkillModel.id))).all())
-    for name, data in {**SWORDMAN_SKILLS, **MAGE_SKILLS}.items():
+    for name, data in ALL_SKILLS.items():
         if name not in skill_ids:
             skill = SkillModel(name=name, **data)
             db.add(skill)

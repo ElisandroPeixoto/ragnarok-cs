@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/detoxify/detoxify_sheet.png",
+  "frame_w": 221,
+  "frame_h": 305,
+  "cols": 48,
+  "rows": 1,
+  "anchor_x": 100,
+  "anchor_y": 321,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 48,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        221,
+        305
+      ]
+    }
+  }
+}

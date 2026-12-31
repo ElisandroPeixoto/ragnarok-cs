@@ -22,7 +22,7 @@ from core.drop_rules import CARD_DROP_RATE, CARD_SELL_PRICE
 from core.starter import STARTERS
 from core.equipment import NOVICE_GEAR
 from core.classes import FIRST_CLASSES
-from core.skills import BASIC_ATTACK, MAGE_SKILLS, SWORDMAN_SKILLS
+from core.skills import ALL_SKILLS, BASIC_ATTACK
 from core.inventory_rules import can_hold, free_bag_slot
 from core.level_progression import MAX_EXP, level_for_exp
 from core.migrations import add_missing_columns
@@ -37,7 +37,7 @@ SKILLS = {
     # "damage" is a percent of the attacker's attack (docs/atributos.md)
     "Basic Attack": BASIC_ATTACK,
     **SWORDMAN_SKILLS,   # core/skills.py
-    **MAGE_SKILLS,
+    **ALL_SKILLS,
 }
 
 JOBS = {

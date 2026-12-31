@@ -1,0 +1,17 @@
+{
+  "src": "effects/skills/blessing/blessing_sheet.png",
+  "frame_w": 129,
+  "frame_h": 239,
+  "cols": 75,
+  "rows": 1,
+  "anchor_x": 66,
+  "anchor_y": 179,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 75,
+      "fps": 30.0,
+      "loop": false
+    }
+  }
+}

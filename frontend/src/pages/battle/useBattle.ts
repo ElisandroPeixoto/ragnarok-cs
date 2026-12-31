@@ -118,6 +118,7 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         const delay = event.ambient ? 0 : Math.max(POPUP_DELAY, impact);
         // a skill that splashes shows its own picture once, on the chosen target
         const showOwn = !event.splash || event.first;
+        if (event.combo) await sleep(400);   // lets the blow before it be seen
         if (!event.ambient) {
           attacker.facing = event.attacker_facing;
           play(attacker, "attack");
@@ -177,6 +178,27 @@ export function useBattle(battleId: string, initial: BattleReply | null, onFinis
         playSkillSound(`${skillId(event.skill)}_cast`);
         model.current.walls = event.walls;
         patchUnit(event.caster, { ap: event.ap, bonus_ap: event.bonus_ap, facing: event.facing });
+        addLog(event.log);
+        await sleep(paced ? ENEMY_ACTION_DELAY : 0);
+        break;
+      }
+      case "heal": {
+        const caster = units[event.caster];
+        const target = units[event.target];
+        if (!caster || !target) return;
+        if (!event.ambient) {
+          caster.facing = event.facing;
+          showEffect(`${skillId(event.skill)}_cast`, event.caster);
+          showEffect(skillId(event.skill), event.target);
+        }
+        const sheet = model.current.sheets[target.sheet];
+        model.current.popups.push({
+          id: ++popupId.current, col: target.col, row: target.row, head: sheet ? headHeight(target, sheet) : 60,
+          amount: event.amount, heal: true, miss: false, critical: false, blocked: false, fromPlayer: true,
+          started: performance.now(),
+        });
+        patchUnit(event.caster, { ap: event.ap, bonus_ap: event.bonus_ap });
+        patchUnit(event.target, { hp: event.target_hp, effects: event.effects });
         addLog(event.log);
         await sleep(paced ? ENEMY_ACTION_DELAY : 0);
         break;

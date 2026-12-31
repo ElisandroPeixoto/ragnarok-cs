@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/double_strafe/double_strafe_cast_sheet.png",
+  "frame_w": 234,
+  "frame_h": 245,
+  "cols": 29,
+  "rows": 1,
+  "anchor_x": 116,
+  "anchor_y": 175,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 29,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        234,
+        245
+      ]
+    }
+  }
+}

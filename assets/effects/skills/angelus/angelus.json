@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/angelus/angelus_sheet.png",
+  "frame_w": 320,
+  "frame_h": 318,
+  "cols": 40,
+  "rows": 1,
+  "anchor_x": 160,
+  "anchor_y": 238,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 40,
+      "fps": 10.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        320,
+        318
+      ]
+    }
+  }
+}

@@ -17,6 +17,18 @@ Cada classe tem uma lista de skills (`job_skills`, na ordem das teclas Q/W/E/R/T
 | Safety Wall: golpes bloqueados | 2 | +1 a cada 3 níveis | 5 |
 | Sword / Two-Handed Sword Mastery: Attack | +10 | +4 | +46 |
 | Increase HP Recovery: HP Regen (além de 1% do HP máximo) | +5 | +2 | +23 |
+| Increase AGI: Flee | +8 | +3 | +35 |
+| Blessing: % de Attack e Magic Attack, e Hit | 10 | +2 | 28 |
+| Angelus: Defense do grupo | +10 | +4 | +46 |
+| Aqua Benedicta: HP por turno | 6 | +3 | 33 |
+| Improve Concentration: Hit e Flee | +10 | +3 | +37 |
+| Owl's Eye: Attack com arco | +6 | +3 | +33 |
+| Vulture's Eye: alcance do arco | +1 | +1 a cada 4 níveis | +3 |
+| Hiding: rodadas escondido | 1 | +1 a cada 4 níveis | 3 |
+| Envenom: veneno por turno, % do Attack | 25% | +3% | 52% |
+| Steal: chance | 30% | +5% | 75% |
+| Double Attack: chance | 15% | +4% | 51% |
+| Improve Dodge: Flee | +4 | +3 | +31 |
 
 Custo de AP e alcance não mudam. As fórmulas estão em `core/skills.py` (`damage_at`, `bonus_at`). As tabelas abaixo mostram os valores do **nível 1**.
 
@@ -50,6 +62,47 @@ As magias usam o **Magic Attack** contra a **Magic Defense** do alvo, nunca erra
 
 O Mage também mantém o Basic Attack e recebe a **Basic Rod**. Uma parede de fogo não queima o herói nem quem já está dentro dela.
 
+## Acolyte
+
+| Skill | Tipo | AP | O que faz |
+|---|---|---|---|
+| Heal | cura | 3 | em si ou num companheiro (alcance 4): HP = 150% do Magic Attack + 10 |
+| Holy Light | magia | 3 | 125% em um inimigo, alcance 4 |
+| Blessing | efeito em aliado | 2 | por 3 rodadas, +10% de Attack e Magic Attack e +10 de Hit |
+| Increase AGI | efeito em aliado | 2 | por 3 rodadas, +8 de Flee e +1 AP por turno |
+| Angelus | efeito no grupo | 3 | por 3 rodadas, +10 de Defense para todos do grupo |
+| Aqua Benedicta | efeito em aliado | 2 | por 3 rodadas, devolve 6 de HP no começo de cada turno do alvo |
+
+No Ragnarok a Aqua Benedicta fabrica Holy Water; aqui, que não há uso para o item, ela é uma cura ao longo dos turnos. O Heal não fere monstros (não há mortos-vivos).
+
+## Archer
+
+Com um arco, o **Basic Attack**, o Double Strafe e o Arrow Shower alcançam qualquer tile a até **4** de distância (mais o Vulture's Eye). As duas skills de flecha exigem o arco.
+
+| Skill | Tipo | AP | O que faz |
+|---|---|---|---|
+| Double Strafe | ataque | 3 | duas flechas de 90% do Attack em um inimigo |
+| Arrow Shower | ataque em área | 4 | 100% no alvo e em quem está nos 8 tiles em volta |
+| Improve Concentration | efeito em si | 2 | por 3 rodadas, +10 de Hit e de Flee |
+| Owl's Eye | passiva | — | +6 de Attack com arco |
+| Vulture's Eye | passiva | — | +1 de alcance com arco |
+
+## Thief
+
+| Skill | Tipo | AP | O que faz |
+|---|---|---|---|
+| Envenom | ataque | 3 | 120% no tile ao lado; o monstro fica envenenado por 3 turnos, perdendo 25% do Attack do Thief em cada um |
+| Steal | utilidade | 2 | 30% de chance de tirar um item do monstro ao lado (dos drops dele, menos cartas); uma vez por monstro |
+| Hiding | efeito em si | 2 | os monstros não enxergam o Thief até ele andar ou agir (1 rodada) |
+| Back Slide | movimento | 2 | desliza até 3 tiles para trás |
+| Detoxify | cura | 2 | tira o veneno de si ou de um companheiro ao lado e devolve um pouco de HP |
+| Double Attack | passiva | — | o Basic Attack com adaga tem 15% de chance de golpear duas vezes |
+| Improve Dodge | passiva | — | +4 de Flee |
+
+O item roubado vai para a bolsa de quem roubou quando a caçada termina (vitória ou derrota; no Leave se perde). Nenhum monstro envenena o herói ainda, então o Detoxify vale hoje só pela pequena cura.
+
+Archer, Acolyte e Thief recebem a **Basic Bow**, a **Basic Mace** e a **Basic Dagger** ([Inventário](inventario.md)).
+
 ## Efeitos
 
 Sons e animações ficam em `assets/effects/skills/<skill>/` ([formato](../assets/effects/skills/README.md)).
@@ -58,6 +111,7 @@ Sons e animações ficam em `assets/effects/skills/<skill>/` ([formato](../asset
 
 - Ataque e efeito em inimigo: escolha a skill e clique no monstro.
 - Área e efeito em si (Magnum Break, Endure): escolha a skill e clique em um dos tiles destacados (ou no próprio herói).
+- Cura e efeito em aliado (Heal, Blessing): escolha a skill e clique em si ou num companheiro destacado.
 - Os efeitos ativos aparecem no card da unidade. Usar de novo reinicia as 3 rodadas; não acumula.
 - Fire Wall: escolha a skill e clique em um tile livre destacado.
 - Teclas: Q W E R T e depois A S D F G, na ordem da lista.

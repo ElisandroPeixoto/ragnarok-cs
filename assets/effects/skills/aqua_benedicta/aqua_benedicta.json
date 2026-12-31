@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/aqua_benedicta/aqua_benedicta_sheet.png",
+  "frame_w": 504,
+  "frame_h": 533,
+  "cols": 31,
+  "rows": 1,
+  "anchor_x": 240,
+  "anchor_y": 371,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 31,
+      "fps": 29.999999999999996,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        504,
+        533
+      ]
+    }
+  }
+}

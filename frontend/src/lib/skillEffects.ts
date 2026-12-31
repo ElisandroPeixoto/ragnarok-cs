@@ -18,6 +18,9 @@ export interface SkillEffect {
   tween?: { duration: number; scale: [number, number]; alpha: [number, number] };
   /** seconds from the cast to the blow: the damage number, the hit effect and its sound wait for it */
   impact?: number;
+  /** for "_fly": which frame flies, and how far from its left edge the head is */
+  fly_frame?: number;
+  head_x?: number;
   image: HTMLImageElement;
 }
 
@@ -118,8 +121,9 @@ export function drawTravel(context: CanvasRenderingContext2D, effect: SkillEffec
     context.save();
     context.translate(fx + (tx - fx) * progress, fy + (ty - fy) * progress - 34);
     context.rotate(Math.atan2(ty - fy, tx - fx));
-    // the frame with the longest tail; its head is at about 230 of the 244 px
-    context.drawImage(effect.image, 5 * effect.frame_w, 0, effect.frame_w, effect.frame_h, -230, -effect.frame_h / 2, effect.frame_w, effect.frame_h);
+    // by default Fire Ball's: the frame with the longest tail, its head at about 230 of the 244 px
+    context.drawImage(effect.image, (effect.fly_frame ?? 5) * effect.frame_w, 0, effect.frame_w, effect.frame_h,
+      -(effect.head_x ?? 230), -effect.frame_h / 2, effect.frame_w, effect.frame_h);
     context.restore();
     return;
   }

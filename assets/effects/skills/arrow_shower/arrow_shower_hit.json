@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/arrow_shower/arrow_shower_hit_sheet.png",
+  "frame_w": 511,
+  "frame_h": 538,
+  "cols": 14,
+  "rows": 1,
+  "anchor_x": 327,
+  "anchor_y": 303,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 14,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        511,
+        538
+      ]
+    }
+  }
+}

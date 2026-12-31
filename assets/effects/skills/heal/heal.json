@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/heal/heal_sheet.png",
+  "frame_w": 95,
+  "frame_h": 244,
+  "cols": 55,
+  "rows": 1,
+  "anchor_x": 58,
+  "anchor_y": 205,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 55,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        95,
+        244
+      ]
+    }
+  }
+}

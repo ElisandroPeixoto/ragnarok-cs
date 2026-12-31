@@ -35,6 +35,19 @@ async def drop_items(db: AsyncSession, character_id: int, killed: list[MonsterMo
     return drops, drops_lost
 
 
+async def give_stolen(db: AsyncSession, leader_id: int, stolen: list[tuple[int, str]]) -> list[dict]:
+    """Hands each thief what they took. Returns what reached the leader, in the shape of the drops"""
+    taken = []
+    for character_id, item_id in stolen:
+        item = await db.get(ItemModel, item_id)
+        if item is None or await give_item(db, character_id, item, 1):
+            continue   # the bag is full
+        await db.flush()
+        if character_id == leader_id:
+            taken.append({"item_id": item.id, "name": item.name, "icon": item.icon, "amount": 1})
+    return taken
+
+
 def add_exp(character: CharacterModel, gained: int) -> None:
     """Adds EXP and levels up"""
     level_before = character.level
@@ -56,7 +69,7 @@ def _apply(character: CharacterModel, gained: int, died_hunt: bool) -> int:
 
 
 async def settle_hunt(db: AsyncSession, fighters: list[tuple[CharacterModel, bool]], victory: bool,
-                      kills: list[str]) -> dict:
+                      kills: list[str], stolen: list[tuple[int, str]] = ()) -> dict:
     """`fighters`: (character, still standing), the leader first. Victory: the EXP of every monster killed (by level
     difference), split between those standing, with level-ups; the drops go to the leader. The fallen of a won hunt
     neither gain nor lose. Defeat: everyone loses 20% of the EXP accumulated in the current level (the level never
@@ -69,6 +82,12 @@ async def settle_hunt(db: AsyncSession, fighters: list[tuple[CharacterModel, boo
             monsters[name] = (await db.execute(select(MonsterModel).where(MonsterModel.name == name))).scalar_one()
         drops, drops_lost = await drop_items(db, leader.id, [monsters[name] for name in kills])
         leader.quests = record_kills(leader.quests, kills)   # what the quests ask to hunt
+    for entry in await give_stolen(db, leader.id, stolen):   # kept however the hunt ends
+        same = next((drop for drop in drops if drop["item_id"] == entry["item_id"]), None)
+        if same:
+            same["amount"] += 1
+        else:
+            drops.append(entry)
     standing = sum(alive for _, alive in fighters)
     results = []
     for character, alive in fighters:

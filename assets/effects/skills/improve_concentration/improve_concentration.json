@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/improve_concentration/improve_concentration_sheet.png",
+  "frame_w": 231,
+  "frame_h": 241,
+  "cols": 16,
+  "rows": 1,
+  "anchor_x": 103,
+  "anchor_y": 188,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 16,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        231,
+        241
+      ]
+    }
+  }
+}

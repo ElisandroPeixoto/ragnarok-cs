@@ -1,0 +1,23 @@
+{
+  "src": "effects/skills/steal/steal_sheet.png",
+  "frame_w": 216,
+  "frame_h": 231,
+  "cols": 15,
+  "rows": 1,
+  "anchor_x": 111,
+  "anchor_y": 140,
+  "clips": {
+    "play": {
+      "row": 0,
+      "frames": 15,
+      "fps": 30.0,
+      "loop": false,
+      "box": [
+        0,
+        0,
+        216,
+        231
+      ]
+    }
+  }
+}

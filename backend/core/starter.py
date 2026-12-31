@@ -1,6 +1,6 @@
-"""The starting weapons (docs/inventario.md): the Novice Knife, the Basic Sword and the Basic Rod. A Novice is created
-with nothing (the knife will come from the Weapon Maintainer, in the sequence of the First Steps quest); a Swordman and
-a Mage are given theirs. Each is worth 0 zeny, can be unequipped but never sold or destroyed, and only its class can equip it. A hunt needs a weapon
+"""The starting weapons (docs/inventario.md): the Novice Knife, the Basic Sword, Rod, Bow, Mace and Dagger. A Novice is
+created with nothing (the knife will come from the Weapon Maintainer, in the sequence of the First Steps quest); the
+classes with skills of their own are given theirs. Each is worth 0 zeny, can be unequipped but never sold or destroyed, and only its class can equip it. A hunt needs a weapon
 equipped."""
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -26,6 +26,18 @@ STARTERS = {
     "Mage": ("basic_rod", {
         "name": "Basic Rod", "type": "Rod", "job": "Mage", "drop_rate": 0, "sell_price": 0,
         "description": "The first rod of a Mage. Only a Mage can wield it.",
+    }),
+    "Archer": ("basic_bow", {
+        "name": "Basic Bow", "type": "Bow", "job": "Archer", "drop_rate": 0, "sell_price": 0,
+        "description": "The first bow of an Archer. Only an Archer can wield it.",
+    }),
+    "Acolyte": ("basic_mace", {
+        "name": "Basic Mace", "type": "Mace", "job": "Acolyte", "drop_rate": 0, "sell_price": 0,
+        "description": "The first mace of an Acolyte. Only an Acolyte can wield it.",
+    }),
+    "Thief": ("basic_dagger", {
+        "name": "Basic Dagger", "type": "Dagger", "job": "Thief", "drop_rate": 0, "sell_price": 0,
+        "description": "The first dagger of a Thief. Only a Thief can wield it.",
     }),
 }
 STARTER_ITEM_IDS = {item_id for item_id, _ in STARTERS.values()}

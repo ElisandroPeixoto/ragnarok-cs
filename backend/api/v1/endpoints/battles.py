@@ -10,6 +10,8 @@ from models.jobs_model import JobModel
 from models.map_monster_model import MapMonsterModel
 from models.maps_model import MapModel
 from models.monsters_model import MonsterModel
+from models.monster_drop_model import MonsterDropModel
+from models.items_model import ItemModel
 from schemas.battle_schema import BattleSchemaCreate, BattleMove, BattleAttack
 from schemas.character_schema import CharacterSchemaResponse
 from core.deps import get_session
@@ -48,17 +50,29 @@ def combat_values(stats: dict, luk: int) -> dict:
 
 def hero_unit(character: CharacterModel, job: JobModel) -> dict:
     learned = character.learned_skills
+    # the type of the weapon in hand ("dagger"): the client picks the attack and hit sounds by it
+    weapon = next((entry.item.type.lower() for entry in sorted(character.carried, key=lambda e: e.slot, reverse=True)
+                   if is_usable_weapon(entry.slot, entry.item.type, entry.item.job, character.job)), None)
+    skill_data = {link.skill.name: hero_skill(link.skill, learned[link.skill.name]) for link in job.skill_links
+                  if link.skill.name in learned}
+    if weapon == "bow":   # arrows fly any way, and farther with Vulture's Eye
+        skill_data.update({link.skill.name: skill_to_dict(link.skill) for link in job.skill_links
+                           if link.skill.name in skill_rules.INNATE})   # the Basic Attack shoots too
+        eye = learned.get("Vulture's Eye")
+        reach = skill_rules.BOW_RANGE + (skill_rules.bonus_at("Vulture's Eye", eye) if eye else 0)
+        for name in skill_rules.BOW_SKILLS:
+            if name in skill_data:
+                skill_data[name].update(range=reach, ranged=True)
     return {
         **combat_values(character.stats, character.attributes["luk"]),
         "character_id": character.id,
         # this hero's skills at the levels learned (two of a class can differ)
-        "skill_data": {link.skill.name: hero_skill(link.skill, learned[link.skill.name]) for link in job.skill_links
-                       if link.skill.name in learned},
+        "skill_data": skill_data,
         "name": character.name, "job": job.name, "team": "player", "level": character.level,
         "sheet": character.sheet, "head": character.head,
-        # the type of the weapon in hand ("dagger"): the client picks the attack and hit sounds by it
-        "weapon": next((entry.item.type.lower() for entry in sorted(character.carried, key=lambda e: e.slot, reverse=True)
-                        if is_usable_weapon(entry.slot, entry.item.type, entry.item.job, character.job)), None),
+        "weapon": weapon,
+        "double_attack": skill_rules.bonus_at("Double Attack", learned["Double Attack"])
+                         if "Double Attack" in learned else 0,
         "offset_x": job.offset_x, "offset_y": job.offset_y,
         "hp": character.hp_now, "max_hp": character.max_hp,
         "ap": character.base_ap, "max_ap": character.base_ap,
@@ -67,7 +81,7 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
     }
 
 
-def monster_unit(monster: MonsterModel, hero_level: int) -> dict:
+def monster_unit(monster: MonsterModel, hero_level: int, loot: list[dict]) -> dict:
     # a monster's combat values are its own (panel / seed); it has no attributes, so its LUK is the minimum
     return {
         **combat_values({stat: getattr(monster, stat) for stat in MONSTER_STATS}, MIN_ATTRIBUTE),
@@ -78,6 +92,7 @@ def monster_unit(monster: MonsterModel, hero_level: int) -> dict:
         "hp": monster.max_hp, "max_hp": monster.max_hp,
         "ap": monster.max_ap, "max_ap": monster.max_ap,
         "skills": [link.skill.name for link in monster.skill_links],
+        "loot": loot,   # what Steal can take (cards cannot be stolen)
     }
 
 
@@ -133,8 +148,16 @@ async def start_battle(battle: BattleSchemaCreate, db: AsyncSession = Depends(ge
     skills = {link.skill.name: skill_to_dict(link.skill)
               for owner in (*jobs, *hunted) for link in owner.skill_links}
     heroes = [hero_unit(member, member_job) for member, member_job in zip(party, jobs)]
+    loot: dict[int, list[dict]] = {}
+    drop_rows = await db.execute(select(MonsterDropModel.monster_id, MonsterDropModel.drop_rate, ItemModel)
+                                 .join(ItemModel, ItemModel.id == MonsterDropModel.item_id)
+                                 .where(MonsterDropModel.monster_id.in_({monster.id for monster in hunted})))
+    for monster_id, drop_rate, item in drop_rows.all():
+        if not item.id.endswith("_card") and drop_rate > 0:
+            loot.setdefault(monster_id, []).append({"item_id": item.id, "name": item.name, "rate": drop_rate})
     live = engine.new_battle(character.id, game_map.id, heroes, skills,
-                             [monster_unit(monster, character.level) for monster in hunted])
+                             [monster_unit(monster, character.level, loot.get(monster.id, []))
+                              for monster in hunted])
     live.spot_id = spot.id
     live.background_image = game_map.background_image
     for member in party:
@@ -156,12 +179,12 @@ async def play(db: AsyncSession, battle_id: str, action) -> dict:
     """Runs the hero's action. Damage taken is saved at once, so the HP stays as it is however the hunt ends
     (victory, defeat, Leave or a closed page)"""
     battle = find_battle(battle_id)
-    damage_before = battle.damage_taken
+    hp_before = [hero["hp"] for hero in battle.heroes()]
     try:
         events = action(battle)
     except engine.BattleError as error:
         raise HTTPException(status_code=error.status, detail=error.reason)
-    if battle.damage_taken != damage_before:
+    if [hero["hp"] for hero in battle.heroes()] != hp_before:
         for hero in battle.heroes():
             await db.execute(update(CharacterModel).where(CharacterModel.id == hero["character_id"])
                              .values(hp=hero["hp"]))
@@ -213,7 +236,7 @@ async def finish(battle_id: str, db: AsyncSession = Depends(get_session)):
         member = character if hero["character_id"] == character.id else await db.get(CharacterModel, hero["character_id"])
         if member is not None:
             fighters.append((member, hero["hp"] > 0))
-    outcome = await settle_hunt(db, fighters, victory, battle.kills if victory else [])
+    outcome = await settle_hunt(db, fighters, victory, battle.kills if victory else [], battle.stolen)
     character = await db.get(CharacterModel, battle.character_id, populate_existing=True)
     report = engine.damage_report(battle)
     level_up = character.level if character.level > outcome["level_before"] else None

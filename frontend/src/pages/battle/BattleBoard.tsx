@@ -28,6 +28,7 @@ interface Props {
   reachable: Record<string, [number, number][]>;
   attackTiles: [number, number][] | null; // the selected skill's range, or null
   selfCast: boolean; // the selected skill is used on the hero: clicking what is highlighted casts it
+  allyCast: boolean; // the selected skill is used on the hero or a companion (Heal)
   groundCast: boolean; // the selected skill is cast on a free tile (Fire Wall)
   canAct: boolean;
   onTile: (col: number, row: number) => void;
@@ -152,7 +153,8 @@ function BattleBoardView(props: Props) {
       // on the hero's turn: the selected skill's reach, or everywhere the hero can walk and the way to the hovered tile
       const hovered = hover.current;
       if (p.canAct && p.attackTiles) {
-        tint(p.attackTiles, p.selfCast ? COLORS.self : COLORS.attack, p.selfCast ? COLORS.selfLine : COLORS.attackLine);
+        const friendly = p.selfCast || p.allyCast;
+        tint(p.attackTiles, friendly ? COLORS.self : COLORS.attack, friendly ? COLORS.selfLine : COLORS.attackLine);
       } else if (p.canAct) {
         tint(Object.keys(p.reachable).map((key) => key.split(",").map(Number) as [number, number]), COLORS.reach, COLORS.reachLine);
         const unit = p.units[p.currentUnit];
@@ -255,9 +257,9 @@ function BattleBoardView(props: Props) {
         context.strokeStyle = "#000"; context.lineWidth = 4;
         const px = x + pose[0];
         const py = y - popup.head + pose[1];
-        const label = popup.blocked ? "Block" : popup.miss ? "Miss" : popup.critical ? `${popup.amount}!` : String(popup.amount);
+        const label = popup.blocked ? "Block" : popup.miss ? "Miss" : popup.critical ? `${popup.amount}!` : popup.heal ? `+${popup.amount}` : String(popup.amount);
         context.strokeText(label, px, py);
-        context.fillStyle = popup.fromPlayer ? COLORS.byPlayer : COLORS.byEnemy;
+        context.fillStyle = popup.heal ? "#6ee76e" : popup.fromPlayer ? COLORS.byPlayer : COLORS.byEnemy;
         context.fillText(label, px, py);
         context.globalAlpha = 1;
       }
@@ -285,6 +287,19 @@ function BattleBoardView(props: Props) {
     if (p.attackTiles && p.groundCast) {
       const tile = pixelToTile(x, y, board);
       if (p.attackTiles.some(([c, r]) => c === tile[0] && r === tile[1])) p.onEnemy(`${tile[0]},${tile[1]}`);
+      return;
+    }
+    if (p.attackTiles && p.allyCast) {
+      const tile = pixelToTile(x, y, board);
+      // whoever of the party is in reach, picked by the tile or by the body above it
+      const picked = Object.values(p.units).filter((unit) => unit.team === "player" && unit.hp > 0
+        && p.attackTiles!.some(([c, r]) => c === unit.col && r === unit.row))
+        .find((unit) => {
+          const [ux, uy] = tileToPixel(unit.col, unit.row, board);
+          return (tile[0] === unit.col && tile[1] === unit.row)
+            || (Math.abs(x - ux) <= board.tile_width / 2 && y <= uy && y >= uy - board.tile_height * 2);
+        });
+      if (picked) p.onEnemy(Object.keys(p.units).find((id) => p.units[id] === picked)!);
       return;
     }
     if (p.attackTiles && p.selfCast) {

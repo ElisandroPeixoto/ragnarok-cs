@@ -95,6 +95,7 @@ class Battle:
     spot_id: str = ""                    # the map's group of monsters being hunted (core/spots.py)
     background_image: str | None = None                   # the map's picture, faded behind the battle screen
     events: list = field(default_factory=list)            # events of the action being processed
+    stolen: list = field(default_factory=list)            # (character id, item id) taken with Steal, handed over at the end
     walls: list = field(default_factory=list)             # Fire Wall tiles: {"col", "row", "until", "damage", "caster"}
     members: set = field(default_factory=set)             # the ids of the characters fighting
 
@@ -182,7 +183,8 @@ def _refill_ap(unit: dict) -> None:
         unit["ap"] = unit["max_ap"] + extra
         return
     unit["ap_cap"] = max(rules.AP_CAP, unit["max_ap"])
-    unit["ap"] = min(unit["ap_cap"], unit["ap"] + unit["max_ap"])
+    hurried = 1 if has_effect(unit, "Increase AGI") else 0
+    unit["ap"] = min(unit["ap_cap"], unit["ap"] + unit["max_ap"] + hurried)
     unit["bonus_ap"] = min(unit["ap_cap"] - unit["ap"], unit["bonus_ap"] + extra)
 
 
@@ -307,6 +309,7 @@ def perform_move(battle: Battle, unit_id: str, col: int, row: int) -> dict:
     unit["facing"] = facing_for(new_col - prev_col, new_row - prev_row)
     spend_ap(unit, cost)
     unit.get("effects", {}).pop("Safety Wall", None)   # it stays on the tile left behind
+    unit.get("effects", {}).pop("Hiding", None)        # moving gives the place away
     entry = battle.add_log("move", actor=unit["name"], tiles=cost, dest=[new_col, new_row])
     battle.events.append({"type": "move", "unit": unit_id, "path": [list(tile) for tile in walked],
                           "facing": unit["facing"], "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "effects": dict(unit.get("effects", {})),
@@ -326,6 +329,11 @@ def _bonus(unit: dict, name: str) -> int:
     return unit.get("bonus", {}).get(name, skill_rules.bonus_at(name, 1))
 
 
+def _raised(unit: dict, name: str) -> int:
+    """What the effect adds to the unit now (0 without it)"""
+    return _bonus(unit, name) if has_effect(unit, name) else 0
+
+
 def skill_of(battle: Battle, unit: dict, name: str) -> dict | None:
     """The skill as this unit uses it: each hero has its own levels"""
     return unit.get("skill_data", {}).get(name) or battle.skills.get(name)
@@ -343,9 +351,11 @@ def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, b
     """(damage, missed, critical). A critical never misses and deals more; the defense still counts."""
     critical_chance = attacker.get("critical", 0) - target.get("luk", 0) * 0.1
     critical = random.random() * 100 < critical_chance
-    if not critical and random.random() * 100 >= rules.hit_chance(attacker["hit"], target["flee"]):
+    hit = attacker["hit"] + _raised(attacker, "Blessing") + _raised(attacker, "Improve Concentration")
+    flee = target["flee"] + _raised(target, "Increase AGI") + _raised(target, "Improve Concentration")
+    if not critical and random.random() * 100 >= rules.hit_chance(hit, flee):
         return 0, True, False
-    power = attacker["attack"] * skill["damage"] / 100
+    power = attacker["attack"] * skill["damage"] / 100 * (1 + _raised(attacker, "Blessing") / 100)
     power *= random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE)
     if critical:
         power *= rules.CRITICAL_MULTIPLIER
@@ -353,23 +363,28 @@ def roll_attack(attacker: dict, target: dict, skill: dict) -> tuple[int, bool, b
         power *= skill_rules.PROVOKE_ATTACK
     if has_effect(target, "Provoke"):
         power *= 1 + _bonus(target, "Provoke") / 100
-    defense = target["defense"] + (_bonus(target, "Endure") if has_effect(target, "Endure") else 0)
+    defense = target["defense"] + _raised(target, "Endure") + _raised(target, "Angelus")
     return rules.damage_after_defense(power, defense), False, critical
 
 
 def roll_spell(attacker: dict, target: dict, percent: int) -> int:
     """A spell always lands: Magic Attack against Magic Defense"""
-    power = attacker["magic_attack"] * percent / 100
+    power = attacker["magic_attack"] * percent / 100 * (1 + _raised(attacker, "Blessing") / 100)
     power *= random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE)
     if has_effect(target, "Provoke"):
         power *= 1 + _bonus(target, "Provoke") / 100
     return rules.damage_after_defense(power, target["magic_defense"])
 
 
-def reaches(col: int, row: int, target_col: int, target_row: int, skill_name: str, skill_range: int) -> bool:
-    if skill_name in skill_rules.SPELLS:
-        return 1 <= manhattan(col, row, target_col, target_row) <= skill_range
-    return in_range(col, row, target_col, target_row, skill_range)
+def _any_direction(skill_name: str, skill: dict) -> bool:
+    """Spells, arrows and what is given to companions reach any tile within range, not only straight ahead"""
+    return skill_name in skill_rules.SPELLS or skill.get("ranged", False) or skill.get("target") == "ally"
+
+
+def reaches(col: int, row: int, target_col: int, target_row: int, skill_name: str, skill: dict) -> bool:
+    if _any_direction(skill_name, skill):
+        return 1 <= manhattan(col, row, target_col, target_row) <= skill["range"]
+    return in_range(col, row, target_col, target_row, skill["range"])
 
 
 def _tile(target_id: str) -> tuple[int, int] | None:
@@ -402,21 +417,31 @@ def can_attack(battle: Battle, attacker_id: str, target_id: str, skill_name: str
         tile = _tile(target_id)
         if tile is None or battle.unit_at(*tile) is not None:
             return False, "choose a free tile"
-        if not reaches(attacker["col"], attacker["row"], *tile, skill_name, skill["range"]):
+        if not reaches(attacker["col"], attacker["row"], *tile, skill_name, skill):
             return False, "target out of range"
         return True, ""
     if target is None or target["hp"] <= 0:
         return False, "invalid target"
     if kind == "enemy" and attacker["team"] == target["team"]:
         return False, "cannot attack an ally"
-    if kind != "enemy" and target_id != attacker_id:
+    if attacker["team"] == "enemy" and has_effect(target, "Hiding"):
+        return False, "cannot see the target"
+    if kind == "ally" and attacker["team"] != target["team"]:
+        return False, "choose yourself or a companion"
+    if kind not in ("enemy", "ally") and target_id != attacker_id:
         return False, "this skill is used on yourself"
+    if skill_name in skill_rules.NEEDS_BOW and attacker.get("weapon") != "bow":
+        return False, "a bow is needed"
+    if skill_name == "Back Slide" and not _slide_path(battle, attacker_id):
+        return False, "no room behind you"
+    if skill_name == skill_rules.STEAL and (target.get("robbed") or not target.get("loot")):
+        return False, "nothing left to steal"
     if usable_ap(attacker, skill_name) < skill["ap_cost"]:
         return False, "not enough AP"
     if kind == "area":
         return (True, "") if area_targets(battle, attacker_id) else (False, "no enemy around")
-    if kind == "enemy" and not reaches(attacker["col"], attacker["row"], target["col"], target["row"], skill_name,
-                                       skill["range"]):
+    far = kind == "enemy" or (kind == "ally" and target_id != attacker_id)
+    if far and not reaches(attacker["col"], attacker["row"], target["col"], target["row"], skill_name, skill):
         return False, "target out of range"
     return True, ""
 
@@ -429,8 +454,25 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
     attacker = battle.units[attacker_id]
     skill = skill_of(battle, attacker, skill_name)
     spend_ap(attacker, skill["ap_cost"], skill_name)
+    if skill_name != "Hiding":
+        attacker.get("effects", {}).pop("Hiding", None)   # acting gives the place away
     if skill_name in skill_rules.EFFECT_SKILLS:
-        _apply_effect(battle, attacker_id, target_id, skill_name)
+        if skill.get("target") == "allies":
+            party = [uid for uid, unit in battle.units.items()
+                     if unit["team"] == attacker["team"] and unit["hp"] > 0]
+            for each in party:
+                _apply_effect(battle, attacker_id, each, skill_name)
+        else:
+            _apply_effect(battle, attacker_id, target_id, skill_name)
+        return {"ok": True, "reason": ""}
+    if skill_name in skill_rules.HEALING:
+        _restore(battle, attacker_id, target_id, skill_name)
+        return {"ok": True, "reason": ""}
+    if skill_name == "Back Slide":
+        _slide(battle, attacker_id)
+        return {"ok": True, "reason": ""}
+    if skill_name == skill_rules.STEAL:
+        _steal(battle, attacker_id, target_id)
         return {"ok": True, "reason": ""}
     if skill.get("target") == "ground":
         _raise_wall(battle, attacker_id, _tile(target_id), skill_name)
@@ -444,6 +486,12 @@ def perform_attack(battle: Battle, attacker_id: str, target_id: str, skill_name:
                     and max(abs(unit["col"] - center["col"]), abs(unit["row"] - center["row"])) <= radius]
     for index, each in enumerate(targets):
         _strike(battle, attacker_id, each, skill_name, first=index == 0)
+    for _ in range(skill_rules.STRIKES.get(skill_name, 1) - 1):
+        if battle.units[target_id]["hp"] > 0:
+            _strike(battle, attacker_id, target_id, skill_name, combo=True)
+    if (skill_name == "Basic Attack" and attacker.get("weapon") == "dagger" and battle.units[target_id]["hp"] > 0
+            and random.random() * 100 < attacker.get("double_attack", 0)):
+        _strike(battle, attacker_id, target_id, skill_name, combo=True, label="Double Attack")
     _check_end(battle)
     return {"ok": True, "reason": ""}
 
@@ -456,8 +504,9 @@ def _face(attacker: dict, target: dict) -> None:
 
 def _apply_effect(battle: Battle, caster_id: str, target_id: str, skill_name: str) -> None:
     caster, target = battle.units[caster_id], battle.units[target_id]
-    target.setdefault("effects", {})[skill_name] = battle.round + skill_rules.DURATION   # the round it is gone
-    bonus = skill_of(battle, caster, skill_name).get("bonus") or skill_rules.bonus_at(skill_name, 1)
+    bonus = skill_of(battle, caster, skill_name).get("bonus") or skill_rules.bonus_at(skill_name, 1) or 0
+    lasts = bonus if skill_name == "Hiding" else skill_rules.DURATION
+    target.setdefault("effects", {})[skill_name] = battle.round + lasts   # the round it is gone
     target.setdefault("bonus", {})[skill_name] = bonus
     _face(caster, target)
     if skill_name == "Safety Wall":
@@ -467,6 +516,72 @@ def _apply_effect(battle: Battle, caster_id: str, target_id: str, skill_name: st
     battle.events.append({"type": "effect", "caster": caster_id, "target": target_id, "skill": skill_name,
                           "facing": caster["facing"], "ap": caster["ap"], "bonus_ap": caster.get("bonus_ap", 0), "effects": dict(target["effects"]),
                           "log": [entry]})
+
+
+def _restore(battle: Battle, caster_id: str, target_id: str, skill_name: str) -> None:
+    """Heal and Detoxify: HP back at once"""
+    caster, target = battle.units[caster_id], battle.units[target_id]
+    skill = skill_of(battle, caster, skill_name)
+    power = caster["magic_attack"] * skill["damage"] / 100 * (1 + _raised(caster, "Blessing") / 100)
+    amount = round(power * random.uniform(1 - rules.DAMAGE_VARIANCE, 1 + rules.DAMAGE_VARIANCE))
+    if skill_name == "Heal":
+        amount += 10
+    if skill_name == "Detoxify":
+        target.get("effects", {}).pop(skill_rules.POISON, None)
+    _face(caster, target)
+    _give_hp(battle, caster_id, target_id, skill_name, amount)
+
+
+def _give_hp(battle: Battle, caster_id: str, target_id: str, skill_name: str, amount: int,
+             ambient: bool = False) -> None:
+    caster, target = battle.units[caster_id], battle.units[target_id]
+    amount = max(0, min(amount, target["max_hp"] - target["hp"]))
+    target["hp"] += amount
+    entry = battle.add_log("heal", actor=caster["name"], skill=skill_name, target=target["name"], amount=amount)
+    battle.events.append({"type": "heal", "caster": caster_id, "target": target_id, "skill": skill_name,
+                          "amount": amount, "target_hp": target["hp"], "facing": caster["facing"], "ap": caster["ap"],
+                          "bonus_ap": caster.get("bonus_ap", 0), "effects": dict(target.get("effects", {})),
+                          "ambient": ambient, "log": [entry]})
+
+
+def _slide_path(battle: Battle, unit_id: str) -> list[tuple[int, int]]:
+    """The free tiles behind the unit, up to Back Slide's length"""
+    unit = battle.units[unit_id]
+    back_col, back_row = {"se": (-1, 0), "nw": (1, 0), "sw": (0, -1), "ne": (0, 1)}[unit["facing"]]
+    path = []
+    for step in range(1, skill_rules.SLIDE_TILES + 1):
+        tile = (unit["col"] + back_col * step, unit["row"] + back_row * step)
+        if not inside(*tile) or tile in BLOCKED or battle.unit_at(*tile) is not None:
+            break
+        path.append(tile)
+    return path
+
+
+def _slide(battle: Battle, unit_id: str) -> None:
+    unit = battle.units[unit_id]
+    walked = [(unit["col"], unit["row"]), *_slide_path(battle, unit_id)]
+    unit["col"], unit["row"] = walked[-1]
+    unit.get("effects", {}).pop("Safety Wall", None)
+    entry = battle.add_log("skill", actor=unit["name"], skill="Back Slide", target=None)
+    battle.events.append({"type": "move", "unit": unit_id, "path": [list(tile) for tile in walked],
+                          "facing": unit["facing"], "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0),
+                          "effects": dict(unit.get("effects", {})), "slide": True, "log": [entry]})
+
+
+def _steal(battle: Battle, caster_id: str, target_id: str) -> None:
+    """A chance to take one of the monster's items, picked by how often it drops it; once per monster"""
+    caster, target = battle.units[caster_id], battle.units[target_id]
+    chance = skill_of(battle, caster, skill_rules.STEAL).get("bonus") or skill_rules.bonus_at(skill_rules.STEAL, 1)
+    loot = None
+    if random.random() * 100 < chance:
+        loot = random.choices(target["loot"], weights=[each["rate"] for each in target["loot"]])[0]
+        target["robbed"] = True
+        battle.stolen.append((caster["character_id"], loot["item_id"]))
+    _face(caster, target)
+    entry = battle.add_log("steal", actor=caster["name"], target=target["name"], item=loot["name"] if loot else None)
+    battle.events.append({"type": "effect", "caster": caster_id, "target": target_id, "skill": skill_rules.STEAL,
+                          "facing": caster["facing"], "ap": caster["ap"], "bonus_ap": caster.get("bonus_ap", 0),
+                          "effects": dict(target.get("effects", {})), "log": [entry]})
 
 
 def _raise_wall(battle: Battle, caster_id: str, tile: tuple[int, int], skill_name: str) -> None:
@@ -499,8 +614,10 @@ def _burn(battle: Battle, target_id: str, wall: dict) -> None:
     _check_end(battle)
 
 
-def _strike(battle: Battle, attacker_id: str, target_id: str, skill_name: str, first: bool = True) -> None:
-    """One hit (the AP is already paid); `first` marks the chosen target of a skill that hits several"""
+def _strike(battle: Battle, attacker_id: str, target_id: str, skill_name: str, first: bool = True,
+            combo: bool = False, label: str | None = None) -> None:
+    """One hit (the AP is already paid); `first` marks the chosen target of a skill that hits several, `combo` a
+    further blow of the same use, and `label` the name it is shown by"""
     attacker, target = battle.units[attacker_id], battle.units[target_id]
     skill = skill_of(battle, attacker, skill_name)
     blocked = False
@@ -515,11 +632,18 @@ def _strike(battle: Battle, attacker_id: str, target_id: str, skill_name: str, f
         damage, miss, critical = roll_attack(attacker, target, skill)
     if skill_name == skill_rules.FREEZE and damage < target["hp"]:
         target.setdefault("effects", {})[skill_name] = battle.round + 2   # gone when the frozen turn is skipped
-    _hurt(battle, attacker_id, target_id, skill_name, damage, miss, critical, blocked=blocked, first=first)
+    if skill_name == skill_rules.POISON and not miss and damage < target["hp"]:
+        target.setdefault("effects", {})[skill_name] = battle.round + skill_rules.DURATION + 1
+        share = skill.get("bonus") or skill_rules.bonus_at(skill_name, 1)
+        target.setdefault("bonus", {})[skill_name] = max(1, attacker["attack"] * share // 100)
+        target["poisoned_by"] = attacker_id
+    _hurt(battle, attacker_id, target_id, label or skill_name, damage, miss, critical, blocked=blocked, first=first,
+          combo=combo)
 
 
 def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, damage: int, miss: bool,
-          critical: bool, blocked: bool = False, first: bool = True, ambient: bool = False) -> None:
+          critical: bool, blocked: bool = False, first: bool = True, ambient: bool = False,
+          combo: bool = False) -> None:
     """Takes the HP and tells the client; `ambient` damage (a wall) is not an action of the attacker"""
     attacker, target = battle.units[attacker_id], battle.units[target_id]
     dealt = min(damage, target["hp"])   # an overkill counts only the HP that was left
@@ -552,7 +676,7 @@ def _hurt(battle: Battle, attacker_id: str, target_id: str, skill_name: str, dam
         "attacker_facing": attacker["facing"], "target_facing": target["facing"],
         "attacker_ap": attacker["ap"], "attacker_bonus_ap": attacker.get("bonus_ap", 0), "target_hp": target["hp"], "log": entries,
         "blocked": blocked, "first": first, "ambient": ambient, "spell": skill_name in skill_rules.SPELLS,
-        "splash": skill_name in skill_rules.SPLASH, "target_effects": dict(target.get("effects", {})),
+        "splash": skill_name in skill_rules.SPLASH, "target_effects": dict(target.get("effects", {})), "combo": combo,
     })
 
 
@@ -561,11 +685,13 @@ def attack_tiles(battle: Battle, unit_id: str, skill_name: str) -> list[tuple[in
     unit = battle.units[unit_id]
     skill = skill_of(battle, unit, skill_name)
     kind = skill.get("target", "enemy")
-    if skill_name in skill_rules.SPELLS:
+    if _any_direction(skill_name, skill):
         tiles = [(col, row) for col in range(COLUMNS) for row in range(ROWS)
-                 if reaches(unit["col"], unit["row"], col, row, skill_name, skill["range"])]
+                 if reaches(unit["col"], unit["row"], col, row, skill_name, skill)]
+        if kind == "ally":
+            tiles.append((unit["col"], unit["row"]))
         return [tile for tile in tiles if battle.unit_at(*tile) is None] if kind == "ground" else tiles
-    if kind == "self":
+    if kind in ("self", "allies"):
         return [(unit["col"], unit["row"])]
     if kind == "area":
         around = [(unit["col"] + col, unit["row"] + row) for col, row in AROUND]
@@ -622,6 +748,9 @@ def _end_turn(battle: Battle) -> None:
             break
     unit = battle.current_unit()
     _refill_ap(unit)
+    regen = _raised(unit, "Aqua Benedicta")
+    if regen:
+        _give_hp(battle, battle.current_unit_id, battle.current_unit_id, "Aqua Benedicta", regen, ambient=True)
     battle.events.append({"type": "turn", "unit": battle.current_unit_id, "round": battle.round,
                           "ap": unit["ap"], "bonus_ap": unit.get("bonus_ap", 0), "ap_charge": unit["ap_charge"], "removed": removed,
                           "walls": wall_tiles(battle), "effects": dict(unit.get("effects", {}))})
@@ -633,7 +762,7 @@ def animation_seconds(events: list[dict]) -> float:
     for event in events:
         if event["type"] == "move":
             seconds += (len(event["path"]) - 1) * WALK_SECONDS_PER_TILE + ENEMY_ACTION_SECONDS
-        elif event["type"] in ("attack", "effect", "wall", "thaw"):
+        elif event["type"] in ("attack", "effect", "wall", "thaw", "heal"):
             seconds += ENEMY_ACTION_SECONDS
         elif event["type"] == "turn":
             seconds += ENEMY_ACTION_SECONDS
@@ -644,12 +773,26 @@ def _run_enemies(battle: Battle) -> None:
     """After the hero's turn: every monster plays, in order, until the hero's turn comes back (or the battle ends)."""
     while battle.winner is None and battle.current_unit()["team"] == "enemy":
         unit_id = battle.current_unit_id
+        if has_effect(battle.units[unit_id], skill_rules.POISON):
+            _poison(battle, unit_id)
+            if battle.winner:
+                return
+            if battle.units[unit_id]["hp"] <= 0:
+                _end_turn(battle)
+                continue
         for _ in iter_ai_turn(battle, unit_id):
             if battle.winner:
                 break
         if battle.winner:
             return
         _end_turn(battle)
+
+
+def _poison(battle: Battle, unit_id: str) -> None:
+    unit = battle.units[unit_id]
+    _hurt(battle, unit["poisoned_by"], unit_id, skill_rules.POISON, _bonus(unit, skill_rules.POISON), False, False,
+          ambient=True)
+    _check_end(battle)
 
 
 def end_hero_turn(battle: Battle) -> list[dict]:
@@ -707,7 +850,8 @@ def _main_skill(unit: dict) -> str:
 def _nearest_enemy_id(battle: Battle, unit_id: str) -> str | None:
     me = battle.units[unit_id]
     candidates = [(manhattan(me["col"], me["row"], other["col"], other["row"]), other_id)
-                  for other_id, other in battle.units.items() if other["team"] != me["team"] and other["hp"] > 0]
+                  for other_id, other in battle.units.items()
+                  if other["team"] != me["team"] and other["hp"] > 0 and not has_effect(other, "Hiding")]
     return min(candidates)[1] if candidates else None
 
 
@@ -834,7 +978,7 @@ def damage_report(battle: Battle) -> list[dict]:
 
 
 def public_unit(unit: dict) -> dict:
-    return {key: value for key, value in unit.items() if key != "attacked_by"}
+    return {key: value for key, value in unit.items() if key not in ("attacked_by", "poisoned_by", "loot")}
 
 
 def snapshot(battle: Battle, sheets: dict | None = None) -> dict:
