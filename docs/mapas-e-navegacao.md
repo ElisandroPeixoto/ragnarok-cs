@@ -74,3 +74,5 @@ Um mapa com `parent` (prédio) não mostra o mapa da cidade: a coluna da esquerd
 A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na barra lateral, o HP nesse mesmo card (no celular, o card abre a página), e o selo "Safe Zone" ao lado do nome do mapa, num card pequeno no canto superior esquerdo, dentro da área do mapa (o minimapa fica abaixo dele).
 
 A sala redonda separada (canto superior direito) da Novice Academy 1F foi apagada da imagem `assets/maps/iz_ac01.jpg`. Se o mapa for gerado de novo com `tools/render_ro_map.py`, ela volta e precisa ser apagada outra vez.
+
+As velas e os mastros do barco da Novice Island ficam na frente dos personagens: são um recorte da imagem (`assets/maps/novice_island_front.webp`, contornos traçados à mão) declarado em `front` de `core/maps_data/novice_island.json`. Se a ilha for gerada de novo com `tools/render_scene.py`, o `front` some do JSON e o recorte precisa ser refeito.
