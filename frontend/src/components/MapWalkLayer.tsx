@@ -42,6 +42,7 @@ interface Props {
 /** The NPCs, the monsters and the character, over the town map. */
 export function MapWalkLayer({ mapId, grid, rect, walker, character, npcs, hunting, onNpc, portals, onPortal, clicked }: Props) {
   const hero = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLSpanElement>(null);
   const sheet = useSheet(character.sheet);
   const scale = rect.width / grid.width; // screen pixels per stage pixel
   const front = useMemo(() => grid.front?.parts.map(([sx, sy, width, height, x, y, depth], index) => {
@@ -78,6 +79,11 @@ export function MapWalkLayer({ mapId, grid, rect, walker, character, npcs, hunti
       element.style.backgroundPosition = `${-index * sheet.frame_w * size}px ${-clip.row * sheet.frame_h * size}px`;
       element.style.imageRendering = size < 1 ? "auto" : "pixelated";
       element.style.zIndex = String(Math.round(y));
+      const label = tag.current;
+      if (!label) return;
+      // over the head, above anything on the map, so it is found even behind a roof
+      label.style.left = `${rect.left + x * scale}px`;
+      label.style.top = `${rect.top + y * scale - (sheet.anchor_y - (clip.box?.[1] ?? 0)) * size}px`;
     };
     draw();
     return () => cancelAnimationFrame(frame);
@@ -137,6 +143,7 @@ export function MapWalkLayer({ mapId, grid, rect, walker, character, npcs, hunti
         <div ref={hero} className="map-hero" role="img" aria-label={character.name}
              style={{ backgroundImage: `url(${assetUrl(sheet.src)})` }} />
       )}
+      {sheet && <span ref={tag} className="map-hero-name" aria-hidden>{character.name}</span>}
     </>
   );
 }

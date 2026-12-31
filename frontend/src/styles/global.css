@@ -306,6 +306,8 @@ input[type="text"], .creation input, .quantity-card input {
 .minimap img { width: 100%; height: auto; display: block; }
 .minimap-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ff2d2d; border: 1.5px solid #fff; box-shadow: 0 0 4px rgba(0,0,0,0.8); }
 .map-hero { position: absolute; pointer-events: none; background-repeat: no-repeat; }
+/* the player's own name, telling the character apart from the passers-by */
+.map-hero-name { position: absolute; z-index: 9999; transform: translate(-50%, calc(-100% - 3px)); pointer-events: none; padding: 1px 7px; border-radius: 8px; background: rgba(14, 17, 26, 0.72); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
 /* the "..." over a passer-by chatting with an NPC (components/MapBots.tsx) */
 .quest-mark.map-bot-chat { right: auto; bottom: auto; transform: translate(-50%, -100%); }
 /* where the map was clicked: a small faint ring on the ground that closes in and fades */
