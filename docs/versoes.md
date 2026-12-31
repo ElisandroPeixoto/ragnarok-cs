@@ -16,6 +16,11 @@ A versão do jogo fica em `frontend/package.json` (`version`) e aparece na pági
 2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
 3. Faça o commit e marque-o com a tag `v<nova versão>`.
 
+## 0.3.1 (2026-12-31)
+
+- **Duplo clique** num item equipado o desequipa; num item da bolsa, troca pelo que está vestido.
+- Atacar um monstro faz os outros da **mesma espécie** virem para cima (os passivos não mudam).
+
 ## 0.3.0 (2026-12-31)
 
 ### Personagem
