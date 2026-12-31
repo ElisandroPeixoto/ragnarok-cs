@@ -4,6 +4,7 @@ import { useSheet } from "../lib/sheets";
 import type { Tile } from "../lib/tileWalk";
 import { tileToPixel } from "../pages/battle/model";
 import type { Character, MapGrid, Npc } from "../types";
+import { MapBots } from "./MapBots";
 import { MapMonsters, type SpotsProps } from "./MapMonsters";
 import { SIT_CLIP, STAND_CLIP } from "./SheetSprite";
 import type { Walker } from "./useWalker";
@@ -23,6 +24,7 @@ const QUEST_ICONS = { offer: "effects/quest_icons/quest_sheet.png", active: "eff
 export interface MapRect { left: number; top: number; width: number; height: number; frameWidth: number; frameHeight: number }
 
 interface Props {
+  mapId: string;
   grid: MapGrid;
   rect: MapRect;
   walker: Walker;
@@ -38,7 +40,7 @@ interface Props {
 }
 
 /** The NPCs, the monsters and the character, over the town map. */
-export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onNpc, portals, onPortal, clicked }: Props) {
+export function MapWalkLayer({ mapId, grid, rect, walker, character, npcs, hunting, onNpc, portals, onPortal, clicked }: Props) {
   const hero = useRef<HTMLDivElement>(null);
   const sheet = useSheet(character.sheet);
   const scale = rect.width / grid.width; // screen pixels per stage pixel
@@ -128,6 +130,8 @@ export function MapWalkLayer({ grid, rect, walker, character, npcs, hunting, onN
           </button>
         );
       })}
+      <MapBots mapId={mapId} grid={grid} rect={rect} scale={scale} spriteScale={SPRITE_SCALE}
+               portals={portals.map((portal) => portal.tile)} />
       <MapMonsters {...hunting} spriteScale={SPRITE_SCALE} grid={grid} rect={rect} scale={scale} />
       {sheet && (
         <div ref={hero} className="map-hero" role="img" aria-label={character.name}

@@ -350,7 +350,7 @@ function MapScreen({ map }: { map: GameMap }) {
                          </>}
                          onTap={map.grid ? onTap : undefined}>
                   {map.grid ? (rect) => (
-                    <MapWalkLayer grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
+                    <MapWalkLayer mapId={map.id} grid={map.grid!} rect={rect} walker={walker} character={character!} npcs={map.npcs}
                                   hunting={{ monsters: map.monsters, spots, selected: spotId, armed: character!.armed,
                                              onSelect: setSpotId, onHunt: hunt }} clicked={clicked} portals={portals} onPortal={goTo}
                                   onNpc={visit} />
