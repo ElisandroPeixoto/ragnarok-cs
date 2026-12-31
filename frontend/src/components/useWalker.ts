@@ -27,8 +27,8 @@ export interface Walker {
   /** walks to the tile; resolves true on arriving, false if stopped, replaced or unreachable */
   walkTo: (tile: Tile) => Promise<boolean>;
   stop: () => void;
-  /** puts the character on a tile at once, walkable or not (a bed); `keepFacing` after a portal */
-  place: (tile: Tile, keepFacing?: boolean) => void;
+  /** puts the character on a tile at once, walkable or not (a bed) */
+  place: (tile: Tile) => void;
   /** which of the ways to the next map was taken, so the arrival there matches */
   leaveBy: (door: number) => void;
   /** off the walkable tiles (on a bed): the free tile to step down to; null otherwise */
@@ -123,14 +123,12 @@ export function useWalker(map: GameMap, characterId: number): Walker {
     return map.grid.tiles.reduce((best, tile) => (far(tile) < far(best) ? tile : best));
   }, [at, free, map]);
 
-  const place = useCallback((tile: Tile, keepFacing = false) => {
+  const place = useCallback((tile: Tile) => {
     halt(false);
     setWalking(false);
     at.tile = tile;
-    if (!keepFacing) {
-      at.facing = "";
-      at.straight = undefined;
-    }
+    at.facing = "";
+    at.straight = undefined;
     save();
   }, [at, halt, save]);
 

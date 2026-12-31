@@ -219,9 +219,9 @@ MAPS = {
         "town_image": "maps/iz_ac02.jpg",
         "background_image": "maps/backgrounds/forest.jpg",
         "places": [
-            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.773, "y": 0.824,
+            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.436, "y": 0.903,
              "target": "novice_academy_1f", "direction": "West Stairs"},
-            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.839, "y": 0.824,
+            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.51, "y": 0.903,
              "target": "novice_academy_1f", "direction": "East Stairs"},
         ],
         "npcs": [],

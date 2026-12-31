@@ -1,0 +1,23 @@
+[
+ {"from": [186, 0, 232, 48], "move": [-110, 4], "note": "stairs landing and the first pair of arms"},
+ {"from": [186, 48, 232, 58], "move": [-110, 4], "note": "plain corridor"},
+ {"from": [186, 48, 232, 58], "move": [-110, 14], "note": "plain corridor"},
+ {"from": [186, 48, 232, 52], "move": [-110, 24], "note": "plain corridor"},
+ {"from": [186, 58, 232, 64], "move": [-110, 18], "note": "pair of arms 2"},
+ {"from": [186, 48, 232, 58], "move": [-110, 34], "note": "plain corridor"},
+ {"from": [186, 48, 232, 58], "move": [-110, 44], "note": "plain corridor"},
+ {"from": [186, 48, 232, 52], "move": [-110, 54], "note": "plain corridor"},
+ {"from": [186, 74, 232, 80], "move": [-110, 32], "note": "pair of arms 3"},
+ {"from": [186, 48, 232, 58], "move": [-110, 64], "note": "plain corridor"},
+ {"from": [186, 48, 232, 58], "move": [-110, 74], "note": "plain corridor"},
+ {"from": [186, 48, 232, 52], "move": [-110, 84], "note": "plain corridor"},
+ {"from": [186, 90, 232, 96], "move": [-110, 46], "note": "pair of arms 4"},
+ {"from": [186, 48, 232, 58], "move": [-110, 94], "note": "plain corridor"},
+ {"from": [186, 48, 232, 58], "move": [-110, 104], "note": "plain corridor"},
+ {"from": [186, 48, 232, 52], "move": [-110, 114], "note": "plain corridor"},
+ {"from": [186, 106, 232, 112], "move": [-110, 60], "note": "pair of arms 5"},
+ {"from": [186, 112, 232, 124], "move": [-110, 60], "note": "north end of the corridor"},
+ {"from": [36, 0, 88, 182], "move": [2, 0], "note": "rooms of the west side"},
+ {"from": [120, 0, 186, 182], "move": [-14, 0], "note": "rooms of the east side"},
+ {"from": [36, 182, 186, 240], "move": [-6, 0], "note": "the hall at the north"}
+]

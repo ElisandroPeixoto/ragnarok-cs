@@ -63,14 +63,8 @@ def build_grid(map_id: str, places: list, npcs: list) -> dict | None:
         npc_tiles[npc.name] = tile
         free.discard(tile)
     place_tiles = {str(place.id): _nearest(free, (place.x * width, place.y * height), stage) for place in places}
-    # portals of the map into itself: stepping on `at` brings the character out at `to`
-    warps = [{"at": _nearest(free, warp["at"], stage), "to": warp["to"]} for warp in made.get("warps", [])]
-    entrances = {warp["at"] for warp in warps}
-    for warp in warps:
-        warp["to"] = _nearest(free - entrances, warp["to"], stage)
     return {
         **stage,
-        "warps": warps,
         "tile_width": TILE_WIDTH, "tile_height": TILE_HEIGHT,
         "tiles": sorted(free), "places": place_tiles, "npcs": npc_tiles,
         "beds": [_tile_at(point, stage) for point in bed_points(map_id)],   # where a sleeper wakes up (core/inn.py)

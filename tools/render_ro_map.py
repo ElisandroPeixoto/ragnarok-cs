@@ -168,6 +168,50 @@ def read_rsm(path: str) -> dict:
     return {"nodes": nodes}
 
 
+# ---------- another arrangement ----------
+def rearrange(pieces: list, width, height, heights, types, gnd: dict, scene: dict):
+    """The map cut in pieces and put together again (--layout): each takes a rectangle of .gat cells ("from": x0, y0,
+    x1, y1, the last two excluded) and moves it ("move": dx, dy, even, as a ground tile is 2 cells). A rectangle may
+    be taken more than once; what no piece takes is left out; where two meet, ground that is walked on wins over ground
+    that is not, and otherwise the later piece does."""
+    new_types = np.ones_like(types)                    # 1: blocked
+    new_heights = heights.copy()
+    new_h, new_faces = gnd["h"].copy(), np.full_like(gnd["faces"], -1)
+    models = []
+    source = {}                                        # new ground tile -> the tile it was
+    walked = set()                                     # new ground tiles with a cell one can walk on
+    offset = np.array([gnd["width"], 0, gnd["height"]], float)
+    for each in pieces:
+        x0, y0, x1, y1 = each["from"]
+        dx, dy = each["move"]
+        assert not (x0 % 2 or y0 % 2 or x1 % 2 or y1 % 2 or dx % 2 or dy % 2), f"odd numbers in {each}"
+        for y in range(y0, min(y1, height)):
+            for x in range(x0, min(x1, width)):
+                if 0 <= x + dx < width and 0 <= y + dy < height and types[y, x] == 0:
+                    new_types[y + dy, x + dx], new_heights[y + dy, x + dx] = 0, heights[y, x]
+        for row in range(y0 // 2, min(y1 // 2, gnd["height"])):
+            for column in range(x0 // 2, min(x1 // 2, gnd["width"])):
+                if (gnd["faces"][row, column] >= 0).any():
+                    to = (row + dy // 2, column + dx // 2)
+                    walk = (types[row * 2:row * 2 + 2, column * 2:column * 2 + 2] == 0).any()
+                    if to in walked and not walk:
+                        continue
+                    if walk:
+                        walked.add(to)
+                    new_h[to], new_faces[to] = gnd["h"][row, column], gnd["faces"][row, column]
+                    source[to] = (row, column)
+        for name, position, rotation, scale in scene["models"]:
+            east, _, north = position + offset
+            if x0 <= east < x1 and y0 <= north < y1:
+                models.append((name, position + np.array([dx, 0, dy], float), rotation, scale))
+    # a wall joins a tile to its neighbor to the north or east: where the neighbor changed, it would be a wrong one
+    for (row, column), (was_row, was_column) in source.items():
+        for face, north, east in ((1, 1, 0), (2, 0, 1)):
+            if source.get((row + north, column + east)) != (was_row + north, was_column + east):
+                new_faces[row, column, face] = -1
+    return (new_heights, new_types, {**gnd, "h": new_h, "faces": new_faces}, {**scene, "models": models})
+
+
 # ---------- transforms (4x4, column vectors) ----------
 def translate(vector) -> np.ndarray:
     matrix = np.eye(4)
@@ -564,9 +608,8 @@ def tile_center(column: int, row: int):
     return ORIGIN_X + (column - row) * TILE_WIDTH / 2, ORIGIN_Y + (column + row) * TILE_HEIGHT / 2
 
 
-def walkable_tiles(mask: np.ndarray, spawn, others=()) -> list:
-    """The tiles standing on walkable ground, connected to the spawn point (or to one of `others`: the rooms a
-    map's own portals lead to)"""
+def walkable_tiles(mask: np.ndarray, spawn) -> list:
+    """The tiles standing on walkable ground, connected to the spawn point"""
     free = set()
     for column in range(-50, WIDTH // 16 + 20):
         for row in range(-50, WIDTH // 16 + 20):
@@ -575,7 +618,7 @@ def walkable_tiles(mask: np.ndarray, spawn, others=()) -> list:
                 continue
             if mask[int(y), int(x)]:   # where the feet go; asking for more would close the narrow aisles
                 free.add((column, row))
-    queue = [min(free, key=lambda tile: math.dist(tile_center(*tile), point)) for point in (spawn, *others)]
+    queue = [min(free, key=lambda tile: math.dist(tile_center(*tile), spawn))]
     reached = set(queue)
     while queue:
         column, row = queue.pop()
@@ -608,7 +651,7 @@ def main():
     parser.add_argument("--water", help="the animated sea (.webp in assets/maps) laid under --cutout; goes with it")
     parser.add_argument("--water-tile", type=float, default=220, help="stage pixels one repetition of the sea covers")
     parser.add_argument("--minimap", help="also write the client's minimap (.png), with where it lies on the stage")
-    parser.add_argument("--warps", action="store_true", help="also list the portals of portals.json that lead to this map")
+    parser.add_argument("--layout", help="put the map together another way (.json, see rearrange())")
     parser.add_argument("--floor", type=lambda text: [int(v) for v in text.split(",")], action="append", default=[],
                         help="x0,y0,x1,y1 in stage pixels: ground to walk on that the .gat blocks (may repeat)")
     args = parser.parse_args()
@@ -616,6 +659,9 @@ def main():
     base = os.path.join(args.folder, args.name)
     width, height, heights, types = read_gat(base + ".gat")
     gnd, scene = read_gnd(base + ".gnd"), read_rsw(base + ".rsw")
+    if args.layout:
+        with open(args.layout, encoding="utf-8") as file:
+            heights, types, gnd, scene = rearrange(json.load(file), width, height, heights, types, gnd, scene)
 
     # center the view on the walkable area
     ys, xs = np.nonzero(types == 0)
@@ -644,12 +690,7 @@ def main():
         mask[top:bottom, left:right] = True
     spawn = pixel(*args.spawn)
     points = {name: pixel(*coordinates(at)) for name, at in (each.split("=") for each in args.point)}
-    warps = []   # the map's portals into itself (portals.json): where one stands and where one comes out
-    if args.warps:
-        with open(os.path.join(args.folder, "portals.json"), encoding="utf-8") as file:
-            warps = [{"at": pixel(each["x"], each["y"]), "to": pixel(each["to_x"], each["to_y"])}
-                     for each in json.load(file) if each["to_map"] == args.name]
-    tiles = walkable_tiles(mask, spawn, [warp[end] for warp in warps for end in ("at", "to")])
+    tiles = walkable_tiles(mask, spawn)
     front = None
     if args.front:
         atlas, parts = front_layers(canvas, objects, camera, heights, types, tiles, args.tall)
@@ -666,7 +707,7 @@ def main():
         json.dump({"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
                    "spawn": spawn, **({"front": front} if front else {}),
                    **({"water": water} if water else {}),
-                   **({"minimap": mini} if mini else {}), **({"warps": warps} if warps else {}), "tiles": tiles},
+                   **({"minimap": mini} if mini else {}), "tiles": tiles},
                   file, separators=(",", ":"))
     print("spawn", spawn, "points", points)
 

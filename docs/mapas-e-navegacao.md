@@ -80,10 +80,12 @@ As velas e os mastros do barco da Novice Island ficam na frente dos personagens:
 
 ## Novice Academy 2F
 
-O andar superior é um só mapa do cliente (`iz_ac02`): o corredor com as duas descidas, dez salas e o salão do fundo, ligados por **portais internos**. O 1F tem um portal no pé de cada escada; quem sobe ou desce por uma chega pela correspondente.
+O andar superior (`iz_ac02`) tem o corredor com as duas descidas, dez salas e o salão do fundo, todos ligados **a pé**. O 1F tem um portal no pé de cada escada; quem sobe ou desce por uma chega pela correspondente.
+
+No arquivo do cliente o corredor, as salas e o salão ficam separados (o jogo original os liga por portais). Aqui o mapa é remontado por `tools/layouts/iz_ac02.json`: o corredor é alongado para que cada par de braços termine na porta de duas salas, e o salão encosta na ponta norte.
 
 ```bash
-python tools/render_ro_map.py <pasta iz_ac02> iz_ac02 --image assets/maps/iz_ac02.jpg --grid backend/core/maps_data/iz_ac02.json --spawn 198,30 --no-water --front assets/maps/iz_ac02_front.webp --warps
+python tools/render_ro_map.py <pasta iz_ac02> iz_ac02 --image assets/maps/iz_ac02.jpg --grid backend/core/maps_data/iz_ac02.json --spawn 88,34 --no-water --front assets/maps/iz_ac02_front.webp --layout tools/layouts/iz_ac02.json
 ```
 
-`--warps` lê o `portals.json` da pasta e grava em `warps` os portais que levam ao próprio mapa (onde fica e onde sai), além de incluir os tiles das salas, que não se ligam a pé ao corredor. No jogo, andar até um portal (clique ou setas) leva direto à outra sala; isso é só visual, o servidor continua sabendo apenas o mapa. O botão de rota para o 1F funciona de dentro das salas. As salas ainda não têm NPCs.
+`--layout` corta o mapa em pedaços e os recoloca: cada entrada tem `from` (retângulo em células do `.gat`: x0, y0, x1, y1) e `move` (dx, dy, pares), e um pedaço pode ser repetido (é assim que o corredor cresce). `--spawn` já é dado nas coordenadas do mapa remontado. As salas ainda não têm NPCs.
