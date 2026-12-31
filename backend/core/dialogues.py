@@ -16,10 +16,11 @@ DIALOGUES = {
         "And if you are short on zeny, you can always sit down and rest. It just takes longer.",
     ]},
     ("novice_island", "Sailor"): {**_SAILOR, "pages": [
-        "Ahoy, {name}! That boat behind me has crossed these waters more times than I can count.",
-        "I can take you to Izlude, the port city near Prontera. The fare is 900z.",
-        "Coming back to the island is free. No Novice gets left behind on my watch.",
-        "But finish your training first if you can. The world past this island is not as gentle.",
+        "Ahoy, {name}! Welcome to Novice Island. So you came to become an adventurer, did you?",
+        "Then your first stop is the **Novice Academy**. Follow the path north from here and you cannot miss it.",
+        "Once inside, speak with the **Hostess**. She stands behind the counter at the entrance.",
+        "She will tell you all about the Academy and help you take your first steps. Off you go!",
+        "And when you are ready to see the world, come back to me. My boat sails to Izlude.",
     ]},
     ("izlude", "Sailor"): {**_SAILOR, "pages": [
         "Back on the docks, {name}? Izlude never sleeps: there is always a ship coming or going.",
