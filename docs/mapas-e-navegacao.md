@@ -95,5 +95,5 @@ python tools/render_ro_map.py <pasta iz_ac02> iz_ac02 --image assets/maps/iz_ac0
 Para dar vida, cada mapa com grade tem personagens que parecem outros jogadores (`frontend/src/components/MapBots.tsx`): andam, sentam, param ao lado de um NPC (com o balão "...") e saem e entram pelos caminhos para outros mapas. São só enfeite: existem apenas no navegador, o servidor não sabe deles e não dá para clicar neles. O seu personagem é o único com o nome sobre a cabeça.
 
 - Na Novice Island, na Academy (1F e 2F) e nos Training Fields só há **Novices**, masculinos e femininos. Nos demais mapas (Izlude), qualquer classe.
-- A quantidade cresce com o tamanho do mapa, de 4 a 16. Além desses, a **Hostess** e o **Trainer** têm 6 cada um que ficam sempre por perto (`CROWDS`). As cabeças são sorteadas entre as 32 de cada gênero.
+- A quantidade cresce com o tamanho do mapa, de 4 a 16. Além desses, a **Hostess** e o **Trainer** têm 6 cada um que ficam sempre por perto (`CROWDS`). As cabeças são sorteadas entre as 32 de cada gênero, e cerca de um terço dos Novices usa o **Freshman Hat**.
 - Cada mapa mantém os mesmos figurantes enquanto a página do jogo estiver aberta.

@@ -16,6 +16,7 @@ import { heading, SECONDS_PER_TILE } from "./useWalker";
 const NOVICE_MAPS = ["novice_island", "novice_academy_1f", "novice_academy_2f", "training_field", "training_field_2"];
 const CLASSES = ["novice", "swordman", "mage", "archer", "acolyte", "thief", "merchant"];
 const HAIRS = 32; // head sheets 1..32 exist for both genders
+const HAT_SHARE = 0.35; // of the Novices wear the Freshman Hat
 const NEAR = 9; // tiles of one stroll: short ones keep the path search cheap on the big maps
 /** NPCs with more people around them: how many of their own, on top of the map's */
 const CROWDS: Record<string, number> = { Hostess: 6, Trainer: 6 };
@@ -55,6 +56,14 @@ function spare({ grid, portals }: World, others: Bot[], from: Tile, reach: numbe
 
 /** The places people gather at: the NPCs, the ways out and the arrival point. */
 const hubs = ({ grid, portals }: World): Tile[] => [grid.spawn, ...Object.values(grid.npcs), ...portals];
+
+/** A random person: the "body+head" sheet, plus the hat some Novices wear. */
+function look(mapId: string, index: number): string {
+  const job = NOVICE_MAPS.includes(mapId) ? "novice" : anyOf(CLASSES);
+  const gender = index % 2 ? "female" : "male";
+  const hat = job === "novice" && Math.random() < HAT_SHARE ? `+freshman_hat_${gender}` : "";
+  return `${job}_${gender}+${1 + Math.floor(Math.random() * HAIRS)}_${gender}${hat}`;
+}
 
 function arrive(bot: Bot, now: number) {
   bot.mode = bot.then;
@@ -142,11 +151,9 @@ function populate(mapId: string, world: World): Bot[] {
   const bots: Bot[] = [];
   const now = performance.now();
   for (let index = 0; index < count; index++) {
-    const job = NOVICE_MAPS.includes(mapId) ? "novice" : anyOf(CLASSES);
-    const gender = index % 2 ? "female" : "male";
     const hub = anyOf(hubs(world));
     const bot: Bot = {
-      sheet: `${job}_${gender}+${1 + Math.floor(Math.random() * HAIRS)}_${gender}`,
+      sheet: look(mapId, index),
       mode: "rest", then: "rest", tile: world.grid.spawn, facing: anyOf(["se", "sw"]), path: null, times: [],
       started: 0, until: after(now, 0.5, 8),
     };
@@ -159,10 +166,8 @@ function populate(mapId: string, world: World): Bot[] {
     const home = world.grid.npcs[name];
     if (!home) continue;
     for (let index = 0; index < extra; index++) {
-      const job = NOVICE_MAPS.includes(mapId) ? "novice" : anyOf(CLASSES);
-      const gender = index % 2 ? "female" : "male";
       const bot: Bot = {
-        sheet: `${job}_${gender}+${1 + Math.floor(Math.random() * HAIRS)}_${gender}`,
+        sheet: look(mapId, index),
         mode: index % 3 === 1 ? "sit" : "rest", then: "rest", tile: home, facing: anyOf(["se", "sw"]), path: null,
         times: [], started: 0, until: after(now, 1, 20), home,
       };
