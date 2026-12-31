@@ -181,9 +181,8 @@ def _refill_ap(unit: dict) -> None:
     if unit["team"] != "player":
         unit["ap"] = unit["max_ap"] + extra
         return
-    recovered, unit["sp_charge"] = divmod(unit.get("sp_charge", 0) + unit.get("ap_recovery", 0), rules.ASPD_PER_AP)
     unit["ap_cap"] = max(rules.AP_CAP, unit["max_ap"])
-    unit["ap"] = min(unit["ap_cap"], unit["ap"] + unit["max_ap"] + recovered)
+    unit["ap"] = min(unit["ap_cap"], unit["ap"] + unit["max_ap"])
     unit["bonus_ap"] = min(unit["ap_cap"] - unit["ap"], unit["bonus_ap"] + extra)
 
 

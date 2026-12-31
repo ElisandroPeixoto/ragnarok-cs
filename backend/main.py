@@ -8,7 +8,7 @@ from api.v1.api import api_router
 from core.config import settings, DBBaseModel
 from core.database import engine, Session
 from core.starter import give_starters, split_bonus_from_descriptions
-from core.classes import add_missing_classes
+from core.classes import add_missing_classes, remove_retired_skills
 from core.migrations import add_missing_columns
 import models.__all_models
 
@@ -20,6 +20,7 @@ async def lifespan(_: FastAPI):
         await connection.run_sync(add_missing_columns)
     async with Session() as db:
         await add_missing_classes(db)
+        await remove_retired_skills(db)
         await give_starters(db)
         await split_bonus_from_descriptions(db)
     yield

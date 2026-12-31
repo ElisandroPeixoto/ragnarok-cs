@@ -643,6 +643,22 @@ button.quest-row:hover { background: var(--hover); }
 /* a game sprite, like the portals and monsters: it plays with reduced motion too (the rule above would freeze it) */
 @media (prefers-reduced-motion: reduce) { .quest-mark { animation-duration: 1s !important; } }
 /* Wiki: the classes */
+/* the sections at the side of the Wiki, a row on narrow screens */
+.wiki-layout { display: flex; gap: 18px; align-items: flex-start; }
+.wiki-side { flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; }
+.wiki-side button { cursor: pointer; font: inherit; text-align: left; padding: 8px 12px; border: 0; border-left: 3px solid var(--border); background: transparent; color: inherit; }
+.wiki-side button:hover { background: var(--hover); }
+.wiki-side button[aria-current="page"] { border-left-color: var(--accent); color: var(--gold-text); font-weight: 700; background: var(--surface-2); }
+.wiki-body { flex: 1; min-width: 0; }
+.wiki-steps { display: grid; gap: 10px; margin: 0; padding-left: 22px; }
+.wiki-steps > li { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.wiki-steps small { display: block; }
+.wiki-steps p { margin: 4px 0 0; }
+.wiki-steps ul { margin: 6px 0 0; padding-left: 20px; color: var(--gold-text); }
+@media (max-width: 760px) {
+  .wiki-layout { flex-direction: column; align-items: stretch; }
+  .wiki-side { flex: none; flex-direction: row; flex-wrap: wrap; }
+}
 .wiki-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .wiki-tabs button { cursor: pointer; font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: inherit; }
 .wiki-tabs button[aria-selected="true"] { background: var(--gold-fill); color: #fff; font-weight: 700; }

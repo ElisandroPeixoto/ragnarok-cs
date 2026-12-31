@@ -76,7 +76,7 @@ No tabuleiro, um erro mostra **Miss** e um crítico mostra o número com **!**.
 - O **AP base** do herói é o AP da classe (Novice: 5) **+1 a cada 10 níveis** (`base_ap` em `core/attributes.py`: nível 10 = 6, nível 20 = 7... nível 99 = 14). Ele aparece no Status do Profile ("Base AP") e é o AP que o herói ganha a cada turno da batalha. Os monstros têm o próprio AP base (`max_ap`, 3 por padrão).
 - **O AP do herói acumula**: o que não for gasto fica para o turno seguinte, até **10** somando os dois tipos (acima disso, só se o AP base passar de 10, a partir do nível 50 numa classe de 5 AP).
 - **AP azul (do ASPD)**: no começo de cada turno o ASPD é somado a uma **carga**; a cada 50 de carga o herói ganha **1 AP azul**, e o resto fica guardado (ASPD 25 = 1 a cada dois turnos; ASPD 100 = 2 por turno). Ele fica separado do AP principal e **só paga movimento e Basic Attack**, para a AGI não render magias; é gasto primeiro. Acumula junto com o principal, dentro do mesmo teto: o principal entra antes, e o que não couber se perde. Na batalha, a barra do herói mostra o principal em amarelo, o azul em azul e, embaixo, a carga.
-- O AP do **Increase SP Recovery** entra no principal. Os **monstros não acumulam**: começam cada turno com o AP base mais o do ASPD.
+- Os **monstros não acumulam**: começam cada turno com o AP base mais o do ASPD.
 
 ### Monstros
 

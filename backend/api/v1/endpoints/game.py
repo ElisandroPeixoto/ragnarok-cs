@@ -18,10 +18,10 @@ async def get_appearance():
         for hair in list_heads(gender)]} for gender in GENDERS]}
 
 
-"""The Wiki's classes (core/wiki.py)"""
+"""The Wiki's classes and quests (core/wiki.py)"""
 @router.get("/wiki")
 async def get_wiki():
-    return {"classes": wiki.classes()}
+    return {"classes": wiki.classes(), "quests": wiki.quests()}
 
 
 """The bag's size and tabs (docs/inventario.md) and the equipment slots"""

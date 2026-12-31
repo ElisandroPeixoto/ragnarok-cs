@@ -2,12 +2,14 @@
 database and the backend adds the missing ones at startup, so the management panel offers them as soon as the new
 version runs (a deploy does not re-seed)."""
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import delete
 from sqlalchemy.future import select
 from core.skills import MAGE_SKILLS, SWORDMAN_SKILLS
 from core.starter import STARTER_JOB
 from models.job_skill_model import JobSkillModel
 from models.jobs_model import JobModel
 from models.skills_model import SkillModel
+from models.monster_skill_model import MonsterSkillModel
 
 # class name -> body sheet name (without the gender)
 _SHEETS = {
@@ -24,6 +26,21 @@ FIRST_CLASSES = {
 # the hotkeys follow this order (passives have none)
 FIRST_CLASSES["Swordman"]["skills"] = ["Basic Attack", *SWORDMAN_SKILLS]
 FIRST_CLASSES["Mage"]["skills"] = ["Basic Attack", *MAGE_SKILLS]
+
+
+# skills that left the game: taken out of a database that still has them
+RETIRED_SKILLS = ("Increase SP Recovery",)
+
+
+async def remove_retired_skills(db: AsyncSession) -> None:
+    """At startup. The points a character spent on one come back, as they are counted from the class's skills"""
+    ids = (await db.execute(select(SkillModel.id).where(SkillModel.name.in_(RETIRED_SKILLS)))).scalars().all()
+    if not ids:
+        return
+    for model in (JobSkillModel, MonsterSkillModel):
+        await db.execute(delete(model).where(model.skill_id.in_(ids)))
+    await db.execute(delete(SkillModel).where(SkillModel.id.in_(ids)))
+    await db.commit()
 
 
 async def add_missing_classes(db: AsyncSession) -> None:

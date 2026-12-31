@@ -1,6 +1,7 @@
-"""The Wiki's content (docs/wiki.md): for now, the classes and their skills. The sheets and skills come from the
-game's own tables; only the texts are written here."""
+"""The Wiki's content (docs/wiki.md): the classes with their skills, and the quests step by step. Sheets, skills and
+quests come from the game's own tables; only the texts of the classes are written here."""
 from core.classes import FIRST_CLASSES
+from core.quests import QUESTS
 from core.skills import BASIC_ATTACK, MAGE_SKILLS, MASTERIES, SWORDMAN_SKILLS
 from core.sprites import GENDERS, character_sheet
 
@@ -33,7 +34,7 @@ HEADS = {
 }
 
 _SKILLS = {"Basic Attack": BASIC_ATTACK, **SWORDMAN_SKILLS, **MAGE_SKILLS}
-_PASSIVES = {*MASTERIES, "Increase HP Recovery", "Increase SP Recovery"}
+_PASSIVES = {*MASTERIES, "Increase HP Recovery"}
 
 
 def _skill(name: str) -> dict:
@@ -56,3 +57,24 @@ def classes() -> list[dict]:
                            for gender, hair in zip(GENDERS, HEADS[name])],
         })
     return entries
+
+
+def _goals(step: dict) -> list[str]:
+    """What a step counts, as the walkthrough lists it"""
+    goals = [f"Hunt {need} x {monster}" for monster, need in step.get("kills", {}).items()]
+    goals += [f"Hand over {need} x {name}" for name, need in step.get("items", {}).values()]
+    if "sell" in step:
+        goals.append(f"Make {step['sell']}z from sales")
+    if "level" in step:
+        goals.append(f"Reach level {step['level']}")
+    return goals
+
+
+def quests() -> list[dict]:
+    """Every quest in the order they open, with its steps"""
+    return [{"id": quest_id, "title": quest["title"], "giver": quest["giver"], "where": quest["map"],
+             "requires": QUESTS[quest["requires"]]["title"] if quest["requires"] else None,
+             "exp": quest.get("exp", 0),
+             "steps": [{"objective": step["objective"], "where": step["where"], "description": step["description"],
+                        "goals": _goals(step)} for step in quest["steps"]]}
+            for quest_id, quest in QUESTS.items()]

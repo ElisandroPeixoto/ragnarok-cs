@@ -13,7 +13,6 @@ TARGETS = {
     "Increase HP Recovery": "passive",
     "Fire Wall": "ground",
     "Safety Wall": "self",
-    "Increase SP Recovery": "passive",
 }
 
 # spells: damage is a percent of the Magic Attack against the Magic Defense, they never miss and have no critical, and
@@ -68,8 +67,6 @@ def bonus_at(name: str, level: int) -> int | None:
         return 10 + 4 * step                 # Attack
     if name == "Increase HP Recovery":
         return 5 + 2 * step                  # HP Regen
-    if name == "Increase SP Recovery":
-        return 24 + 8 * step // 3            # % of an extra AP charged every turn
     return None
 
 
@@ -86,8 +83,6 @@ def describe(name: str, base_damage: int, level: int) -> str:
         return f"+{bonus} Attack"
     if name == "Increase HP Recovery":
         return f"+{bonus} HP, plus 1% of Max HP, every 5 s sitting"
-    if name == "Increase SP Recovery":
-        return f"{bonus}% of an extra AP every turn"
     text = f"{damage_at(base_damage, level)}% of {'Magic Attack' if name in SPELLS else 'Attack'}"
     return f"{text}, freezes" if name == FREEZE else text
 
@@ -133,8 +128,6 @@ MAGE_SKILLS = {
         "description": "A storm that hits one enemy and everyone up to 2 tiles around it."},
     "Safety Wall": {"ap_cost": 2, "damage": 0, "range": 0, "icon": "skills/Safety Wall.png",
         "description": "A pillar under you stops the next blows, for 3 rounds or until you leave the tile."},
-    "Increase SP Recovery": {"ap_cost": 0, "damage": 0, "range": 0, "icon": "skills/Increase SP Recovery.png",
-        "description": "Passive: an extra AP from time to time."},
 }
 
 

@@ -1,6 +1,6 @@
 import { http } from "./client";
 import type {
-  Appearance, Attributes, Dialogue, Quest, Gender, BattleRecord, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, MonsterSpot, InventoryEntry, MapSummary, Port, SheetData, WikiClass,
+  Appearance, Attributes, Dialogue, Quest, Gender, BattleRecord, BattleReply, BattleResult, BattleState, Character, GameConfig, GameMap, MonsterSpot, InventoryEntry, MapSummary, Port, SheetData, WikiClass, WikiQuest,
 } from "../types";
 
 export const characters = {
@@ -64,7 +64,7 @@ export const battles = {
 export const game = {
   config: () => http.get<GameConfig>("/game/config"),
   appearance: () => http.get<Appearance>("/game/appearance"),
-  wiki: () => http.get<{ classes: WikiClass[] }>("/game/wiki"),
+  wiki: () => http.get<{ classes: WikiClass[]; quests: WikiQuest[] }>("/game/wiki"),
 };
 
 export const ports = {

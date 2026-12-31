@@ -22,7 +22,6 @@ from core.sprites import sheets_for
 from core.rest import stand_up
 from core.battle_history import record_battle
 from core.starter import has_weapon
-from core.attributes import ASPD_PER_AP
 from core import skills as skill_rules
 from core.party import companions, can_fight
 from core.inventory_rules import is_usable_weapon
@@ -49,7 +48,6 @@ def combat_values(stats: dict, luk: int) -> dict:
 
 def hero_unit(character: CharacterModel, job: JobModel) -> dict:
     learned = character.learned_skills
-    recovery = learned.get("Increase SP Recovery")
     return {
         **combat_values(character.stats, character.attributes["luk"]),
         "character_id": character.id,
@@ -66,7 +64,6 @@ def hero_unit(character: CharacterModel, job: JobModel) -> dict:
         "ap": character.base_ap, "max_ap": character.base_ap,
         "skills": [link.skill.name for link in job.skill_links if link.skill.target != "passive"
                    and (link.skill.name in skill_rules.INNATE or link.skill.name in learned)],
-        "ap_recovery": ASPD_PER_AP * skill_rules.bonus_at("Increase SP Recovery", recovery) // 100 if recovery else 0,
     }
 
 

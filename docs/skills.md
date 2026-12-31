@@ -17,7 +17,6 @@ Cada classe tem uma lista de skills (`job_skills`, na ordem das teclas Q/W/E/R/T
 | Safety Wall: golpes bloqueados | 2 | +1 a cada 3 níveis | 5 |
 | Sword / Two-Handed Sword Mastery: Attack | +10 | +4 | +46 |
 | Increase HP Recovery: HP Regen (além de 1% do HP máximo) | +5 | +2 | +23 |
-| Increase SP Recovery: parte de um AP extra por turno | 24% | +2 a 3% | 48% |
 
 Custo de AP e alcance não mudam. As fórmulas estão em `core/skills.py` (`damage_at`, `bonus_at`). As tabelas abaixo mostram os valores do **nível 1**.
 
@@ -48,7 +47,6 @@ As magias usam o **Magic Attack** contra a **Magic Defense** do alvo, nunca erra
 | Thunderstorm | magia em área | 5 | 120%, alcance 4; atinge o alvo e quem está até 2 tiles dele |
 | Fire Wall | magia no chão | 3 | parede de 3 tiles (alcance 3) por 3 rodadas; o monstro que entra leva 80% e para ali |
 | Safety Wall | efeito em si | 2 | bloqueia os próximos 2 golpes, por 3 rodadas ou até sair do tile |
-| Increase SP Recovery | passiva | — | +1 de AP a cada 4 turnos |
 
 O Mage também mantém o Basic Attack e recebe a **Basic Rod**. Uma parede de fogo não queima o herói nem quem já está dentro dela.
 

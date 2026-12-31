@@ -13,6 +13,17 @@ export interface WikiClass {
   characters: { gender: Gender; sheet: string }[];
 }
 
+export interface WikiQuest {
+  id: string;
+  title: string;
+  giver: string;
+  where: string;
+  /** the quest to finish first */
+  requires: string | null;
+  exp: number;
+  steps: { objective: string; where: string; description: string; goals: string[] }[];
+}
+
 export type AttributeId = "str" | "agi" | "vit" | "int" | "dex" | "luk";
 export type Attributes = Record<AttributeId, number>;
 
