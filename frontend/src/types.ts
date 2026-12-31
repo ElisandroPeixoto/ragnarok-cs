@@ -468,7 +468,6 @@ export interface PortDestination {
 }
 
 export interface Port {
-  boat_image: string;
   destinations: PortDestination[];
 }
 

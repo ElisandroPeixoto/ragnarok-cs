@@ -6,4 +6,3 @@ PORT_DESTINATIONS = [
     # the way back is free, so nobody is stranded in a city without the fare
     {"name": "Novice Island", "cost": 0, "map_id": "novice_island"},
 ]
-BOAT_IMAGE = "objects/boat.jpg"

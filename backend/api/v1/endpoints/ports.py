@@ -7,7 +7,7 @@ from schemas.character_schema import CharacterSchemaResponse
 from core import spots
 from core.deps import get_session
 from core.rest import stand_up
-from core.ports import PORT_DESTINATIONS, BOAT_IMAGE
+from core.ports import PORT_DESTINATIONS
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -21,8 +21,7 @@ class SailSchema(BaseModel):
 """The destinations with their fares and the boat's picture"""
 @router.get("/")
 async def get_port():
-    return {"boat_image": BOAT_IMAGE,
-            "destinations": [{**destination, "open": destination["map_id"] is not None}
+    return {"destinations": [{**destination, "open": destination["map_id"] is not None}
                              for destination in PORT_DESTINATIONS]}
 
 

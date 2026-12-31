@@ -405,7 +405,6 @@ input[type="text"], .creation input, .quantity-card input {
 .item-bonus { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 14px; }
 .port-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
 .port-body { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-.boat { width: 200px; height: 200px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius); }
 .destinations { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 240px; }
 .destination { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface-2); }
 .destination strong { font-size: 20px; }
