@@ -32,7 +32,7 @@ function QuestLog() {
           <ul className="quest-rows">
             {shown.map((quest) => (
               <li key={quest.id}>
-                <button type="button" className="quest-row" onClick={() => setOpenId(quest.id)}>
+                <button type="button" className={`quest-row ${quest.status === "completed" ? "completed" : ""}`} onClick={() => setOpenId(quest.id)}>
                   <span className="quest-head">
                     <strong>{quest.pinned && <Pin size={14} aria-label="Pinned" />} {quest.title}</strong>
                     <span className="quest-status">{quest.status === "completed" ? "Completed" : "In progress"}</span>

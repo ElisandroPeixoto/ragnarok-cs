@@ -39,7 +39,7 @@ Ficam em `backend/core/quests.py`; as de cada personagem, em `characters.quests`
 - **Coleta:** vale o que está na bolsa; na entrega, o Trainer retira exatamente a quantidade pedida (o que sobrar fica com o jogador).
 - **Vendas:** conta o zeny ganho em vendas durante a quest, não o que o personagem já tinha.
 
-A aba **Quests** (`/quests`) tem os filtros **In Progress** e **Completed** (com a quantidade de cada) e mostra nome, situação, quem deu e o mapa. Clicar abre os detalhes (quest concluída não tem Pin nem Give up), com:
+A aba **Quests** (`/quests`) tem os filtros **In Progress** e **Completed** (com a quantidade de cada) e mostra nome, situação, quem deu e o mapa (as concluídas têm a borda e a situação em verde). Clicar abre os detalhes (quest concluída não tem Pin nem Give up), com:
 
 - **Pin / Unpin:** fixa a quest; o nome das fixadas aparece no lado esquerdo da tela do mapa, abaixo do título (e do minimapa); clicar nele abre os mesmos detalhes num pop-up, sem sair do mapa.
 - **Passo, objetivo e local:** os detalhes mostram o passo atual ("1 of 2", contado a partir de `steps`), o objetivo (`objective`, só texto) e o mapa onde cumpri-lo (`where`), em `core/quests.py`.
