@@ -1,9 +1,11 @@
 /* Flat, minimal look: quiet surfaces, thin borders, one accent. Both themes are the same tokens with other values;
    the theme is the data-theme attribute of <html> (src/lib/theme.ts). */
-/* Cinzel (SIL Open Font License, assets/fonts/OFL.txt), the game's only typeface */
-@font-face { font-family: "Cinzel"; src: url("../assets/fonts/Cinzel-VariableFont_wght.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+/* Cormorant Garamond (SIL Open Font License, assets/fonts/OFL.txt), the game's only typeface. It is drawn small for its
+   size, so it is scaled up here; its figures are old-style by default, hence lining-nums on the body */
+@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/CormorantGaramond-VariableFont_wght.ttf") format("truetype"); font-weight: 300 700; font-style: normal; font-display: swap; size-adjust: 118%; }
+@font-face { font-family: "Cormorant Garamond"; src: url("../assets/fonts/CormorantGaramond-Italic-VariableFont_wght.ttf") format("truetype"); font-weight: 300 700; font-style: italic; font-display: swap; size-adjust: 118%; }
 :root {
-  --font: "Cinzel", "Segoe UI", system-ui, serif;
+  --font: "Cormorant Garamond", Georgia, serif;
   color-scheme: light;
   --bg: #f4f5f8;
   --surface: #ffffff;
@@ -82,12 +84,13 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body {
-  margin: 0; font-family: var(--font); color: var(--text); background: var(--bg);
+  margin: 0; font-family: var(--font); font-weight: 500; color: var(--text); background: var(--bg);
   -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; overflow-x: hidden;
 }
 h1, h2, h3, p { margin: 0; }
 button { font-family: inherit; color: inherit; }
 input, select, textarea { font-family: inherit; }
+body, button, input, select, textarea { font-variant-numeric: lining-nums; }
 img { max-width: 100%; }
 .pixel { image-rendering: pixelated; }
 .muted { color: var(--muted); }
@@ -249,13 +252,13 @@ input[type="text"], .creation input, .quantity-card input {
 .stepper { display: flex; align-items: center; gap: 4px; }
 .step { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; cursor: pointer; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-2); touch-action: manipulation; }
 .step:disabled { opacity: 0.35; cursor: default; }
-.stepper-value { width: 30px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stepper-value { width: 30px; text-align: center; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 .stepper-value.changed { color: var(--gold-text); }
 .stat-list { margin: 0; display: flex; flex-direction: column; font-size: 13px; }
 .stat-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
 .stat-list > div:last-child { border-bottom: 0; }
 .stat-list dt { color: var(--muted); }
-.stat-list dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.stat-list dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .skills-window { min-height: 160px; }
 .skills-body { display: flex; flex-direction: column; gap: 12px; min-height: 115px; justify-content: space-between; }
 .skills-details { align-self: flex-start; display: grid; place-items: center; border: 1px solid var(--border-strong); width: 36px; height: 36px; }

@@ -244,7 +244,7 @@ function BattleBoardView(props: Props) {
       }
 
       // floating damage numbers, above every sprite
-      context.font = "bold 26px Cinzel, 'Segoe UI', serif";
+      context.font = "bold 26px 'Cormorant Garamond', Georgia, serif";
       context.textAlign = "center";
       context.lineJoin = "round";
       for (const popup of p.model.current.popups) {
