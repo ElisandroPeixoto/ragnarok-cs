@@ -24,20 +24,20 @@ Salvar atributos abandona uma caçada em aberto, que ainda usaria os números an
 
 ●● = efeito principal, ● = secundário
 
-| Derivado | STR | AGI | VIT | INT | DEX | LUK |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Max HP | | | ●● | | | |
-| HP Regen | | | ●● | | | |
-| ASPD | | ●● | | | ● | |
-| Defense | | ● | ●● | | | |
-| Magic Defense | | | ● | ●● | ● | |
-| Attack | ●● | | | | ● | ● |
-| Long Range Attack | ● | | | | ●● | ● |
-| Magic Attack | | | | ●● | ● | ● |
-| Cast Time | | | | ● | ●● | |
-| Critical Chance | | | | | | ●● |
-| Hit | | | | | ●● | ● |
-| Flee | | ●● | | | | ● |
+| Derivado          | STR | AGI | VIT | INT | DEX | LUK |
+| ----------------- | :-: | :-: | :-: | :-: | :-: | :-: |
+| Max HP            |     |     | ●●  |     |     |     |
+| HP Regen          |     |     | ●●  |     |     |     |
+| ASPD              |     | ●●  |     |     |  ●  |     |
+| Defense           |     |  ●  | ●●  |     |     |     |
+| Magic Defense     |     |     |  ●  | ●●  |  ●  |     |
+| Attack            | ●●  |     |     |     |  ●  |  ●  |
+| Long Range Attack |  ●  |     |     |     | ●●  |  ●  |
+| Magic Attack      |     |     |     | ●●  |  ●  |  ●  |
+| Cast Time         |     |     |     |  ●  | ●●  |     |
+| Critical Chance   |     |     |     |     |     | ●●  |
+| Hit               |     |     |     |     | ●●  |  ●  |
+| Flee              |     | ●●  |     |     |     |  ●  |
 
 ## Fórmulas
 

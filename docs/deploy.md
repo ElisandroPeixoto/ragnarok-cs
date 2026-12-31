@@ -2,13 +2,13 @@
 
 O jogo roda em **um único serviço web** do Render (`rcs-api`, descrito em `render.yaml`), com o banco no Supabase. O build compila o jogo (`frontend/`) e o painel (`management/`) e o FastAPI serve tudo:
 
-| Caminho | O que é |
-|---|---|
-| `/` | O jogo (React, `frontend/dist`; qualquer rota desconhecida cai no `index.html`) |
-| `/manage` | Painel de gerenciamento (`management/dist`, Vite com `base: "/manage/"` no build) |
-| `/api/v1` | API (jogo e `/admin`) |
-| `/assets` | Imagens e sprite sheets |
-| `/docs`, `/health` | Documentação da API e health check |
+| Caminho            | O que é                                                                           |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `/`                | O jogo (React, `frontend/dist`; qualquer rota desconhecida cai no `index.html`)   |
+| `/manage`          | Painel de gerenciamento (`management/dist`, Vite com `base: "/manage/"` no build) |
+| `/api/v1`          | API (jogo e `/admin`)                                                             |
+| `/assets`          | Imagens e sprite sheets                                                           |
+| `/docs`, `/health` | Documentação da API e health check                                                |
 
 ## Assets
 - Ficam **no repositório** (`assets/`). O `rcs-api` os serve em `/assets` (jogo e painel). Mudar uma imagem = commit + deploy.
