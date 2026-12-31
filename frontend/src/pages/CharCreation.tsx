@@ -94,10 +94,10 @@ export default function CharCreation() {
                onChange={(e) => setName(e.target.value)} />
         <p className="error-text" role="alert">{error}</p>
         <div className="row">
-          <Button kind="secondary" type="submit" disabled={busy || !current} style={{ width: 140, height: 44 }}>
+          <Button type="submit" disabled={busy || !current} style={{ width: 140, height: 44 }}>
             {busy ? "..." : "Create"}
           </Button>
-          <Button onClick={() => navigate("/characters")} style={{ width: 140, height: 44 }}>Back</Button>
+          <Button kind="secondary" onClick={() => navigate("/characters")} style={{ width: 140, height: 44 }}>Back</Button>
         </div>
       </form>
     </CenterLayout>
