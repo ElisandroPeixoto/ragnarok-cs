@@ -36,7 +36,6 @@ THIS FILE IS ONLY TO INSERT NEW DATA ON THE DATABASE, STILL THERE IS NO ADMIN IN
 SKILLS = {
     # "damage" is a percent of the attacker's attack (docs/atributos.md)
     "Basic Attack": BASIC_ATTACK,
-    **SWORDMAN_SKILLS,   # core/skills.py
     **ALL_SKILLS,
 }
 
