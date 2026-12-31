@@ -60,6 +60,7 @@ python tools/render_ro_map.py <pasta izlude> izlude --image assets/maps/izlude.j
 | `novice_island` | Novice Island | `safe` | `novice_island` (cenário 3D) | Port (área, junto ao barco); Novice Academy 1F (North) | Sailor | `novice_academy_1f` |
 | `izlude` | Izlude | `safe` | `izlude` | Port (área); sem saídas a pé, chega-se de barco | Sailor | nenhum (barco) |
 | `novice_academy_1f` | Novice Academy 1F | `safe` | `iz_ac01` | Cafeteria, Reception (atrás do balcão da entrada) e Pulpit (áreas); Novice Island (South); Training Field (North) | Academy Vendor, Hostess, Trainer (no púlpito) | `novice_island`, `training_field` |
+| `novice_academy_2f` | Novice Academy 2F | `safe` | `iz_ac02` | Novice Academy 1F (duas saídas: West Stairs e East Stairs) | — | `novice_academy_1f` |
 | `training_field` | Training Field | `hostile_passive` | `clareira` (cenário 3D) | Training Post (área); 1F (saída, South); Training Field 2 (North) | Trainer | `novice_academy_1f`, `training_field_2` |
 | `training_field_2` | Training Field 2 | `hostile_passive` | `campo` (cenário 3D) | Training Field (saída, South) | nenhum | `training_field` |
 
@@ -76,3 +77,13 @@ A tela não tem cabeçalho do personagem: nome, level, classe e zeny ficam na ba
 A sala redonda separada (canto superior direito) da Novice Academy 1F foi apagada da imagem `assets/maps/iz_ac01.jpg`. Se o mapa for gerado de novo com `tools/render_ro_map.py`, ela volta e precisa ser apagada outra vez.
 
 As velas e os mastros do barco da Novice Island ficam na frente dos personagens: são um recorte da imagem (`assets/maps/novice_island_front.webp`, contornos traçados à mão) declarado em `front` de `core/maps_data/novice_island.json`. Se a ilha for gerada de novo com `tools/render_scene.py`, o `front` some do JSON e o recorte precisa ser refeito.
+
+## Novice Academy 2F
+
+O andar superior é um só mapa do cliente (`iz_ac02`): o corredor com as duas descidas, dez salas e o salão do fundo, ligados por **portais internos**. O 1F tem um portal no pé de cada escada; quem sobe ou desce por uma chega pela correspondente.
+
+```bash
+python tools/render_ro_map.py <pasta iz_ac02> iz_ac02 --image assets/maps/iz_ac02.jpg --grid backend/core/maps_data/iz_ac02.json --spawn 198,30 --no-water --front assets/maps/iz_ac02_front.webp --warps
+```
+
+`--warps` lê o `portals.json` da pasta e grava em `warps` os portais que levam ao próprio mapa (onde fica e onde sai), além de incluir os tiles das salas, que não se ligam a pé ao corredor. No jogo, andar até um portal (clique ou setas) leva direto à outra sala; isso é só visual, o servidor continua sabendo apenas o mapa. O botão de rota para o 1F funciona de dentro das salas. As salas ainda não têm NPCs.

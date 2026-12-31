@@ -564,8 +564,9 @@ def tile_center(column: int, row: int):
     return ORIGIN_X + (column - row) * TILE_WIDTH / 2, ORIGIN_Y + (column + row) * TILE_HEIGHT / 2
 
 
-def walkable_tiles(mask: np.ndarray, spawn) -> list:
-    """The tiles standing on walkable ground, connected to the spawn point"""
+def walkable_tiles(mask: np.ndarray, spawn, others=()) -> list:
+    """The tiles standing on walkable ground, connected to the spawn point (or to one of `others`: the rooms a
+    map's own portals lead to)"""
     free = set()
     for column in range(-50, WIDTH // 16 + 20):
         for row in range(-50, WIDTH // 16 + 20):
@@ -574,8 +575,8 @@ def walkable_tiles(mask: np.ndarray, spawn) -> list:
                 continue
             if mask[int(y), int(x)]:   # where the feet go; asking for more would close the narrow aisles
                 free.add((column, row))
-    start = min(free, key=lambda tile: math.dist(tile_center(*tile), spawn))
-    reached, queue = {start}, [start]
+    queue = [min(free, key=lambda tile: math.dist(tile_center(*tile), point)) for point in (spawn, *others)]
+    reached = set(queue)
     while queue:
         column, row = queue.pop()
         for step in ((column + 1, row), (column - 1, row), (column, row + 1), (column, row - 1)):
@@ -607,6 +608,7 @@ def main():
     parser.add_argument("--water", help="the animated sea (.webp in assets/maps) laid under --cutout; goes with it")
     parser.add_argument("--water-tile", type=float, default=220, help="stage pixels one repetition of the sea covers")
     parser.add_argument("--minimap", help="also write the client's minimap (.png), with where it lies on the stage")
+    parser.add_argument("--warps", action="store_true", help="also list the portals of portals.json that lead to this map")
     parser.add_argument("--floor", type=lambda text: [int(v) for v in text.split(",")], action="append", default=[],
                         help="x0,y0,x1,y1 in stage pixels: ground to walk on that the .gat blocks (may repeat)")
     args = parser.parse_args()
@@ -642,7 +644,12 @@ def main():
         mask[top:bottom, left:right] = True
     spawn = pixel(*args.spawn)
     points = {name: pixel(*coordinates(at)) for name, at in (each.split("=") for each in args.point)}
-    tiles = walkable_tiles(mask, spawn)
+    warps = []   # the map's portals into itself (portals.json): where one stands and where one comes out
+    if args.warps:
+        with open(os.path.join(args.folder, "portals.json"), encoding="utf-8") as file:
+            warps = [{"at": pixel(each["x"], each["y"]), "to": pixel(each["to_x"], each["to_y"])}
+                     for each in json.load(file) if each["to_map"] == args.name]
+    tiles = walkable_tiles(mask, spawn, [warp[end] for warp in warps for end in ("at", "to")])
     front = None
     if args.front:
         atlas, parts = front_layers(canvas, objects, camera, heights, types, tiles, args.tall)
@@ -659,7 +666,7 @@ def main():
         json.dump({"width": WIDTH, "height": HEIGHT, "origin_x": ORIGIN_X, "origin_y": ORIGIN_Y,
                    "spawn": spawn, **({"front": front} if front else {}),
                    **({"water": water} if water else {}),
-                   **({"minimap": mini} if mini else {}), "tiles": tiles},
+                   **({"minimap": mini} if mini else {}), **({"warps": warps} if warps else {}), "tiles": tiles},
                   file, separators=(",", ":"))
     print("spawn", spawn, "points", points)
 

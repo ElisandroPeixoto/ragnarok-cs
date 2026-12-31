@@ -27,8 +27,10 @@ export interface Walker {
   /** walks to the tile; resolves true on arriving, false if stopped, replaced or unreachable */
   walkTo: (tile: Tile) => Promise<boolean>;
   stop: () => void;
-  /** puts the character on a tile at once, walkable or not (a bed) */
-  place: (tile: Tile) => void;
+  /** puts the character on a tile at once, walkable or not (a bed); `keepFacing` after a portal */
+  place: (tile: Tile, keepFacing?: boolean) => void;
+  /** which of the ways to the next map was taken, so the arrival there matches */
+  leaveBy: (door: number) => void;
   /** off the walkable tiles (on a bed): the free tile to step down to; null otherwise */
   wayOff: () => Tile | null;
 }
@@ -50,11 +52,14 @@ function lastHeading(characterId: number): { facing: string; straight?: string }
 function startTile(map: GameMap, characterId: number): Tile {
   const grid = map.grid!;
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey(characterId)) ?? "null") as { mapId: string; tile: Tile } | null;
+    const saved = JSON.parse(localStorage.getItem(storageKey(characterId)) ?? "null") as
+      { mapId: string; tile: Tile; door?: number } | null;
     if (saved?.mapId === map.id) {
       if ([...grid.tiles, ...grid.beds].some((tile) => sameTile(tile, saved.tile))) return saved.tile;
     } else if (saved) {
-      const back = map.places.find((place) => place.target?.map_id === saved.mapId);
+      // two maps may be linked by more than one way (the academy's stairs): arrive by the one that matches
+      const ways = map.places.filter((place) => place.target?.map_id === saved.mapId);
+      const back = ways[saved.door ?? 0] ?? ways[0];
       if (back && grid.places[back.id]) return grid.places[back.id];
     }
   } catch { /* a damaged value: start at the spawn point */ }
@@ -64,7 +69,7 @@ function startTile(map: GameMap, characterId: number): Tile {
 /** The character walking over the map's tiles. A map without a grid (a building's inside) never walks. */
 export function useWalker(map: GameMap, characterId: number): Walker {
   const free = useMemo(() => new Set((map.grid?.tiles ?? []).map(tileKey)), [map]);
-  const [at] = useState(() => ({ tile: (map.grid ? startTile(map, characterId) : [0, 0]) as Tile, ...lastHeading(characterId) }));
+  const [at] = useState(() => ({ tile: (map.grid ? startTile(map, characterId) : [0, 0]) as Tile, ...lastHeading(characterId), door: 0 }));
   const walk = useRef<Walk | null>(null);
   const timer = useRef<number>();
   const settle = useRef<(arrived: boolean) => void>();
@@ -87,7 +92,7 @@ export function useWalker(map: GameMap, characterId: number): Walker {
 
   const save = useCallback(() => {
     if (map.grid) localStorage.setItem(storageKey(characterId),
-        JSON.stringify({ mapId: map.id, tile: at.tile, facing: at.facing, straight: at.straight }));
+        JSON.stringify({ mapId: map.id, tile: at.tile, facing: at.facing, straight: at.straight, door: at.door }));
   }, [at, map, characterId]);
 
   /** Ends the walk on the tile nearest to where the character is. */
@@ -118,14 +123,18 @@ export function useWalker(map: GameMap, characterId: number): Walker {
     return map.grid.tiles.reduce((best, tile) => (far(tile) < far(best) ? tile : best));
   }, [at, free, map]);
 
-  const place = useCallback((tile: Tile) => {
+  const place = useCallback((tile: Tile, keepFacing = false) => {
     halt(false);
     setWalking(false);
     at.tile = tile;
-    at.facing = "";
-    at.straight = undefined;
+    if (!keepFacing) {
+      at.facing = "";
+      at.straight = undefined;
+    }
     save();
   }, [at, halt, save]);
+
+  const leaveBy = useCallback((door: number) => { at.door = door; save(); }, [at, save]);
 
   const walkTo = useCallback((tile: Tile) => {
     halt(false); // a new order replaces the one being walked
@@ -152,5 +161,5 @@ export function useWalker(map: GameMap, characterId: number): Walker {
   // leaving the screen (or arriving on it) keeps the place
   useEffect(() => { save(); return () => halt(false); }, [halt, save]);
 
-  return { walking, free, pose, walkTo, stop, place, wayOff };
+  return { walking, free, pose, walkTo, stop, place, leaveBy, wayOff };
 }

@@ -193,6 +193,11 @@ MAPS = {
             {"name": "Dormitory", "kind": "area", "icon": "square", "x": 0.271, "y": 0.765},
             {"name": "Training Field", "kind": "exit", "icon": "exit", "x": 0.466, "y": 0.163,
              "target": "training_field", "direction": "North"},
+            # the two staircases, west first: the same order as the ways down in the 2F
+            {"name": "Novice Academy 2F", "kind": "exit", "icon": "exit", "x": 0.379, "y": 0.839,
+             "target": "novice_academy_2f", "direction": "West Stairs"},
+            {"name": "Novice Academy 2F", "kind": "exit", "icon": "exit", "x": 0.478, "y": 0.839,
+             "target": "novice_academy_2f", "direction": "East Stairs"},
         ],
         "npcs": [
             ("Academy Vendor", "npcs/academy_vendor.gif", "Cafeteria", "Welcome! I buy whatever you carry.", "vendor"),
@@ -205,7 +210,23 @@ MAPS = {
             ("Soldier", "npcs/soldier.gif", "Guard Post", "All is calm in the Academy. Carry on, Novice."),
         ],
         "monsters": [],   # spawn chances, in percent
-        "navigation": ["novice_island", "training_field"],
+        "navigation": ["novice_island", "training_field", "novice_academy_2f"],
+    },
+    # the upper floor: the hall with the two ways down, ten rooms and the great room, linked by portals of its own
+    "novice_academy_2f": {
+        "name": "Novice Academy 2F", "level_range": "", "zone": "safe",
+        "about": "The academy's upper floor: the classrooms along the hall.",
+        "town_image": "maps/iz_ac02.jpg",
+        "background_image": "maps/backgrounds/forest.jpg",
+        "places": [
+            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.773, "y": 0.824,
+             "target": "novice_academy_1f", "direction": "West Stairs"},
+            {"name": "Novice Academy 1F", "kind": "exit", "icon": "exit", "x": 0.839, "y": 0.824,
+             "target": "novice_academy_1f", "direction": "East Stairs"},
+        ],
+        "npcs": [],
+        "monsters": [],
+        "navigation": ["novice_academy_1f"],
     },
     # the island around the academy, drawn by tools/render_scene.py; the Sailor waits by the boat
     "novice_island": {

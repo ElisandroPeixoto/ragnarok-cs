@@ -212,6 +212,8 @@ export interface MapGrid {
   places: Record<number, [number, number]>; // place id -> the tile to walk to
   npcs: Record<string, [number, number]>;
   spawn: [number, number];
+  /** portals of the map into itself: walking to `at` brings the character out at `to` */
+  warps: { at: [number, number]; to: [number, number] }[];
   /** where a sleeper wakes up; not walkable */
   beds: [number, number][];
   /** an animated sea: `animation` repeats every `tile` stage pixels under `over`, the map with the sea see-through */

@@ -156,11 +156,17 @@ function MapScreen({ map }: { map: GameMap }) {
   const travel = async (route: Route) => {
     if (!route.mapId) return;
     setError("");
-    const exit = map.places.find((place) => place.target?.map_id === route.mapId);
+    const ways = map.places.filter((place) => place.target?.map_id === route.mapId);
+    const exit = ways.find((place) => place.id === route.key) ?? ways[0];
     const tile = exit && map.grid?.places[exit.id];
-    if (tile && !(await walkTo(tile))) return; // another order replaced the walk
+    // from a room that only a portal leads out of there is no walking to the way out: the route is taken at once
+    const here = walker.pose();
+    const walkable = tile && findPath(walker.free, [Math.round(here.col), Math.round(here.row)], tile);
+    if (walkable && !(await walkTo(tile))) return; // another order replaced the walk
     try {
-      update(await characters.travel(characterId, route.mapId));
+      const moved = await characters.travel(characterId, route.mapId);
+      walker.leaveBy(exit ? ways.indexOf(exit) : 0);
+      update(moved);
       navigate(`/map/${route.mapId}`, { replace: true });   // the map left behind is not a place to go back to
     } catch (e) {
       // the character is not where this screen shows it: back to the character selection
@@ -176,10 +182,20 @@ function MapScreen({ map }: { map: GameMap }) {
     return exit && routes.find((each) => each.key === exit.id);
   };
 
-  /** A tile was chosen: walk there, and on a way out go through it. */
+  /** The portal into this same map on a tile, if there is one */
+  const warpAt = (tile: Tile) => map.grid?.warps.find((warp) => sameTile(warp.at, tile));
+
+  /** A tile was chosen: walk there, and on a way out or a portal go through it. */
   const goTo = (tile: Tile) => {
     const route = routeAt(tile);
-    if (route?.mapId) {
+    const warp = warpAt(tile);
+    if (warp) {
+      walkTo(tile).then((arrived) => {
+        if (!arrived) return;
+        walker.place(warp.to, true);
+        setWoke((jumps) => jumps + 1);   // brings the camera along
+      });
+    } else if (route?.mapId) {
       setRouteKey(route.key);
       travel(route);
     } else {
@@ -187,10 +203,14 @@ function MapScreen({ map }: { map: GameMap }) {
     }
   };
 
-  const portals = map.places.flatMap((place) => {
-    const tile = place.target && map.grid?.places[place.id];
-    return tile ? [{ id: place.id, name: place.target!.name, tile }] : [];
-  });
+  const portals = [
+    ...map.places.flatMap((place) => {
+      const tile = place.target && map.grid?.places[place.id];
+      return tile ? [{ id: place.id, name: place.target!.name, tile }] : [];
+    }),
+    // ids of their own: below zero, never a place's
+    ...(map.grid?.warps ?? []).map((warp, index) => ({ id: -1 - index, name: "the next room", tile: warp.at })),
+  ];
 
   const CAMERA_HEIGHT = 25; // the view centers on the body, a little above the feet
   const focus = map.grid ? {
@@ -224,7 +244,7 @@ function MapScreen({ map }: { map: GameMap }) {
       .find(([c, r]) => (c !== col || r !== row) && walker.free.has(`${c},${r}`));
     if (!next) return false;
     setSpotId(null);
-    if (routeAt(next)?.mapId) {
+    if (routeAt(next)?.mapId || warpAt(next)) {
       goTo(next);
       return false;
     }
