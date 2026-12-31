@@ -16,6 +16,29 @@ A versão do jogo fica em `frontend/package.json` (`version`) e aparece na pági
 2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
 3. Faça o commit e marque-o com a tag `v<nova versão>`.
 
+## 0.3.0 (2026-12-31)
+
+### Personagem
+- **Skills do Acolyte, do Archer e do Thief**, com efeitos e sons; o arco atira a distância. As três classes ganham uma arma inicial (Basic Mace, Basic Bow e Basic Dagger).
+- A skill Increase SP Recovery do Mage foi removida.
+- **Duplo clique** (ou dois toques) num item do inventário o equipa.
+- Novo slot **Robe** no inventário, onde o Novice usa o Hood; os itens novos vão para a bolsa.
+
+### Quests
+- A linha do Novice continua: caça e coleta, **Buying and Selling** e **Graduation**.
+- Filtros **In Progress** e **Completed**; as concluídas têm borda verde.
+
+### Mundo
+- **Novice Academy 2F**, alcançada pelas duas escadas do 1F, com corredor, salas e salão ligados a pé.
+- O Sailor manda os novos Novices falar com a Hostess; ao parar, o personagem continua virado para onde andou.
+
+### Interface
+- A fonte **Cormorant Garamond** substitui a Cinzel.
+- A **Wiki** ganha um menu lateral e o passo a passo das quests.
+
+### Correções
+- O seed voltou a rodar, e o **Export seed** do painel passou a funcionar no Postgres.
+
 ## 0.2.3 (2026-12-30)
 
 ### Mundo
