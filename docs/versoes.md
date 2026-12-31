@@ -16,6 +16,22 @@ A versão do jogo fica em `frontend/package.json` (`version`) e aparece na pági
 2. Acrescente a entrada abaixo, a mais nova primeiro, com a data.
 3. Faça o commit e marque-o com a tag `v<nova versão>`.
 
+## 0.3.2 (2026-12-31)
+
+### Combate
+- **MP (Move Points)**: andar gasta MP, que volta cheio a cada turno; o valor muda por classe e por monstro (editável no painel).
+- **AP** só para ataques e skills: 4 por turno (+1 a cada 10 níveis), com até 2 passando para o turno seguinte.
+- Atacar **pelo lado** dá +10% de dano e **por trás**, +25%.
+- Os grupos de monstros no mapa têm de **1 a 4** (mais 1 por companheiro).
+- O MP aparece em verde na batalha.
+
+### Mundo
+- **Passantes** andam, sentam e conversam com os NPCs nos mapas; alguns usam o Freshman Hat, e há mais Novices perto da Hostess e do Trainer.
+- O **nome do jogador** aparece sobre o personagem, e os **companheiros** seguem o líder pelo mapa.
+
+### Interface
+- O botão **Create** fica em destaque na criação de personagem.
+
 ## 0.3.1 (2026-12-31)
 
 - **Duplo clique** num item equipado o desequipa; num item da bolsa, troca pelo que está vestido.
