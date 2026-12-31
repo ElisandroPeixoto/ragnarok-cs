@@ -101,7 +101,7 @@ Resposta: lista de `InventoryEntrySchema`, um por item, na bolsa ou equipado:
               "icon": "items/apple/icon.png", "collection": "items/apple/collection.png" } } ]
 ```
 
-Slots vazios não aparecem. `slot` é `bag_0`…`bag_39` ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `garment`, `shoes`, `accessory_1`, `accessory_2`).
+Slots vazios não aparecem. `slot` é `bag_0`…`bag_39` ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `face`, `garment`, `shoes`, `accessory_1`, `accessory_2`).
 
 ### `POST /api/v1/characters/{character_id}/inventory/move`: mover um item
 

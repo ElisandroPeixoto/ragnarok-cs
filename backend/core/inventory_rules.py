@@ -28,7 +28,8 @@ EQUIP_SLOTS = {
     "armor": {"Armor"},
     "right_hand": WEAPON_TYPES,
     "left_hand": WEAPON_TYPES | {"Shield"},
-    "garment": {"Cape"},
+    "face": {"Face"},   # no face items yet
+    "garment": {"Cape"},   # shown as Robe
     "shoes": {"Boots"},
     "accessory_1": {"Accessory"},
     "accessory_2": {"Accessory"},

@@ -94,7 +94,7 @@ Itens que cada personagem carrega. Único por (`character_id`, `slot`).
 | `id` | Integer PK | |
 | `character_id` | Integer, FK `characters.id` | apagado junto com o personagem |
 | `item_id` | String(64), FK `items.id` | |
-| `slot` | String(30) | `bag_0`…`bag_159` (40 por aba) ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `garment`, `shoes`, `accessory_1`, `accessory_2`) |
+| `slot` | String(30) | `bag_0`…`bag_159` (40 por aba) ou um slot de equipamento (`head`, `armor`, `right_hand`, `left_hand`, `face`, `garment`, `shoes`, `accessory_1`, `accessory_2`) |
 | `amount` | Integer | quantidade da pilha (itens Item, Misc e Card se empilham; equipamentos ficam 1 por slot) |
 
 ### `monster_drops`: `MonsterDropModel` (`models/monster_drop_model.py`)

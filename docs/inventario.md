@@ -6,14 +6,15 @@ A tela **Inventory** (`/inventory`) mostra o que o personagem carrega. Abre pelo
 
 - No topo, à esquerda, o título "Inventory".
 - **Esquerda: a bolsa.** 8 linhas × 5 colunas = 40 slots, numerados da esquerda para a direita, de cima para baixo (`bag_0` é o canto superior esquerdo, `bag_39` o inferior direito). Abaixo dos slots, no canto inferior direito, o zeny do personagem: só o ícone e o valor, sem a moldura do badge (`zeny_amount`).
-- **Direita: os equipamentos.** O sprite do personagem de pé, de frente (clip `stand_s`, o mesmo do perfil), com 4 slots de cada lado:
+- **Direita: os equipamentos.** O sprite do personagem de pé, de frente (clip `stand_s`, o mesmo do perfil), com 4 slots à esquerda e 5 à direita:
 
 | Lado esquerdo | Lado direito |
 |---|---|
-| Head (`head`) | Face (`garment`) |
-| Body (`armor`) | Shoes (`shoes`) |
-| R-Hand (`right_hand`) | L-Hand (`left_hand`) |
-| Accessory (`accessory_1`) | Accessory (`accessory_2`) |
+| Head (`head`) | Face (`face`) |
+| Body (`armor`) | Robe (`garment`) |
+| R-Hand (`right_hand`) | Shoes (`shoes`) |
+| Accessory (`accessory_1`) | L-Hand (`left_hand`) |
+| | Accessory (`accessory_2`) |
 
 O personagem está de frente para o jogador, por isso a mão direita fica do lado esquerdo da tela.
 
@@ -51,7 +52,8 @@ Todo item, na bolsa ou equipado, pode ser arrastado para outro slot:
 | `armor` | Armor |
 | `right_hand` | armas: Sword, Rod, Axe, Dagger, Mace, Spear, Bow |
 | `left_hand` | armas e Shield |
-| `garment` | Cape |
+| `face` | Face (ainda sem itens) |
+| `garment` (Robe) | Cape |
 | `shoes` | Boots |
 | `accessory_1`, `accessory_2` | Accessory |
 | `bag_0` … `bag_159` | só itens da aba do slot: `bag_0`–`bag_39` Equips, `bag_40`–`bag_79` Item, `bag_80`–`bag_119` Misc, `bag_120`–`bag_159` Cards |
@@ -156,7 +158,7 @@ Junto com a Novice Knife, o Weapon Maintainer entrega (`NOVICE_GEAR` em `core/eq
 | Freshman Hat (só Novice) | Head | nenhum; aparece no sprite |
 | Cotton Shirt | Body | +1 Defense |
 | Sandals | Shoes | +1 Flee |
-| Hood | Face (slot `garment`) | +1 Magic Defense |
+| Hood | Robe (slot `garment`) | +1 Magic Defense |
 
 Cada peça é entregue uma só vez, na bolsa (o jogador a equipa); vale 0z e não pode ser vendida nem destruída. Os bônus (`BONUSES`) entram nos valores derivados e aparecem no Profile como `(+1)`.
 
