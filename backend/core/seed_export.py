@@ -87,8 +87,7 @@ async def monsters_table(db: AsyncSession) -> str:
     skill_names = {skill.id: skill.name for skill in (await db.execute(select(SkillModel))).scalars()}
     item_rates = {item.id: item.drop_rate for item in (await db.execute(select(ItemModel))).scalars()}
     skill_links = (await db.execute(select(MonsterSkillModel).order_by(MonsterSkillModel.slot))).scalars().all()
-    drops = (await db.execute(select(MonsterDropModel)
-                              .order_by(literal_column("monster_drops.rowid")))).scalars().all()
+    drops = (await db.execute(inserted(MonsterDropModel))).scalars().all()
     lines = ["MONSTERS = {"]
     for monster in (await db.execute(inserted(MonsterModel))).scalars():
         skills = [skill_names[link.skill_id] for link in skill_links if link.monster_id == monster.id]
