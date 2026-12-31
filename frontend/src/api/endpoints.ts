@@ -22,7 +22,8 @@ export const characters = {
   sleep: (id: number, npc: string) => http.post<Character>(`/characters/${id}/sleep`, { npc }),
   /** The last page was reached: starts the dialogue's quest or moves it on. */
   finishDialogue: (id: number, npc: string) =>
-    http.post<{ started: Quest | null; updated: Quest | null; received: string | null; character: Character }>(`/characters/${id}/dialogue/finish`, { npc }),
+    http.post<{ started: Quest | null; updated: Quest | null; completed: Quest | null; received: string | null;
+                exp: number; level_up: number | null; character: Character }>(`/characters/${id}/dialogue/finish`, { npc }),
   pinQuest: (id: number, questId: string, pinned: boolean) => http.put<Character>(`/characters/${id}/quests/${questId}`, { pinned }),
   /** Gives the quest up; its NPC offers it again. */
   dropQuest: (id: number, questId: string) => http.del<Character>(`/characters/${id}/quests/${questId}`),
@@ -43,7 +44,7 @@ export const inventory = {
   destroy: (characterId: number, entryId: number) =>
     http.del<InventoryEntry[]>(`/characters/${characterId}/inventory/${entryId}`),
   sell: (characterId: number, lines: { entry_id: number; amount: number }[]) =>
-    http.post<{ total: number; character: Character; inventory: InventoryEntry[] }>(
+    http.post<{ total: number; completed: string | null; character: Character; inventory: InventoryEntry[] }>(
       `/characters/${characterId}/inventory/sell`, { items: lines }),
 };
 

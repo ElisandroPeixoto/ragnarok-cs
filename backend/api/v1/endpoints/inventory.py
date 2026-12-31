@@ -6,6 +6,7 @@ from models.character_item_model import CharacterItemModel
 from schemas.inventory_schema import InventoryEntrySchema, InventoryMoveSchema, SellSchema
 from core.inventory_rules import EQUIP_SLOTS, is_valid_slot, can_hold
 from core.starter import can_equip
+from core.quests import record_sale
 from schemas.character_schema import CharacterSchemaResponse
 from core.deps import get_session
 from typing import List
@@ -114,8 +115,9 @@ async def sell_items(character_id: int, sale: SellSchema, db: AsyncSession = Dep
         else:
             entry.amount -= line.amount
     character.zeny += total
+    character.quests, completed = record_sale(character.quests, total)
     await db.commit()
     await db.refresh(character)
-    return {"total": total, "character": CharacterSchemaResponse.model_validate(character).model_dump(),
+    return {"total": total, "completed": completed, "character": CharacterSchemaResponse.model_validate(character).model_dump(),
             "inventory": [InventoryEntrySchema.model_validate(entry).model_dump()
                           for entry in await load_inventory(db, character_id)]}

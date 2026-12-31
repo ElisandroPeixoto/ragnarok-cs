@@ -133,6 +133,8 @@ export interface Dialogue {
   pages: string[];
   /** the quest that reaching the last page starts or moves on */
   quest: string | null;
+  /** what reaching the last page does to it: starts it or ends its current step */
+  action: "accept" | "advance" | null;
 }
 
 export interface Quest {
@@ -146,7 +148,11 @@ export interface Quest {
   title: string;
   giver: string;
   description: string;
-  status: string;
+  status: "active" | "completed";
+  /** what the current step counts */
+  goals: { label: string; have: number; need: number }[];
+  /** the goals are met: speaking with the NPC ends the step */
+  ready: boolean;
   /** where it was received */
   map: string;
   /** its title is shown on the map screen */

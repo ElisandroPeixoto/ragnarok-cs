@@ -16,6 +16,7 @@ export function TradeDialog({ vendor, character, onClose, onSold }: {
   const [quantity, setQuantity] = useState("1");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [finished, setFinished] = useState<{ quest: string; character: Character } | null>(null);
 
   useEffect(() => {
     inventory.list(character.id)
@@ -51,12 +52,22 @@ export function TradeDialog({ vendor, character, onClose, onSold }: {
     setBusy(true);
     try {
       const result = await inventory.sell(character.id, Object.entries(sale).map(([id, amount]) => ({ entry_id: Number(id), amount })));
-      onSold(result.character);
+      if (result.completed) setFinished({ quest: result.completed, character: result.character });
+      else onSold(result.character);
     } catch (e) {
       setBusy(false);
       setError(e instanceof ApiError ? e.detail : "Could not sell.");
     }
   };
+
+  if (finished) {
+    const close = () => onSold(finished.character);
+    return (
+      <Dialog title="Quest completed" onClose={close} actions={<Button onClick={close}>OK</Button>}>
+        <p><strong>{finished.quest}</strong> is done, and the zeny is yours. Go and see the <strong>Hostess</strong>.</p>
+      </Dialog>
+    );
+  }
 
   const lines = Object.keys(sale).map(Number);
   return (

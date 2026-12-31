@@ -9,6 +9,7 @@ from models.monsters_model import MonsterModel
 from core.drop_rules import roll_drops
 from core.exp_rule import exp_gain, exp_after_death
 from core.inventory import give_item
+from core.quests import record_kills
 from core.level_progression import MAX_EXP, level_for_exp, exp_progress
 
 
@@ -34,19 +35,23 @@ async def drop_items(db: AsyncSession, character_id: int, killed: list[MonsterMo
     return drops, drops_lost
 
 
+def add_exp(character: CharacterModel, gained: int) -> None:
+    """Adds EXP and levels up"""
+    level_before = character.level
+    character.exp = min(character.exp + gained, MAX_EXP)
+    character.level = level_for_exp(character.exp)
+    if character.level > level_before:
+        character.hp = character.max_hp   # a level up fills the HP (max HP follows the new level)
+
+
 def _apply(character: CharacterModel, gained: int, died_hunt: bool) -> int:
     """Adds the EXP and levels up, or takes the death penalty. Returns the EXP lost."""
-    level_before = character.level
-    total = min(character.exp + gained, MAX_EXP)
-    level = level_for_exp(total)
-    lost = 0
-    if died_hunt:
-        progress = exp_progress(level, total)
-        lost = progress - exp_after_death(progress)
-    character.exp = total - lost
-    character.level = level
-    if level > level_before:
-        character.hp = character.max_hp   # a level up fills the HP (max HP follows the new level)
+    if not died_hunt:
+        add_exp(character, gained)
+        return 0
+    progress = exp_progress(character.level, character.exp)
+    lost = progress - exp_after_death(progress)
+    character.exp -= lost
     return lost
 
 
@@ -63,6 +68,7 @@ async def settle_hunt(db: AsyncSession, fighters: list[tuple[CharacterModel, boo
         for name in set(kills):
             monsters[name] = (await db.execute(select(MonsterModel).where(MonsterModel.name == name))).scalar_one()
         drops, drops_lost = await drop_items(db, leader.id, [monsters[name] for name in kills])
+        leader.quests = record_kills(leader.quests, kills)   # what the quests ask to hunt
     standing = sum(alive for _, alive in fighters)
     results = []
     for character, alive in fighters:

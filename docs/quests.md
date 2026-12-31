@@ -10,8 +10,9 @@ As falas ficam em `backend/core/dialogues.py`, por (id do mapa, nome do NPC):
 |---|---|
 | `art` | a arte, em `assets/npcs/art/` (PNG ou WebP com fundo transparente) |
 | `pages` | as páginas da primeira conversa; `{name}` vira o nome do personagem |
-| `quest` | a quest que começa ao chegar ao fim (botão **Accept**) |
-| `again` | o que o NPC diz depois que a quest começou |
+| `idle` | (NPCs com quest) o que o NPC diz quando não há nada de quest a fazer: a primeira entrada cuja condição vale |
+
+As falas das quests ficam em `SCRIPT`: (quest, `offer`) para entregar a quest e (quest, etapa) com `ready` (encerra a etapa) e `waiting` (objetivo ainda não cumprido). Ao chegar ao fim, o botão é **Accept** (quest nova) ou **Complete** (encerra a etapa).
 
 Fechar antes da última página não inicia a quest. O servidor só responde por um NPC do mapa em que o personagem está.
 
@@ -21,34 +22,42 @@ Hoje a **Hostess**, o **Trainer** e o **Weapon Maintainer** da Novice Academy 1F
 
 **Ícones sobre o nome:** quem tem quest para dar ou em andamento mostra o `!`/`?`; os demais NPCs com alguma interação (diálogo, venda ou viagem) mostram as reticências animadas (`assets/effects/emotion_icons/dots_sheet.png`). NPC sem interação não tem ícone.
 
-A quest tem etapas (`steps` em `core/quests.py`). A Hostess a inicia; no fim do diálogo do Trainer ela avança para a etapa 2, **falar com o Weapon Maintainer**. No fim do diálogo dele o jogador recebe a **Novice Knife** (uma só vez, mesmo se refizer a quest) e a quest vai para a etapa 3, **voltar ao Trainer**. Sem a quest, o Trainer manda falar com a Hostess.
-
 ## Quests
 
-Ficam em `backend/core/quests.py`; as de cada personagem, em `characters.quests` (id → `{map, pinned}`: o mapa onde foi recebida e se está fixada). Vêm no personagem, em `quest_log`.
+Ficam em `backend/core/quests.py`; as de cada personagem, em `characters.quests` (id → `{map, pinned, step, kills, sold, done}`). Vêm no personagem, em `quest_log`, com os contadores da etapa (`goals`) e se ela está pronta (`ready`). Cada quest só é oferecida depois que a anterior (`requires`) é concluída.
 
-| id | Nome | Quem dá | O que pede |
+### A trilha do Novice
+
+| Quest (id) | Quem dá | Etapas | Recompensa |
 |---|---|---|---|
-| `first_steps` | First Steps | Hostess (Novice Academy 1F) | ir até o Trainer, no Pulpit, e voltar à Hostess depois do treino |
+| First Steps (`first_steps`) | Hostess | 1. falar com o Trainer (Academy 1F) · 2. falar com o Weapon Maintainer, que entrega a faca e o equipamento · 3. voltar ao Trainer · 4. falar com o Trainer no Training Field, que explica o combate | 30 EXP |
+| Hunting and Gathering (`hunting`) | Trainer (Training Field) | 1. 10 Porings e 5 Jellopies · 2. 5 Fabres · 3. 10 Wilows e 5 Trunks · 4. 5 Pickies, sempre entregando ao Trainer | — |
+| Buying and Selling (`trade`) | Trainer (Training Field) | vender ao Academy Vendor até somar 500z em vendas; conclui sozinha na venda que alcança o valor, e o zeny fica com o personagem | — |
+| Graduation (`graduation`) | Hostess | chegar ao nível 10 e falar com a Hostess; quem já está no nível 10 ao pedir conclui na hora | — |
 
-A aba **Quests** (`/quests`) mostra nome, "In progress", quem deu e o mapa. Clicar abre os detalhes, com:
+- **Caça:** só contam os monstros de caçadas vencidas, durante a etapa que os pede, para o personagem líder.
+- **Coleta:** vale o que está na bolsa; na entrega, o Trainer retira exatamente a quantidade pedida (o que sobrar fica com o jogador).
+- **Vendas:** conta o zeny ganho em vendas durante a quest, não o que o personagem já tinha.
+
+A aba **Quests** (`/quests`) tem os filtros **In Progress** e **Completed** (com a quantidade de cada) e mostra nome, situação, quem deu e o mapa. Clicar abre os detalhes (quest concluída não tem Pin nem Give up), com:
 
 - **Pin / Unpin:** fixa a quest; o nome das fixadas aparece no lado esquerdo da tela do mapa, abaixo do título (e do minimapa); clicar nele abre os mesmos detalhes num pop-up, sem sair do mapa.
 - **Passo, objetivo e local:** os detalhes mostram o passo atual ("1 of 2", contado a partir de `steps`), o objetivo (`objective`, só texto) e o mapa onde cumpri-lo (`where`), em `core/quests.py`.
 - **Fixar:** uma quest nova já entra fixada no mapa; dá para desafixar nos detalhes.
-- **Give up:** pede confirmação e remove a quest. Para tê-la de novo é preciso falar com o NPC, que repete o diálogo completo.
+- **Contadores:** quanto já foi caçado, coletado ou vendido na etapa.
+- **Give up:** pede confirmação e remove a quest, com o que ela já contou. Para tê-la de novo é preciso falar com o NPC, que repete o diálogo completo.
 
-Ainda não há objetivos acompanhados pelo jogo, conclusão nem recompensa; o treinamento em si com o Trainer ainda não foi criado. A Hostess também apresenta o descanso da Chambermaid (50z, HP cheio), as frutas do Academy Vendor e as armas do Weapon Maintainer, que ainda não existem no jogo.
+O Academy Vendor ainda não vende as frutas que a Hostess menciona.
 
 ## Ícone no mapa
 
-À esquerda do nome do NPC (`assets/effects/quest_icons/`): **!** quando ele tem uma quest para dar; **?** quando há quest em andamento, tanto em quem deu quanto em quem ela manda procurar (`target` em `core/quests.py`). Vem no personagem, em `quest_marks` (NPCs do mapa atual).
+À esquerda do nome do NPC (`assets/effects/quest_icons/`): **!** quando ele tem uma quest para dar; **?** quando há quest em andamento, tanto em quem deu quanto em quem encerra a etapa (`target` em `core/quests.py`). Vem no personagem, em `quest_marks` (NPCs do mapa atual).
 
 ## API
 
 | Rota | O que faz |
 |---|---|
-| `POST /api/v1/characters/{id}/dialogue` `{npc}` | devolve `{npc, art, pages, quest}` |
-| `POST /api/v1/characters/{id}/dialogue/finish` `{npc}` | fim do diálogo: inicia a quest ou avança a etapa (uma vez) e devolve `{started, updated, received, character}` |
+| `POST /api/v1/characters/{id}/dialogue` `{npc}` | devolve `{npc, art, pages, quest, action}` |
+| `POST /api/v1/characters/{id}/dialogue/finish` `{npc}` | fim do diálogo: inicia a quest ou encerra a etapa (uma vez) e devolve `{started, updated, completed, received, exp, level_up, character}` |
 | `PUT /api/v1/characters/{id}/quests/{quest_id}` `{pinned}` | fixa ou solta; devolve o personagem |
 | `DELETE /api/v1/characters/{id}/quests/{quest_id}` | desiste; devolve o personagem |

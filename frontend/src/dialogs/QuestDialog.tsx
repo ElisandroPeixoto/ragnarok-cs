@@ -40,10 +40,12 @@ export function QuestDialog({ quest, onClose }: { quest: Quest; onClose: () => v
   return (
     <Dialog title={quest.title} onClose={onClose} wide
             actions={<>
+              {quest.status === "active" && <>
               <Button kind="secondary" disabled={busy} onClick={() => change(characters.pinQuest(character!.id, quest.id, !quest.pinned))}>
                 {quest.pinned ? <><PinOff size={14} /> Unpin</> : <><Pin size={14} /> Pin</>}
               </Button>
               <Button kind="secondary" disabled={busy} onClick={() => setGiveUp(true)}>Give up</Button>
+              </>}
               <Button onClick={onClose}>Close</Button>
             </>}>
       <p>{quest.description}</p>
@@ -51,8 +53,16 @@ export function QuestDialog({ quest, onClose }: { quest: Quest; onClose: () => v
         <p><strong>Step:</strong> {quest.step} of {quest.steps}</p>
         <p><strong>Objective:</strong> {quest.objective}</p>
         <p><strong>Location:</strong> {quest.where}</p>
+        {quest.goals.length > 0 && (
+          <ul className="quest-goals">
+            {quest.goals.map((goal) => (
+              <li key={goal.label} className={goal.have >= goal.need ? "met" : undefined}>{goal.label}: {goal.have}/{goal.need}</li>
+            ))}
+          </ul>
+        )}
+        {quest.ready && quest.goals.length > 0 && <p><strong>Done! Speak with whoever asked for it.</strong></p>}
       </div>
-      <small className="muted">In progress · Given by: {quest.giver} · {quest.map}</small>
+      <small className="muted">{quest.status === "completed" ? "Completed" : "In progress"} · Given by: {quest.giver} · {quest.map}</small>
       {error && <p className="error-text" role="alert">{error}</p>}
     </Dialog>
   );

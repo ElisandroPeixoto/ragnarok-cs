@@ -39,7 +39,11 @@ export function NpcDialogue({ characterId, dialogue, offer, onClose }: {
       setReceived(reply.received ?? "");
       if (reply.started) setNotice(`New quest: ${reply.started.title}`);
       else if (reply.updated) setNotice(`Quest updated: ${reply.updated.objective}`);
-      else onClose();
+      else if (reply.completed) {
+        const reward = reply.exp ? ` (+${reply.exp} EXP)` : "";
+        const level = reply.level_up ? ` Level up: ${reply.level_up}!` : "";
+        setNotice(`Quest completed: ${reply.completed.title}${reward}.${level}`);
+      } else onClose();
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Could not update the quest.");
     }
@@ -79,7 +83,7 @@ export function NpcDialogue({ characterId, dialogue, offer, onClose }: {
             <Button kind="secondary" disabled={page === 0 || !!notice} onClick={back}><ChevronLeft size={16} /> Back</Button>
             <span className="muted">{page + 1}/{dialogue.pages.length}</span>
             <Button disabled={busy} onClick={next}>
-              {notice || (last && !dialogue.quest) ? "Close" : last ? "Accept" : <>Next <ChevronRight size={16} /></>}
+              {notice || (last && !dialogue.quest) ? "Close" : !last ? <>Next <ChevronRight size={16} /></> : dialogue.action === "advance" ? "Complete" : "Accept"}
             </Button>
           </div>
         </>)}

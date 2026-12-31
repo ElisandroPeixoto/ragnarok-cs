@@ -4,7 +4,7 @@ from core.rest import rested_hp
 from core.inventory_rules import is_usable_weapon, EQUIP_SLOTS
 from core.sprites import character_sheet, head_name
 from core import skills as skill_rules
-from core.quests import quest_log
+from core.quests import bag_counts, quest_log
 from core.dialogues import quest_marks
 from core.equipment import gear_bonus
 from sqlalchemy import JSON, Column, Float, Integer, String, ForeignKey
@@ -50,7 +50,7 @@ class CharacterModel(DBBaseModel):
 
     @property
     def quest_log(self) -> list[dict]:
-        return quest_log(self.quests)
+        return quest_log(self.quests, self.level, bag_counts(self.carried))
 
     @property
     def quest_marks(self) -> dict[str, str]:
