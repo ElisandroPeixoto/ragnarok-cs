@@ -20,7 +20,7 @@ DIALOGUES = {
         "Then your first stop is the **Novice Academy**. Follow the path north from here and you cannot miss it.",
         "Once inside, speak with the **Hostess**. She stands behind the counter at the entrance.",
         "She will tell you all about the Academy and help you take your first steps. Off you go!",
-        "And when you are ready to see the world, come back to me. My boat sails to Izlude.",
+        "And when you are ready to see the world, come back to me. My boat sails to Izlude and Alberta.",
     ]},
     ("izlude", "Sailor"): {**_SAILOR, "pages": [
         "Back on the docks, {name}? Izlude never sleeps: there is always a ship coming or going.",
